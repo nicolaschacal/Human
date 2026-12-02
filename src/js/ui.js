@@ -1,5 +1,5 @@
 // Pantallas: inicio, mundo, nivel, tutorial, memos y modales.
-import { alma, almaCara, humano, escenaInicio, ficha, diagramaRegla, ICONO, llamado, sello } from './arte.js';
+import { alma, almaCara, humano, escenaInicio, iconoAct, diagramaRegla, ICONO, llamado, sello } from './arte.js';
 import {
   crearPartida, ciclar, cerrar, despedido, reincorporar, completa, sellosGanados,
   siguientePaso, aplicarPaso, pendientes, vaciarPendientes, azar, MAX_LLAMADOS
@@ -252,11 +252,11 @@ function pantallaNivel(mi, ni) {
         <h1 class="barra-titulo">Nivel ${nivel.n}</h1>
         <p class="barra-sub">${esc(m.nombre)} <span class="chip-dif dif-${nivel.dificultad}">${DIFICULTAD[nivel.dificultad] || nivel.dificultad}</span></p>
       </div>
-      <div class="llamados" aria-live="polite"></div>
     </header>
+    <div class="llamados" aria-live="polite"></div>
     <section class="reglas">${tarjetas}</section>
     <div class="leyenda" aria-label="Actividades">
-      <span>${ficha('T')}Trabajo</span><span>${ficha('R')}Reunión</span><span>${ficha('P')}Pausa</span>
+      <span class="chip cT">${iconoAct('T')}Trabajo</span><span class="chip cR">${iconoAct('R')}Reunión</span><span class="chip cP">${iconoAct('P')}Pausa</span>
     </div>
     <section class="tablero-caja"></section>
     <div class="mensaje" aria-live="polite">
@@ -293,7 +293,9 @@ function pantallaNivel(mi, ni) {
   function pintarLlamados() {
     let h = '';
     for (let k = 0; k < MAX_LLAMADOS; k++) h += llamado(k < p.llamados);
-    llamadosEl.innerHTML = h + `<span class="llamados-txt">Llamados de atención</span>`;
+    const quedan = MAX_LLAMADOS - p.llamados;
+    const op = quedan === 1 ? '1 oportunidad' : quedan > 0 ? quedan + ' oportunidades' : 'sin oportunidades';
+    llamadosEl.innerHTML = `<span class="llamados-txt">Llamados de atención:</span><span class="llamados-iconos">${h}</span><span class="llamados-op">${op}</span>`;
     llamadosEl.setAttribute('aria-label', `Llamados de atención: ${p.llamados} de ${MAX_LLAMADOS}`);
   }
 
@@ -345,7 +347,7 @@ function pantallaNivel(mi, ni) {
     }
     // Error: se muestra en rojo, tiembla y se vacía
     const b = tab.celdas[r][c];
-    b.innerHTML = ficha(vMal);
+    b.innerHTML = iconoAct(vMal);
     b.dataset.v = vMal;
     b.classList.remove('pendiente');
     tab.efecto(r, c, 'error', 760);
@@ -457,7 +459,7 @@ function pantallaNivel(mi, ni) {
 
   armar();
   const ro = new ResizeObserver(() => tab && tab.ajustar());
-  ro.observe(caja);
+  ro.observe(el);
   limpiezaPantalla = () => { ro.disconnect(); limpiarTimers(); };
 
   // Ganchos para QA

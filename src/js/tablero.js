@@ -1,5 +1,5 @@
 // Tablero (la agenda): render y actualización de casillas y cupos.
-import { ficha, esquinaTablero } from './arte.js';
+import { iconoAct, pastillaCupo, esquinaTablero } from './arte.js';
 import { conteoReuniones, NOMBRE } from './juego.js';
 
 const GAP = 4;
@@ -14,10 +14,10 @@ export function crearTablero(envoltura, p, mundo, onToque) {
 
   let html = `<div class="esquina-celda" title="Días hacia abajo, horas hacia la derecha">${esquinaTablero()}</div>`;
   for (let c = 0; c < n; c++) {
-    html += `<div class="cabecera cabecera-hora" role="columnheader"><span class="cab-txt">${mundo.horas[c]}<small>h</small></span><span class="cupo" data-col="${c}">${p.nivel.cupoCols[c]}</span></div>`;
+    html += `<div class="cabecera cabecera-hora" role="columnheader"><span class="cab-txt">${mundo.horas[c]}h</span>${pastillaCupo(p.nivel.cupoCols[c], `data-col="${c}"`)}</div>`;
   }
   for (let r = 0; r < n; r++) {
-    html += `<div class="cabecera cabecera-dia" role="rowheader"><span class="cab-txt">${mundo.dias[r]}</span><span class="cupo" data-fila="${r}">${p.nivel.cupoFilas[r]}</span></div>`;
+    html += `<div class="cabecera cabecera-dia" role="rowheader"><span class="cab-txt">${mundo.dias[r]}</span>${pastillaCupo(p.nivel.cupoFilas[r], `data-fila="${r}"`)}</div>`;
     for (let c = 0; c < n; c++) {
       html += `<button class="celda" data-r="${r}" data-c="${c}" role="gridcell"></button>`;
     }
@@ -45,7 +45,7 @@ export function crearTablero(envoltura, p, mundo, onToque) {
     const b = celdas[r][c];
     const tipoPrevio = b.dataset.v || '';
     if (tipoPrevio !== cel.v) {
-      b.innerHTML = cel.v ? ficha(cel.v) : '';
+      b.innerHTML = cel.v ? iconoAct(cel.v) : '';
       b.dataset.v = cel.v;
     }
     b.classList.toggle('dada', cel.estado === 'dada');
@@ -61,7 +61,8 @@ export function crearTablero(envoltura, p, mundo, onToque) {
     const pinta = (nodo, tiene, cupo) => {
       nodo.classList.toggle('completo', tiene === cupo);
       nodo.classList.toggle('excedido', tiene > cupo);
-      nodo.title = `Reuniones: ${tiene} de ${cupo}`;
+      nodo.title = `Cupo de Reuniones: ${tiene} de ${cupo}`;
+      nodo.setAttribute('aria-label', nodo.title);
     };
     cuposF.forEach((nodo, i) => pinta(nodo, filas[i], p.nivel.cupoFilas[i]));
     cuposC.forEach((nodo, i) => pinta(nodo, cols[i], p.nivel.cupoCols[i]));
@@ -92,16 +93,24 @@ export function crearTablero(envoltura, p, mundo, onToque) {
     setTimeout(() => b.classList.remove(clase), ms);
   }
 
+  // Tamaño de casilla: el tablero ocupa el lugar que dejan los demás bloques de la pantalla
   function ajustar() {
-    const W = envoltura.clientWidth, H = envoltura.clientHeight;
-    if (!W || !H) return;
-    const etiqueta = n >= 7 ? 32 : 36;
-    const cabecera = 36;
+    const pantalla = envoltura.closest('.nivel') || envoltura.parentElement;
+    const W = envoltura.clientWidth;
+    if (!W || !pantalla) return;
+    const cs = getComputedStyle(pantalla);
+    const gapP = parseFloat(cs.rowGap) || 0;
+    let ocupado = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+    const hijos = [...pantalla.children].filter(h => getComputedStyle(h).position !== 'absolute');
+    for (const h of hijos) if (h !== envoltura) ocupado += h.offsetHeight;
+    ocupado += gapP * (hijos.length - 1) + 16; // aire mínimo
+    const H = pantalla.clientHeight - ocupado;
+    const etiqueta = 40;
+    const cabecera = 40;
     const gap = n >= 7 ? GAP - 1 : GAP;
-    // padding del tablero: 4 izq + 8 der, 8 arriba + 8 abajo; + borde 3
-    const porAncho = (W - etiqueta - gap * n - 15) / n;
-    const porAlto = (H - cabecera - gap * n - 19) / n;
-    const lado = Math.max(28, Math.min(72, Math.floor(Math.min(porAncho, porAlto))));
+    const porAncho = (W - etiqueta - gap * n - 2) / n;
+    const porAlto = (H - cabecera - gap * n) / n;
+    const lado = Math.max(28, Math.min(64, Math.floor(Math.min(porAncho, porAlto))));
     el.style.setProperty('--celda', lado + 'px');
     el.style.setProperty('--etiqueta', etiqueta + 'px');
     el.style.setProperty('--cabecera', cabecera + 'px');

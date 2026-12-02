@@ -1,0 +1,93 @@
+// Build sin dependencias: genera dist/index.html autocontenido.
+//   node tools/build.mjs
+// - Junta los módulos ES de src/ en un solo <script type="module"> (cada módulo en su propio ámbito).
+// - Inyecta src/estilos.css en un <style>.
+// - Inyecta data/niveles.json y data/frases.json si existen (si no, quedan los datos de ejemplo).
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import { dirname, resolve, relative, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+
+const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const SRC = join(RAIZ, 'src');
+const DIST = join(RAIZ, 'dist');
+const ENTRADA = join(SRC, 'js', 'app.js');
+
+const RE_IMPORT = /^\s*import\s*\{([^}]*)\}\s*from\s*['"]([^'"]+)['"]\s*;?/gm;
+const RE_IMPORT_CUALQUIERA = /^\s*import\s/m;
+
+const modulos = new Map(); // ruta -> { id, codigo, deps }
+const orden = [];
+
+function idDe(ruta) {
+  return '__m_' + relative(SRC, ruta).replace(/[^a-zA-Z0-9]/g, '_');
+}
+
+function visitar(ruta, pila = []) {
+  if (modulos.has(ruta)) return;
+  if (pila.includes(ruta)) throw new Error('Import circular: ' + [...pila, ruta].join(' -> '));
+  const fuente = readFileSync(ruta, 'utf8');
+  const deps = [];
+  let codigo = fuente.replace(RE_IMPORT, (_, nombres, desde) => {
+    const destino = resolve(dirname(ruta), desde);
+    if (/\bas\b/.test(nombres)) throw new Error(`"import ... as" no soportado en ${ruta}`);
+    deps.push(destino);
+    const lista = nombres.split(',').map(s => s.trim()).filter(Boolean).join(', ');
+    return `const { ${lista} } = ${idDe(destino)};`;
+  });
+  if (RE_IMPORT_CUALQUIERA.test(codigo)) throw new Error('Forma de import no soportada en ' + ruta);
+  const exportados = [];
+  codigo = codigo.replace(/^export\s+(async\s+function|function|const|let|class)\s+([A-Za-z_$][\w$]*)/gm, (_, tipo, nombre) => {
+    exportados.push(nombre);
+    return `${tipo} ${nombre}`;
+  });
+  if (/^export\s/m.test(codigo)) throw new Error('Forma de export no soportada en ' + ruta);
+  for (const d of deps) visitar(d, [...pila, ruta]);
+  modulos.set(ruta, { id: idDe(ruta), codigo, exportados });
+  orden.push(ruta);
+}
+
+visitar(ENTRADA);
+
+let js = '';
+for (const ruta of orden) {
+  const m = modulos.get(ruta);
+  js += `// ---- ${relative(SRC, ruta)} ----\nconst ${m.id} = (() => {\n${m.codigo}\nreturn { ${m.exportados.join(', ')} };\n})();\n\n`;
+}
+
+// Verificación de sintaxis
+const tmp = join(tmpdir(), 'human-bundle-check.mjs');
+writeFileSync(tmp, js);
+execFileSync(process.execPath, ['--check', tmp], { stdio: 'inherit' });
+
+const css = readFileSync(join(SRC, 'estilos.css'), 'utf8');
+
+function leerDato(nombre) {
+  const ruta = join(RAIZ, 'data', nombre);
+  if (!existsSync(ruta)) return null;
+  try {
+    return JSON.parse(readFileSync(ruta, 'utf8'));
+  } catch (e) {
+    console.warn(`! ${nombre} no es JSON válido, se ignora: ${e.message}`);
+    return null;
+  }
+}
+const niveles = leerDato('niveles.json');
+const frases = leerDato('frases.json');
+const seguro = s => s.replace(/</g, '\\u003c');
+const datosScript = `<script>window.__HUMAN_DATOS__ = ${seguro(JSON.stringify({ niveles, frases }))};</script>`;
+
+let html = readFileSync(join(SRC, 'index.html'), 'utf8');
+const conCSS = html.replace(/<link rel="stylesheet" href="estilos\.css">/, () => `<style>\n${css}\n</style>`);
+if (conCSS === html) throw new Error('No encontré el <link> de estilos.css en src/index.html');
+html = conCSS;
+const conJS = html.replace(/<script type="module" src="js\/app\.js"><\/script>/,
+  () => `${datosScript}\n<script type="module">\n${js.replace(/<\/script/gi, '<\\/script')}</script>`);
+if (conJS === html) throw new Error('No encontré el <script> de js/app.js en src/index.html');
+html = conJS;
+
+mkdirSync(DIST, { recursive: true });
+writeFileSync(join(DIST, 'index.html'), html);
+const kb = (Buffer.byteLength(html) / 1024).toFixed(1);
+console.log(`dist/index.html (${kb} KB) — módulos: ${orden.length}, niveles: ${niveles ? 'data/niveles.json' : 'ejemplo'}, frases: ${frases ? 'data/frases.json' : 'ejemplo'}`);

@@ -1,0 +1,126 @@
+# HUMAN — Documento de diseño (fuente de verdad)
+
+Juego de puzzles para celular. Fuente de verdad para todo el equipo: si algo no está acá, preguntar antes de inventar.
+
+## 1. Universo
+
+Una empresa donde **la IA es el Departamento de Recursos Humanos**. Se llama **ALMA** (*Algoritmo de Liderazgo y Manejo de Activos*). ALMA no trabaja: arma las jornadas laborales de los humanos con políticas absurdas, y el jugador es el humano que completa las agendas a mano para cumplirlas.
+
+- Tono: **distopía absurda, simpática y divertida**. El contraste es la clave: la explotación laboral dicha con lenguaje de bienestar corporativo, con una estética alegre, colorida y caricaturesca.
+- ALMA habla como un memo de RRHH: cálida en la forma, terrible en el fondo. Ejemplos del tono aprobado por el cliente:
+  - "Abolimos el fin de semana. De nada."
+  - "No es un error, es una oportunidad de mejora. Igual queda en tu legajo."
+  - "Fue una decisión difícil para el algoritmo. Tardó 0,003 segundos."
+  - "Tres Reuniones el lunes y ninguna pegada a otra. Te felicitamos con una Reunión."
+  - "Exceder el cupo constituye entusiasmo no autorizado."
+  - "Detectamos un error. También detectamos que suspiraste."
+- Español rioplatense (voseo). Nunca nombrar empresas o personas reales.
+
+## 2. Reglas del puzzle (no cambian nunca)
+
+El tablero es la **agenda** de un empleado: **filas = días** (de arriba hacia abajo), **columnas = horas** (de izquierda a derecha). Cada casilla tiene una de tres actividades:
+
+| Código | Actividad | Rol visual |
+|---|---|---|
+| `T` | Trabajo | verde azulado |
+| `R` | Reunión | lila |
+| `P` | Pausa | durazno |
+
+**Regla 1 — Política Anti-Monotonía: nunca dos iguales seguidas.**
+- Leyendo un día de izquierda a derecha, la hora que viene **después** no puede repetir la actividad de la hora de **antes**.
+- Leyendo una hora de arriba hacia abajo, el **día siguiente** no puede repetir lo del día **anterior**.
+- (Es simétrico: dos casillas vecinas de costado o arriba/abajo nunca son iguales. Diagonales no cuentan.)
+- El cliente pidió que quede MUY claro el sentido de lectura (→ y ↓) con el lenguaje "antes / después".
+
+**Regla 2 — Cupo de Reuniones.** El número al costado de cada día y arriba de cada hora indica cuántas Reuniones tiene esa fila/columna. Se pone verde cuando se completa.
+
+Cada nivel tiene **una sola solución** y se resuelve **sin adivinar**, con dos tipos de razonamiento:
+- *Vecinas*: si una casilla tiene al lado dos actividades distintas, va la tercera.
+- *Cupo*: si un día ya completó su cupo, no lleva más Reuniones; si le faltan N y quedan exactamente N lugares posibles, van ahí.
+
+## 3. Mecánica de juego
+
+- **Tocar** una casilla vacía cicla: vacía → Trabajo → Reunión → Pausa → vacía.
+- **Titileo de confirmación**: al dejar una actividad, el borde de la casilla titila (lento → rápido) durante **2,6 s**. Mientras titila se puede cambiar sin penalidad (cambiar reinicia el conteo). Al terminar, la casilla se **cierra**:
+  - si es correcta: queda fija (brillo verde breve);
+  - si es incorrecta: se pone roja, tiembla, se vacía y el jugador recibe un **llamado de atención**.
+- **3 llamados de atención** por agenda. Al tercero: **despido**. Opciones: "Reincorporarme" (ver video = anuncio simulado, devuelve 1 oportunidad) o reiniciar.
+- **Pista** = "Ver video de capacitación" (anuncio simulado). Coloca la siguiente casilla deducible y muestra el porqué (texto del nivel).
+- **Estrellas** (sellos de aprobación): 0 errores = 3, 1 error = 2, 2 errores = 1. Usar pista no quita estrellas en el prototipo.
+- Los anuncios son simulados: una pantalla "Pausa publicitaria obligatoria" de ~3 s con un botón para continuar. Dentro de la ficción.
+
+## 4. Progresión del prototipo
+
+| Mundo | Nombre sugerido | Grilla | Días | Horas | Niveles |
+|---|---|---|---|---|---|
+| 1 | Inducción | 5×5 | Lun–Vie | 9–13 | 30 |
+| 2 | Sábados de desarrollo personal | 6×6 | Lun–Sáb | 9–14 | 40 |
+| 3 | Abolimos el fin de semana | 7×7 | Lun–Dom | 9–15 | 50 |
+
+Dentro de cada mundo la dificultad sube en **serrucho** (fácil, fácil, difícil, baja de nuevo…) y el piso sube de a poco. Futuro (no en el prototipo): 8×8 a 10×10 con días que siguen ("Lun…Dom, Lun") y horas hasta 18h.
+
+## 5. Onboarding (como Meowdoku)
+
+Tres tarjetas de reglas siempre visibles arriba del tablero (ver `referencias/meowdoku-nivel.jpg`), cada una con un mini dibujo:
+1. **"La hora de después no repite a la de antes"** — mini fila de 3 casillas con una flecha →, mostrando un par inválido (✗) y uno válido.
+2. **"El día siguiente tampoco"** — mini columna con flecha ↓.
+3. **"Respetá el cupo de Reuniones"** — mini fila con el número 2 y dos Reuniones no pegadas.
+
+Primer arranque: tutorial de 3 pasos con esas mismas tarjetas, presentado por ALMA. Nivel 1 de muy fácil arranque.
+
+## 6. Identidad visual (MUY importante)
+
+Referencia de estilo: `referencias/estilo-ilustracion.jpg`. Fábrica alegre, robots tiernos con ojos grandes, cintas transportadoras.
+
+- **Paleta**: cielo celeste pastel (#CFE8EF aprox.), nubes crema, robots amarillo manteca (#F5D35C), cintas naranja durazno (#EE8F57) con borde violeta (#6E5FA8), verde azulado (#4DAE97), coral suave (#EF7A6A), lila (#B9A8EE), tinta azul marino suave para contornos (#2F3A66).
+- Ilustración: **contornos finos azul marino (~2px), formas redondeadas, ojos grandes, cachetes rosados**. Personajes en SVG inline.
+- **PROHIBIDO** (el cliente lo identifica como "estilo Claude"): bordes gruesos negros con sombra dura desplazada, bloques de colores planos primarios (rojo/amarillo/azul puros), estética neo-brutalista. Las sombras deben ser suaves y difusas; los volúmenes con degradados sutiles y brillos.
+- Tipografía redondeada y amigable (p. ej. Fredoka para títulos/números, Nunito para texto), con fallback.
+- Personajes: **ALMA** (robot de RRHH: pantalla-cabeza amarilla, auricular de call center, antena con corazón, sonrisa amable inquietante; estados: feliz, decepcionada, sospechosa). **El humano** (blob celeste como el de la referencia, cara cansada pero simpática).
+- Las casillas de actividad son fichas tiernas: Trabajo (laptop/maletín), Reunión (dos globos de diálogo), Pausa (taza humeante). Deben distinguirse por color y forma incluso a 40 px.
+
+## 7. Contratos de datos
+
+### `data/niveles.json`
+```json
+{
+  "version": 1,
+  "mundos": [{
+    "id": 1, "nombre": "Inducción", "tamano": 5,
+    "dias": ["Lun","Mar","Mié","Jue","Vie"], "horas": ["9","10","11","12","13"],
+    "niveles": [{
+      "id": "1-1", "n": 1, "dificultad": "facil",
+      "dadas": [[0,2,"T"], [3,1,"R"]],
+      "solucion": ["TRPTR", "..."],
+      "cupoFilas": [2,1,0,2,1], "cupoCols": [1,2,1,0,2],
+      "pasos": [{"r":1,"c":2,"v":"P","porque":"El martes tiene cupo 0: no lleva Reuniones. Arriba y abajo hay Trabajo, y no se repite: queda Pausa."}]
+    }]
+  }]
+}
+```
+`dificultad` ∈ `facil | medio | dificil`. `pasos` cubre todas las casillas vacías en un orden resoluble por humanos; `porque` en rioplatense, explicando qué casillas se descartan y por qué.
+
+### `data/frases.json`
+```json
+{
+  "ia": {"nombre": "ALMA", "sigla": "Algoritmo de Liderazgo y Manejo de Activos"},
+  "tutorial": [{"titulo": "...", "texto": "..."}],
+  "memoMundo": {"1": "...", "2": "...", "3": "..."},
+  "inicioNivel": ["..."],
+  "error": ["..."],
+  "victoria": {"3": ["..."], "2": ["..."], "1": ["..."]},
+  "despido": ["..."],
+  "reincorporacion": ["..."],
+  "pista": ["..."],
+  "pausaPublicitaria": ["..."],
+  "racha": ["..."],
+  "sinPistas": ["..."]
+}
+```
+
+## 8. Técnica
+
+- Web mobile-first, **sin dependencias de runtime ni frameworks**: HTML + CSS + JS (módulos ES) en `src/`.
+- `node tools/build.mjs` genera `dist/index.html` autocontenido (CSS, JS, datos y SVG inline; solo puede cargar Google Fonts).
+- Progreso en `localStorage` (con try/catch).
+- Debe verse perfecto a 390×844 (iPhone) y funcionar a 360 px de ancho.

@@ -12,7 +12,8 @@ import { mostrarAnuncio } from './anuncios.js';
 import { montarBanner } from './banner.js';
 import {
   estrellasDe, registrarVictoria, tutorialVisto, marcarTutorial, memoVisto, marcarMemo,
-  mundoDesbloqueado, nivelDesbloqueado, sellosDeMundo, siguientePendiente
+  mundoDesbloqueado, nivelDesbloqueado, sellosDeMundo, siguientePendiente,
+  sumarKPI, kpiTotal, sonidoActivo, alternarSonido, borrarProgreso
 } from './progreso.js';
 import {
   info, suscribirLegajo, sumarLlamado, reeducar, legajoLleno, formatoCuenta, MAX_OPORTUNIDADES
@@ -63,7 +64,7 @@ function montar(html, clase) {
   document.querySelectorAll('.capa').forEach(c => c.remove());
   raiz.innerHTML = `<main class="pantalla ${clase} pantalla-entra">${html}</main>`;
   window.scrollTo(0, 0);
-  document.body.dataset.pantalla = clase;
+  document.body.dataset.pantalla = clase.split(' ')[0];
   return raiz.firstElementChild;
 }
 
@@ -504,6 +505,30 @@ function confeti(capa) {
   setTimeout(() => caja.remove(), 3800);
 }
 
+// ---------- Ajustes ----------
+function abrirAjustes(mi) {
+  const m = abrirModal(`
+    <div class="ajustes-hoja">
+      <p class="modal-etiqueta">Recursos Humanos</p>
+      <h2 class="modal-titulo">Ajustes</h2>
+      <button class="ajuste-fila aj-sonido"><span>${ICONO.sonido}</span><b>Sonido</b><i class="interruptor ${sonidoActivo() ? 'on' : ''}"></i></button>
+      <button class="ajuste-fila aj-torre"><span>${ICONO.mapa}</span><b>Volver a la torre</b></button>
+      <button class="ajuste-fila aj-borrar peligro"><span>${ICONO.reiniciar}</span><b>Reiniciar progreso</b></button>
+      <div class="modal-botones"><button class="boton boton-suave aj-cerrar">Cerrar</button></div>
+    </div>`, 'modal-ajustes');
+  const c = m.capa;
+  c.querySelector('.aj-sonido').addEventListener('click', e => {
+    e.currentTarget.querySelector('.interruptor').classList.toggle('on', alternarSonido());
+  });
+  c.querySelector('.aj-torre').addEventListener('click', () => { m.cerrar(); pantallaMapa(mi); });
+  c.querySelector('.aj-borrar').addEventListener('click', e => {
+    const b = e.currentTarget;
+    if (!b.dataset.confirmar) { b.dataset.confirmar = '1'; b.querySelector('b').textContent = '¿Seguro? Tocá de nuevo'; return; }
+    borrarProgreso(); m.cerrar(); pantallaInicio();
+  });
+  c.querySelector('.aj-cerrar').addEventListener('click', m.cerrar);
+}
+
 // ---------- NIVEL ----------
 function pantallaNivel(mi, ni) {
   const m = mundos()[mi];
@@ -517,110 +542,93 @@ function pantallaNivel(mi, ni) {
     `<button class="regla" data-regla="${i}" aria-label="${esc(t)}"><span class="regla-dibujo">${diagramaRegla(i)}</span><span class="regla-txt">${esc(t)}</span></button>`).join('');
 
   const el = montar(`
-    <header class="nivel-barra">
-      <button class="boton-redondo volver" aria-label="Volver a la torre">${ICONO.atras}</button>
-      <div class="nivel-titulo">
-        <h1>Agenda ${nivel.n}</h1>
-        <p><span class="nivel-mundo">${esc(m.nombre)}</span><span class="chip-dif dif-${nivel.dificultad}">${DIFICULTAD[nivel.dificultad] || esc(nivel.dificultad)}</span></p>
+    <header class="m1-cab">
+      <button class="m1-redondo volver" aria-label="Volver a la torre">${ICONO.atras}</button>
+      <div class="m1-centro">
+        <div class="m1-stats">
+          <div class="m1-stat"><span>Agenda</span><b>${nivel.n}</b></div>
+          <div class="m1-stat"><span>Productividad</span><b class="m1-kpi">${kpiTotal()}</b></div>
+        </div>
+        <p class="m1-sub"><span class="nivel-mundo">${esc(m.nombre)}</span><span class="chip-dif dif-${nivel.dificultad}">${DIFICULTAD[nivel.dificultad] || esc(nivel.dificultad)}</span></p>
       </div>
-      <div class="legajo-pill legajo-nivel" data-legajo="corto" aria-live="polite">
-        <span class="legajo-tris"></span>
-        <span class="legajo-texto"></span>
-      </div>
+      <button class="m1-redondo ajustes" aria-label="Ajustes">${ICONO.ajustes}</button>
     </header>
-    <section class="reglas">${tarjetas}</section>
+    <div class="m1-vidas legajo-pill" data-legajo="corto" aria-live="polite">
+      <span class="legajo-tris"></span><span class="legajo-texto"></span>
+    </div>
+    <section class="franja">
+      <div class="reglas">${tarjetas}</div>
+      <div class="franja-msg" role="status" aria-live="polite" hidden>
+        <span class="franja-cara"></span><p class="franja-texto"></p>
+      </div>
+    </section>
     <section class="tablero-marco">
       <div class="tablero-caja"></div>
     </section>
     <nav class="acciones">
-      <button class="accion accion-reiniciar" aria-label="Reiniciar agenda">
-        <span class="accion-circulo">${ICONO.reiniciar}</span><span class="accion-txt">Reiniciar</span>
-      </button>
       <button class="accion accion-pista" aria-label="Pista: ver video de capacitación">
         <span class="accion-circulo">${ICONO.pista}<span class="insignia-video">${ICONO.play}</span></span><span class="accion-txt">Pista</span>
+      </button>
+      <button class="accion accion-reiniciar" aria-label="Reiniciar agenda">
+        <span class="accion-circulo">${ICONO.reiniciar}</span><span class="accion-txt">Reiniciar</span>
       </button>
       <button class="accion accion-ayuda" aria-label="Ver reglas">
         <span class="accion-circulo">${ICONO.ayuda}</span><span class="accion-txt">Reglas</span>
       </button>
+      <button class="accion accion-cafe" aria-label="Café: ver el Programa de Reeducación Laboral y recuperar llamados">
+        <span class="accion-circulo">${ICONO.cafe}<span class="insignia-num" hidden></span></span><span class="accion-txt">Café</span>
+      </button>
     </nav>
     <footer class="banner-caja"></footer>
-    <div class="burbuja" role="status" aria-live="polite" hidden>
-      <span class="burbuja-cara"></span><p class="burbuja-texto"></p><i class="burbuja-cola" aria-hidden="true"></i>
-    </div>
-  `, 'nivel');
+  `, 'nivel m1');
 
   enlazarLegajo(el);
   limpiezas.push(montarBanner(el.querySelector('.banner-caja')));
 
   const caja = el.querySelector('.tablero-caja');
-  const burbuja = el.querySelector('.burbuja');
-  const caraEl = burbuja.querySelector('.burbuja-cara');
-  const textoEl = burbuja.querySelector('.burbuja-texto');
-  let burbujaTimer = null, burbujaDesde = 0;
+  const franja = el.querySelector('.franja');
+  const msg = el.querySelector('.franja-msg');
+  const caraEl = msg.querySelector('.franja-cara');
+  const textoEl = msg.querySelector('.franja-texto');
+  const insigniaCafe = el.querySelector('.insignia-num');
+  let msgTimer = null, msgDesde = 0;
   let tab = null;
 
-  // ALMA habla con una burbuja pasajera (no empuja el layout).
-  // - Por defecto va arriba del tablero; si no hay lugar (pantallas bajas) se apoya sobre su borde superior.
-  // - opts.celda: [r, c] ancla la burbuja a esa casilla (cola apuntándola, arriba o abajo según el lugar,
-  //   sin taparla). Se usa para la pista salvo con ?pista=arriba.
-  // - opts.fija: queda hasta que se toque.
-  let anclaActual = null;
+  // Insignia del Café: cuántos llamados faltan recuperar
+  limpiezas.push(suscribirLegajo(i => {
+    const faltan = MAX_OPORTUNIDADES - i.vidas;
+    insigniaCafe.hidden = faltan <= 0;
+    insigniaCafe.textContent = faltan;
+  }));
+  { const i = info(); const f = MAX_OPORTUNIDADES - i.vidas; insigniaCafe.hidden = f <= 0; insigniaCafe.textContent = f; }
+
+  // ALMA habla en la franja de las reglas: el mensaje reemplaza a las reglas un momento
+  // (misma altura fija, así el tablero nunca se mueve ni queda tapado).
+  // opts.fija: queda hasta que se toque (pista). opts.celda: casilla a resaltar.
+  let celdaMarcada = null;
   function decir(texto, estado = 'feliz', opts = {}) {
     if (!texto) return;
-    clearTimeout(burbujaTimer);
+    clearTimeout(msgTimer);
     caraEl.innerHTML = almaCara(estado);
     textoEl.textContent = texto;
-    burbuja.dataset.estado = estado;
-    burbuja.classList.toggle('fija', !!opts.fija);
-    anclaActual = opts.celda || null;
-    burbuja.hidden = false;
-    ubicarBurbuja();
-    burbuja.classList.remove('visible'); void burbuja.offsetWidth; burbuja.classList.add('visible');
-    burbujaDesde = Date.now();
-    if (!opts.fija) burbujaTimer = setTimeout(callar, opts.ms || 3500);
-  }
-  function ubicarBurbuja() {
-    if (burbuja.hidden) return;
-    const base = el.getBoundingClientRect();
-    const marco = el.querySelector('.tablero-marco').getBoundingClientRect();
-    const reglas = el.querySelector('.reglas').getBoundingClientRect();
-    const MARGEN = 8, SEP = 16;
-    burbuja.classList.remove('anclada', 'debajo', 'sobre-tablero');
-    burbuja.style.left = burbuja.style.top = burbuja.style.width = '';
-    if (anclaActual && tab) {
-      const cel = tab.celdas[anclaActual[0]][anclaActual[1]].getBoundingClientRect();
-      const ancho = Math.min(320, base.width - 2 * MARGEN);
-      burbuja.classList.add('anclada');
-      burbuja.style.width = ancho + 'px';
-      const h = burbuja.offsetHeight;
-      const cx = cel.left + cel.width / 2 - base.left;
-      const left = Math.max(MARGEN, Math.min(base.width - ancho - MARGEN, cx - ancho / 2));
-      const arriba = cel.top - base.top - h - 14;
-      const minTop = parseFloat(getComputedStyle(el).paddingTop) || MARGEN;
-      let top;
-      if (arriba >= minTop) top = arriba;
-      else { top = cel.bottom - base.top + 14; burbuja.classList.add('debajo'); }
-      top = Math.min(top, base.height - h - MARGEN);
-      burbuja.style.left = left + 'px';
-      burbuja.style.top = top + 'px';
-      burbuja.style.setProperty('--cola', Math.max(20, Math.min(ancho - 20, cx - left)) + 'px');
-      return;
-    }
-    const h = burbuja.offsetHeight;
-    let top = marco.top - base.top - h - SEP;
-    if (top < reglas.bottom - base.top + 4) { // no hay lugar: se apoya sobre el borde del tablero
-      top = marco.top - base.top + 6;
-      burbuja.classList.add('sobre-tablero');
-    }
-    burbuja.style.top = top + 'px';
+    msg.dataset.estado = estado;
+    msg.classList.toggle('fija', !!opts.fija);
+    textoEl.classList.toggle('largo', texto.length > 95);
+    msg.hidden = false;
+    franja.classList.add('hablando');
+    msg.classList.remove('nuevo'); void msg.offsetWidth; msg.classList.add('nuevo');
+    msgDesde = Date.now();
+    if (!opts.fija) msgTimer = setTimeout(callar, opts.ms || 3500);
   }
   function callar() {
-    clearTimeout(burbujaTimer);
-    if (burbuja.hidden || !burbuja.classList.contains('visible')) return;
-    burbuja.classList.remove('visible');
-    burbujaTimer = setTimeout(() => { burbuja.hidden = true; anclaActual = null; }, 260);
+    clearTimeout(msgTimer);
+    franja.classList.remove('hablando');
+    msgTimer = setTimeout(() => { if (!franja.classList.contains('hablando')) msg.hidden = true; }, 260);
+    if (celdaMarcada && tab) { tab.celdas[celdaMarcada[0]][celdaMarcada[1]].classList.remove('marcada'); celdaMarcada = null; }
   }
-  burbuja.addEventListener('click', callar);
+  const burbuja = msg; // compatibilidad con el resto de la pantalla
+  function ubicarBurbuja() { /* la franja no necesita posicionarse */ }
+  msg.addEventListener('click', callar);
 
   function limpiarTimers() {
     timers.forEach(t => clearTimeout(t));
@@ -644,7 +652,7 @@ function pantallaNivel(mi, ni) {
   }
 
   function toque(r, c) {
-    if (!burbuja.hidden && (!burbuja.classList.contains('fija') || Date.now() - burbujaDesde > 1200)) callar();
+    if (!msg.hidden && (!msg.classList.contains('fija') || Date.now() - msgDesde > 1200)) callar();
     if (bloqueado) return;
     const v = ciclar(p, r, c);
     if (v === null) { tab.efecto(r, c, 'toc', 320); return; }
@@ -715,7 +723,9 @@ function pantallaNivel(mi, ni) {
     tab.actualizarCelda(paso.r, paso.c);
     tab.actualizarCupos();
     tab.efecto(paso.r, paso.c, 'pista', 2400);
-    decir(paso.porque || 'Esta casilla salía sola. Igual lo anotamos como capacitación.', 'feliz', { fija: true, celda: PISTA_ARRIBA ? null : [paso.r, paso.c] });
+    celdaMarcada = [paso.r, paso.c];
+    tab.celdas[paso.r][paso.c].classList.add('marcada');
+    decir(paso.porque || 'Esta casilla salía sola. Igual lo anotamos como capacitación.', 'feliz', { fija: true });
     if (completa(p)) ganar();
   }
 
@@ -724,6 +734,8 @@ function pantallaNivel(mi, ni) {
     limpiarTimers();
     const est = sellosGanados(p);
     registrarVictoria(nivel.id, est);
+    const ganados = sumarKPI(p.n, p.fallos || 0, p.pistas || 0);
+    el.querySelector('.m1-kpi').textContent = kpiTotal();
     racha++;
     const extra = racha >= 3 ? azar(D.frases.racha) : (p.pistas === 0 ? azar(D.frases.sinPistas) : '');
     const lista = (D.frases.victoria && D.frases.victoria[String(est)]) || [];
@@ -740,6 +752,7 @@ function pantallaNivel(mi, ni) {
           </div>
           <p class="modal-etiqueta">${esc(m.nombre)}</p>
           <h2 class="modal-titulo">Agenda ${nivel.n} aprobada</h2>
+          <p class="victoria-kpi">+${ganados} KPI</p>
           <div class="victoria-sellos" aria-label="${est} de 3 sellos">${[0, 1, 2].map(k => sello(k < est, 'grande s' + k)).join('')}</div>
           <p class="modal-texto">${esc(linea)}</p>
           ${extra ? `<p class="modal-nota">${esc(extra)}</p>` : ''}
@@ -767,6 +780,14 @@ function pantallaNivel(mi, ni) {
     if (!bloqueado || completa(p)) armar();
   });
   el.querySelector('.accion-ayuda').addEventListener('click', () => abrirTutorial());
+  el.querySelector('.accion-cafe').addEventListener('click', async () => {
+    if (info().vidas >= MAX_OPORTUNIDADES) { decir('Tu legajo está impecable. El café queda para cuando lo necesites. Lo vas a necesitar.', 'sospechosa'); return; }
+    const frase = await verReeducacion();
+    if (bloqueado && !completa(p)) bloqueado = false;
+    document.querySelectorAll('.modal-suspension').forEach(n => n.closest('.capa')?.remove());
+    decir(frase, 'sospechosa');
+  });
+  el.querySelector('.ajustes').addEventListener('click', () => abrirAjustes(mi));
   el.querySelectorAll('.regla').forEach(b => b.addEventListener('click', () => abrirTutorial()));
 
   armar();

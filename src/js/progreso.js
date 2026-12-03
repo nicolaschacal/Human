@@ -1,12 +1,19 @@
 // Progreso del jugador en localStorage (siempre con try/catch).
 const CLAVE = 'human.progreso.v1';
 
+// TEMPORAL (revisión de diseño): todos los mundos y agendas desbloqueados.
+// Poner en false para volver a la progresión normal.
+const DESBLOQUEAR_TODO = true;
+
+// Puntos de Productividad (KPI) por tamaño de grilla.
+const BASE_KPI = { 5: 100, 6: 150, 7: 220, 8: 300, 9: 400, 10: 500 };
+
 function vacio() {
-  return { estrellas: {}, tutorialVisto: false, memosVistos: [] };
+  return { estrellas: {}, tutorialVisto: false, memosVistos: [], kpi: 0, sonido: true };
 }
 
 let estado = vacio();
-let desbloquearTodo = false;
+let desbloquearTodo = DESBLOQUEAR_TODO;
 
 export function cargarProgreso() {
   try {
@@ -16,7 +23,7 @@ export function cargarProgreso() {
     estado = vacio();
   }
   try {
-    desbloquearTodo = new URLSearchParams(location.search).has('todo');
+    desbloquearTodo = DESBLOQUEAR_TODO || new URLSearchParams(location.search).has('todo');
   } catch (e) { /* nada */ }
   return estado;
 }
@@ -77,6 +84,20 @@ export function siguientePendiente(mundos) {
   }
   return ultimo;
 }
+
+// Productividad: suma KPI al ganar. Devuelve los puntos ganados.
+export function sumarKPI(tamano, errores, pistas) {
+  const base = BASE_KPI[tamano] || 100;
+  const mult = errores === 0 ? 1.5 : errores === 1 ? 1.2 : 1;
+  const pts = Math.max(0, Math.round(base * mult * (1 - 0.2 * (pistas || 0))));
+  estado.kpi = (estado.kpi || 0) + pts;
+  guardar();
+  return pts;
+}
+export function kpiTotal() { return estado.kpi || 0; }
+
+export function sonidoActivo() { return estado.sonido !== false; }
+export function alternarSonido() { estado.sonido = !sonidoActivo(); guardar(); return estado.sonido; }
 
 export function borrarProgreso() {
   estado = vacio();

@@ -850,3 +850,127 @@ h1, h2, p { margin: 0; }
 .burbuja.sobre-tablero { padding: 6px 10px 6px 6px; gap: 6px; }
 .burbuja.sobre-tablero .burbuja-cara { width: 32px; height: 29px; }
 .burbuja.sobre-tablero .burbuja-texto { font-size: 12px; line-height: 1.28; }
+
+/* =====================================================================
+   NIVEL · "Calco Meowdoku" (M1)
+   Fondo crema liso, sin contenedor blanco: el tablero es el protagonista.
+   Encabezado centrado (Agenda / Productividad), píldora de llamados,
+   franja fija que alterna reglas ↔ mensaje de ALMA, 4 botones redondos y banner.
+   ===================================================================== */
+body[data-pantalla="nivel"] { background: #F6F1EA; background-image: none; }
+html:has(body[data-pantalla="nivel"]) { background: #F6F1EA; }
+.nivel.m1 { gap: 10px; padding: calc(var(--sa-t) + 30px) 12px 0; align-items: center; }
+.nivel.m1 > * { width: 100%; }
+
+.m1-cab { display: grid; grid-template-columns: 46px 1fr 46px; align-items: center; flex: none; }
+.m1-redondo {
+  width: 46px; height: 46px; border-radius: 50%; border: 0; padding: 0;
+  display: grid; place-items: center; color: var(--tinta); background: #fff;
+  box-shadow: 0 1px 2px rgba(90, 70, 50, .06), 0 6px 16px -6px rgba(90, 70, 50, .22);
+  transition: transform .2s var(--resorte);
+}
+.m1-redondo:active { transform: scale(.9); }
+.m1-redondo .icono { width: 22px; height: 22px; }
+.m1-centro { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.m1-stats { display: flex; gap: 32px; }
+.m1-stat { display: flex; flex-direction: column; align-items: center; line-height: 1; }
+.m1-stat span { font-family: var(--f-titulo); font-weight: 500; font-size: 16px; color: var(--texto-2); }
+.m1-stat b { font-family: var(--f-titulo); font-weight: 600; font-size: 27px; color: var(--tinta); margin-top: 4px; font-variant-numeric: tabular-nums; }
+.m1-sub { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--texto-2); margin-top: 6px; white-space: nowrap; max-width: 100%; min-width: 0; }
+
+.m1-vidas.legajo-pill {
+  width: auto !important; align-self: center; flex: none;
+  display: flex; flex-direction: row; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; min-width: 0;
+  background: #fff; box-shadow: 0 1px 2px rgba(90, 70, 50, .06), 0 6px 16px -6px rgba(90, 70, 50, .22);
+}
+.m1-vidas .tri { width: 22px; height: 22px; }
+.m1-vidas .legajo-tris { gap: 6px; }
+.m1-vidas .legajo-texto { font-size: 11.5px; font-weight: 800; color: var(--texto-2); font-variant-numeric: tabular-nums; }
+.m1-vidas[data-vidas="3"] .legajo-texto { display: none; }
+
+/* Franja fija: reglas ↔ mensaje de ALMA (misma altura, sin saltos) */
+.franja { position: relative; flex: none; height: 62px; }
+.m1 .reglas {
+  position: absolute; inset: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 6px;
+  background: #fff; border-radius: 16px; box-shadow: 0 1px 2px rgba(90, 70, 50, .06), 0 6px 16px -6px rgba(90, 70, 50, .22);
+  transition: opacity .22s;
+}
+.m1 .regla { min-height: 0; border-radius: 11px; padding: 4px 6px 4px 4px; background: #FAF6F0; box-shadow: none; gap: 5px; }
+.m1 .regla-dibujo, .m1 .regla .diagrama { width: 40px; height: 30px; }
+.m1 .regla-txt { font-size: 10.8px; font-weight: 700; line-height: 1.18; }
+.franja.hablando .reglas { opacity: 0; pointer-events: none; }
+.franja-msg {
+  position: absolute; inset: 0; display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 8px;
+  border-radius: 16px; background: #fff; box-shadow: 0 1px 2px rgba(90, 70, 50, .06), 0 6px 16px -6px rgba(90, 70, 50, .22);
+  opacity: 0; transition: opacity .22s; cursor: pointer;
+}
+.franja.hablando .franja-msg { opacity: 1; }
+.franja-msg.nuevo .franja-cara { animation: asiente .5s var(--resorte); }
+.franja-cara { flex: none; width: 40px; height: 36px; }
+.franja-cara .alma { width: 100%; height: 100%; display: block; }
+.franja-texto { flex: 1; min-width: 0; font-size: 13px; line-height: 1.3; font-weight: 700; color: var(--texto);
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.franja-texto.largo { font-size: 11.5px; line-height: 1.24; }
+.franja-msg[data-estado="decepcionada"] { background: #FFF5F3; box-shadow: 0 0 0 1px #F4D3CE; }
+.franja-msg[data-estado="sospechosa"] { background: #F7F5FF; box-shadow: 0 0 0 1px #E2DEF8; }
+.franja-msg.fija::after { content: '×'; flex: none; align-self: flex-start; font-size: 16px; line-height: 1; color: var(--texto-3); }
+
+/* Tablero sobre el fondo, sin caja */
+.m1 .tablero-marco { background: none; box-shadow: none; padding: 0; border-radius: 0; flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; margin: 0; }
+.m1 .tablero-caja { width: 100%; }
+.m1 .celda:not([data-v]) { background: #fff; border-color: transparent; box-shadow: 0 1px 0 rgba(120, 95, 70, .10), inset 0 0 0 1px rgba(120, 95, 70, .07); }
+.celda.marcada { outline: 3px solid #F5C33B; outline-offset: 1px; z-index: 2; }
+
+/* Botones redondos blancos (Meowdoku) */
+.m1 .acciones { gap: 22px; padding-bottom: 8px; }
+.m1 .accion-circulo, .m1 .accion-pista .accion-circulo {
+  width: 60px; height: 60px; border-radius: 50%; color: var(--tinta); background: #fff;
+  box-shadow: 0 1px 2px rgba(90, 70, 50, .06), 0 6px 16px -6px rgba(90, 70, 50, .22);
+}
+.m1 .accion-circulo .icono { width: 26px; height: 26px; }
+.m1 .accion-txt { font-size: 12px; font-weight: 700; }
+.m1 .accion-circulo .insignia-video { top: -5px; right: -9px; width: 30px; height: 20px; background: #3FAE6A; box-shadow: 0 0 0 2px #F6F1EA; display: grid; place-items: center; }
+.m1 .insignia-video .icono { width: 12px; height: 12px; color: #fff; }
+.insignia-num { position: absolute; top: -5px; right: -7px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: #E5574F; color: #fff; font-size: 12px; font-weight: 800; display: grid; place-items: center; box-shadow: 0 0 0 2px #F6F1EA; }
+.insignia-num[hidden] { display: none; }
+.m1 .banner-caja { margin: 0 -12px; }
+.m1 .banner { background: #F6F1EA; box-shadow: none; }
+
+.victoria-kpi { align-self: center; margin: 2px auto 6px; padding: 3px 12px; border-radius: 10px; background: var(--t-bg); color: var(--t-tx); font-family: var(--f-titulo); font-weight: 600; font-size: 17px; width: fit-content; }
+
+/* Ajustes */
+.ajustes-hoja { display: flex; flex-direction: column; gap: 8px; }
+.ajustes-hoja .modal-titulo { margin-bottom: 6px; }
+.ajuste-fila { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 0; border-radius: 14px; background: #FAF6F0; text-align: left; font-size: 15px; color: var(--texto); }
+.ajuste-fila span .icono { width: 22px; height: 22px; color: var(--tinta); }
+.ajuste-fila b { flex: 1; font-weight: 800; }
+.ajuste-fila.peligro b, .ajuste-fila.peligro span .icono { color: var(--rojo-tx); }
+.interruptor { width: 42px; height: 26px; border-radius: 13px; background: #D9D6CF; position: relative; transition: background .2s; }
+.interruptor::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.2); transition: transform .2s var(--resorte); }
+.interruptor.on { background: #3FAE6A; }
+.interruptor.on::after { transform: translateX(16px); }
+
+@media (max-height: 760px) {
+  .nivel.m1 { gap: 7px; padding-top: calc(var(--sa-t) + 14px); }
+  .m1-redondo { width: 40px; height: 40px; }
+  .m1-cab { grid-template-columns: 40px 1fr 40px; }
+  .m1-stat span { font-size: 13px; }
+  .m1-stat b { font-size: 22px; margin-top: 2px; }
+  .m1-stats { gap: 26px; }
+  .m1-sub { margin-top: 3px; font-size: 11.5px; }
+  .m1-vidas.legajo-pill { padding: 4px 12px; }
+  .m1-vidas .tri { width: 18px; height: 18px; }
+  .franja { height: 50px; }
+  .m1 .regla-dibujo, .m1 .regla .diagrama { width: 28px; height: 22px; }
+  .m1 .regla-txt { font-size: 10px; }
+  .franja-cara { width: 32px; height: 29px; }
+  .franja-texto { font-size: 12px; }
+  .franja-texto.largo { font-size: 10.6px; }
+  .m1 .accion-circulo, .m1 .accion-pista .accion-circulo { width: 48px; height: 48px; }
+  .m1 .accion-circulo .icono { width: 22px; height: 22px; }
+  .m1 .acciones { gap: 18px; padding-bottom: 4px; }
+}
+@media (max-height: 680px) {
+  .m1 .accion-txt { display: none; }
+  .m1 .acciones { flex-direction: row; }
+}

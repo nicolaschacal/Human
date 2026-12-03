@@ -3,7 +3,7 @@ import { iconoAct, pastillaCupo, esquinaTablero } from './arte.js';
 import { conteoReuniones, NOMBRE } from './juego.js';
 
 // Separación entre casillas según el tamaño de la agenda
-const GAPS = { 5: 4, 6: 4, 7: 3, 8: 2, 9: 2 };
+const GAPS = { 5: 5, 6: 5, 7: 4, 8: 3, 9: 3, 10: 3 };
 const conRotulo = n => n <= 5; // a 5×5 las fichas llevan nombre; de 6×6 en adelante, solo ícono
 
 export function crearTablero(envoltura, p, mundo, onToque) {
@@ -125,7 +125,8 @@ export function crearTablero(envoltura, p, mundo, onToque) {
     for (const h of hijos) if (h !== marco) ocupado += h.offsetHeight;
     ocupado += marco.offsetHeight - envoltura.offsetHeight; // pestaña y relleno del marco
     ocupado += gapP * (hijos.length - 1) + 4;
-    const H = pantalla.clientHeight - ocupado;
+    // Diseño M1: el marco crece (flex) y su alto ya es el espacio libre para el tablero
+    const H = pantalla.classList.contains('m1') ? marco.clientHeight - 6 : pantalla.clientHeight - ocupado;
     const gap = GAPS[n] || 2;
     const etiqueta = 26;
     const cabecera = 31;

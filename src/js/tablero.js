@@ -2,12 +2,14 @@
 import { iconoAct, pastillaCupo, esquinaTablero } from './arte.js';
 import { conteoReuniones, NOMBRE } from './juego.js';
 
-const GAP = 4;
+// Separación entre casillas según el tamaño de la agenda
+const GAPS = { 5: 6, 6: 5, 7: 4, 8: 3, 9: 3 };
+const conRotulo = n => n <= 5; // a 5×5 las fichas llevan nombre; de 6×6 en adelante, solo ícono
 
 export function crearTablero(envoltura, p, mundo, onToque) {
   const n = p.n;
   const el = document.createElement('div');
-  el.className = 'tablero tablero-' + n;
+  el.className = 'tablero tablero-' + n + (conRotulo(n) ? ' con-rotulo' : '');
   el.style.setProperty('--n', n);
   el.setAttribute('role', 'grid');
   el.setAttribute('aria-label', 'Agenda: filas son días, columnas son horas');
@@ -19,7 +21,7 @@ export function crearTablero(envoltura, p, mundo, onToque) {
   for (let r = 0; r < n; r++) {
     html += `<div class="cabecera cabecera-dia" role="rowheader"><span class="cab-txt">${mundo.dias[r]}</span>${pastillaCupo(p.nivel.cupoFilas[r], `data-fila="${r}"`)}</div>`;
     for (let c = 0; c < n; c++) {
-      html += `<button class="celda" data-r="${r}" data-c="${c}" role="gridcell"></button>`;
+      html += `<button class="celda" data-r="${r}" data-c="${c}" role="gridcell" style="--d:${r + c}"></button>`;
     }
   }
   el.innerHTML = html;
@@ -45,7 +47,7 @@ export function crearTablero(envoltura, p, mundo, onToque) {
     const b = celdas[r][c];
     const tipoPrevio = b.dataset.v || '';
     if (tipoPrevio !== cel.v) {
-      b.innerHTML = cel.v ? iconoAct(cel.v) : '';
+      b.innerHTML = contenido(cel.v);
       b.dataset.v = cel.v;
     }
     b.classList.toggle('dada', cel.estado === 'dada');
@@ -54,6 +56,23 @@ export function crearTablero(envoltura, p, mundo, onToque) {
     const dia = mundo.dias[r], hora = mundo.horas[c] + ' h';
     const qué = cel.v ? NOMBRE[cel.v] : 'vacía';
     b.setAttribute('aria-label', `${dia}, ${hora}: ${qué}${cel.estado === 'dada' || cel.estado === 'fija' ? ', fija' : ''}`);
+  }
+
+  function contenido(v) {
+    if (!v) return '';
+    return `<span class="ficha-cara">${iconoAct(v)}${conRotulo(n) ? `<span class="rot">${NOMBRE[v]}</span>` : ''}</span>`;
+  }
+
+  // Muestra un valor equivocado (en rojo) antes de vaciar la casilla
+  function pintarError(r, c, v) {
+    const b = celdas[r][c];
+    b.innerHTML = contenido(v);
+    b.dataset.v = v;
+    b.classList.remove('pendiente');
+  }
+
+  function ganar() {
+    el.classList.add('ganado');
   }
 
   function actualizarCupos() {
@@ -95,27 +114,31 @@ export function crearTablero(envoltura, p, mundo, onToque) {
 
   // Tamaño de casilla: el tablero ocupa el lugar que dejan los demás bloques de la pantalla
   function ajustar() {
-    const pantalla = envoltura.closest('.nivel') || envoltura.parentElement;
+    const pantalla = envoltura.closest('.nivel');
+    const marco = envoltura.closest('.tablero-marco') || envoltura;
     const W = envoltura.clientWidth;
     if (!W || !pantalla) return;
     const cs = getComputedStyle(pantalla);
     const gapP = parseFloat(cs.rowGap) || 0;
     let ocupado = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
-    const hijos = [...pantalla.children].filter(h => getComputedStyle(h).position !== 'absolute');
-    for (const h of hijos) if (h !== envoltura) ocupado += h.offsetHeight;
-    ocupado += gapP * (hijos.length - 1) + 16; // aire mínimo
+    const hijos = [...pantalla.children].filter(h => getComputedStyle(h).position !== 'absolute' && getComputedStyle(h).display !== 'none');
+    for (const h of hijos) if (h !== marco) ocupado += h.offsetHeight;
+    ocupado += marco.offsetHeight - envoltura.offsetHeight; // pestaña y relleno del marco
+    ocupado += gapP * (hijos.length - 1) + 4;
     const H = pantalla.clientHeight - ocupado;
-    const etiqueta = 40;
-    const cabecera = 40;
-    const gap = n >= 7 ? GAP - 1 : GAP;
-    const porAncho = (W - etiqueta - gap * n - 2) / n;
+    const gap = GAPS[n] || 3;
+    const etiqueta = n >= 8 ? 31 : n >= 7 ? 34 : 38;
+    const cabecera = n >= 8 ? 34 : 38;
+    const porAncho = (W - etiqueta - gap * n) / n;
     const porAlto = (H - cabecera - gap * n) / n;
-    const lado = Math.max(28, Math.min(64, Math.floor(Math.min(porAncho, porAlto))));
+    const lado = Math.max(26, Math.min(66, Math.floor(Math.min(porAncho, porAlto))));
     el.style.setProperty('--celda', lado + 'px');
+    el.style.setProperty('--gap', gap + 'px');
     el.style.setProperty('--etiqueta', etiqueta + 'px');
     el.style.setProperty('--cabecera', cabecera + 'px');
+    el.dataset.talla = lado < 36 ? 's' : lado < 50 ? 'm' : 'l';
   }
 
   actualizarTodo();
-  return { el, celdas, actualizarCelda, actualizarCupos, actualizarTodo, titilar, apagar, efecto, ajustar };
+  return { el, celdas, actualizarCelda, actualizarCupos, actualizarTodo, titilar, apagar, efecto, ajustar, pintarError, ganar };
 }

@@ -315,8 +315,92 @@ export const ICONO = {
   ayuda: ic('<circle cx="12" cy="12" r="9"/><path d="M12 17v.01M12 13.5a1.5 1.5 0 0 1 1-1.5a2.6 2.6 0 1 0-3-4"/>'),
   candado: ic('<rect x="5" y="11" width="14" height="10" rx="2"/><circle cx="12" cy="16" r="1"/><path d="M8 11V7a4 4 0 1 1 8 0v4"/>'),
   play: '<svg class="icono" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5L18.5 12L8 18.5Z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>',
-  cerrar: ic('<path d="M7 7l10 10M17 7L7 17"/>')
+  cerrar: ic('<path d="M7 7l10 10M17 7L7 17"/>'),
+  mapa: ic('<path d="M4 21V7l8-4l8 4v14M9 21v-4h6v4M8 10h1M15 10h1M8 14h1M15 14h1M12 10h.01M12 14h.01"/>'),
+  casa: ic('<path d="M4 11l8-7l8 7M6 10v10h12V10M10 20v-5h4v5"/>'),
+  reloj: ic('<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/>'),
+  carpeta: ic('<path d="M4 6a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/>'),
+  ascensor: ic('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M12 3v18M8.5 9l1.5-2l1.5 2M12.5 15l1.5 2l1.5-2"/>')
 };
+
+// Ícono de llamado de atención compacto para pastillas (usado / libre)
+export function triangulo(usado, clase = '') {
+  return `<svg class="tri ${usado ? 'usado' : 'libre'} ${clase}" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="${TRIANGULO}" class="tri-fondo"/>
+    <path d="M12 9v4M12 16.2h.01" class="tri-signo"/>
+  </svg>`;
+}
+
+// ---------- Escenografía: skyline de oficinas (fondo de menús) ----------
+export function skyline() {
+  const edificio = (x, w, h, tono, filas, cols) => {
+    let v = '';
+    const y0 = 300 - h;
+    for (let f = 0; f < filas; f++) for (let c = 0; c < cols; c++) {
+      const vx = x + 8 + c * ((w - 16) / cols), vy = y0 + 14 + f * 18;
+      if (vy > 288) continue;
+      v += `<rect x="${vx.toFixed(1)}" y="${vy}" width="${((w - 16) / cols - 5).toFixed(1)}" height="9" rx="2" fill="#fff" opacity="${(f * 7 + c * 3) % 5 === 0 ? .85 : .38}"/>`;
+    }
+    return `<rect x="${x}" y="${y0}" width="${w}" height="${h}" rx="8" fill="${tono}"/>${v}`;
+  };
+  return `<svg class="skyline" viewBox="0 0 400 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <g opacity=".55">${edificio(-10, 70, 150, '#BCDDE7', 7, 3)}${edificio(300, 110, 170, '#BCDDE7', 8, 4)}${edificio(70, 60, 110, '#C5E2EB', 5, 2)}</g>
+    <g>
+      <rect x="168" y="30" width="80" height="270" rx="10" fill="#B2D5E1"/>
+      <rect x="178" y="8" width="60" height="26" rx="6" fill="#B2D5E1"/>
+      <path d="M208 8V-12" stroke="#B2D5E1" stroke-width="3"/>
+      ${edificio(168, 80, 270, '#B2D5E1', 14, 3)}
+      <rect x="186" y="14" width="44" height="14" rx="4" fill="#fff" opacity=".7"/>
+      <text x="208" y="25" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="600" font-size="10" fill="#7FB3C5">RRHH</text>
+    </g>
+    ${edificio(110, 54, 140, '#C1DFE9', 7, 2)}${edificio(256, 50, 120, '#C1DFE9', 6, 2)}
+  </svg>`;
+}
+
+// ---------- Utilería de oficina para el mapa ----------
+export function planta(clase = '') {
+  return `<svg class="utileria planta ${clase}" viewBox="0 0 40 56" aria-hidden="true">
+    <path d="M20 34 C10 30 6 18 9 10 C16 14 20 24 20 34Z" fill="#7CC4A8" stroke="${T}" stroke-width="1.3"/>
+    <path d="M20 34 C30 30 34 16 30 7 C23 12 20 24 20 34Z" fill="#5FB394" stroke="${T}" stroke-width="1.3"/>
+    <path d="M20 34 C17 24 19 12 21 4 C25 12 24 26 20 34Z" fill="#8DD3B6" stroke="${T}" stroke-width="1.3"/>
+    <path d="M11 34 H29 L26 54 H14Z" fill="#EE8F57" stroke="${T}" stroke-width="1.4" stroke-linejoin="round"/>
+    <path d="M10 33 H30" stroke="${T}" stroke-width="3.4" stroke-linecap="round"/><path d="M10 33 H30" stroke="#F6B48A" stroke-width="1.8" stroke-linecap="round"/>
+  </svg>`;
+}
+
+export function dispenser(clase = '') {
+  return `<svg class="utileria dispenser ${clase}" viewBox="0 0 34 64" aria-hidden="true">
+    <path d="M9 4 h16 a3 3 0 0 1 3 3 v14 h-22 v-14 a3 3 0 0 1 3-3z" fill="#BFE6F5" stroke="${T}" stroke-width="1.3"/>
+    <path d="M11 8 v9" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".8"/>
+    <rect x="5" y="21" width="24" height="40" rx="4" fill="#F4F1EA" stroke="${T}" stroke-width="1.3"/>
+    <rect x="11" y="28" width="5" height="4" rx="1" fill="#EF7A6A"/><rect x="18" y="28" width="5" height="4" rx="1" fill="#6FA6D8"/>
+    <rect x="9" y="40" width="16" height="10" rx="2" fill="#E6E1D6"/>
+  </svg>`;
+}
+
+export function poster(texto, tono = '#F5D35C', clase = '') {
+  return `<div class="poster ${clase}" style="--tono:${tono}"><span>${texto}</span></div>`;
+}
+
+// Carpeta de legajo desbordada con sello SUSPENDIDO
+export function carpetaLegajo(clase = '') {
+  return `<svg class="carpeta-legajo ${clase}" viewBox="0 0 160 120" aria-hidden="true">
+    <ellipse cx="80" cy="114" rx="58" ry="5" fill="${T}" opacity=".1"/>
+    <path d="M22 30 a6 6 0 0 1 6-6 h32 l8 8 h64 a6 6 0 0 1 6 6 v66 a6 6 0 0 1-6 6 H28 a6 6 0 0 1-6-6z" fill="#E9B872" stroke="${T}" stroke-width="1.6"/>
+    <g class="hojas">
+      <rect x="36" y="14" width="78" height="72" rx="4" fill="#fff" stroke="${T}" stroke-width="1.3" transform="rotate(-7 75 50)"/>
+      <rect x="44" y="10" width="78" height="72" rx="4" fill="#FFFDF6" stroke="${T}" stroke-width="1.3" transform="rotate(5 83 46)"/>
+      <path d="M56 26 h44 M56 34 h52 M56 42 h36" stroke="#C9C3B5" stroke-width="2.4" stroke-linecap="round" transform="rotate(5 83 46)"/>
+    </g>
+    <path d="M18 48 a6 6 0 0 1 6-6 h112 a6 6 0 0 1 6 6 l-6 54 a6 6 0 0 1-6 6 H30 a6 6 0 0 1-6-6z" fill="#F5CB86" stroke="${T}" stroke-width="1.6"/>
+    <rect x="58" y="56" width="44" height="12" rx="3" fill="#FFF6E2" stroke="${T}" stroke-width="1"/>
+    <path d="M64 62 h32" stroke="#C9A86B" stroke-width="2" stroke-linecap="round"/>
+    <g class="sello-suspendido" transform="rotate(-11 80 86)">
+      <rect x="26" y="73" width="108" height="26" rx="6" fill="rgba(255,255,255,.55)" stroke="#D2463E" stroke-width="2.6"/>
+      <text x="80" y="91.5" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="600" font-size="13" letter-spacing="1" fill="#D2463E">SUSPENDIDO</text>
+    </g>
+  </svg>`;
+}
 
 // Sello de aprobación (estrella del juego)
 export function sello(lleno, clase = '') {

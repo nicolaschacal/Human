@@ -9,6 +9,12 @@ const K = ['T', 'R', 'P'];
 const NOM = { T: 'Trabajo', R: 'Reunión', P: 'Pausa' };
 const DIAS_ABR = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
 const DIAS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
+// nombre de dia para textos; en grillas de mas de 7 dias se distingue primer/segundo
+const dia = (N, i) => {
+  if (N <= 7) return DIAS[i % 7];
+  const rep = i < N - 7 || i >= 7;
+  return rep ? `${i >= 7 ? 'segundo' : 'primer'} ${DIAS[i % 7]}` : DIAS[i % 7];
+};
 const RANGO = { vecinas: 0, lleno: 1, justo: 2 };
 
 function mulberry32(a) {
@@ -100,9 +106,9 @@ function motivoDescarte(N, t, cc, cf, k, n, m, ctx) {
     if (R(i + 1, j)) return `${sujeto} no puede porque tiene una Reunión abajo`;
     return `${sujeto} no puede porque su hora ya completó el cupo`;
   }
-  const sujeto = cap(`el ${DIAS[i]}`);
-  if (R(i - 1, j)) return `${sujeto} no puede porque está pegado a la Reunión del ${DIAS[i - 1]}`;
-  if (R(i + 1, j)) return `${sujeto} no puede porque está pegado a la Reunión del ${DIAS[i + 1]}`;
+  const sujeto = cap(`el ${dia(N, i)}`);
+  if (R(i - 1, j)) return `${sujeto} no puede porque está pegado a la Reunión del ${dia(N, i - 1)}`;
+  if (R(i + 1, j)) return `${sujeto} no puede porque está pegado a la Reunión del ${dia(N, i + 1)}`;
   if (R(i, j - 1)) return `${sujeto} no puede porque tiene una Reunión a la izquierda`;
   if (R(i, j + 1)) return `${sujeto} no puede porque tiene una Reunión a la derecha`;
   return `${sujeto} no puede porque su día ya completó el cupo`;
@@ -124,7 +130,7 @@ function textoPaso(N, t, cf, cc, paso, ctx) {
   const cupo = k === 'f' ? cf[n] : cc[n];
   if (tipo === 'lleno') {
     let a;
-    if (k === 'f') a = cupo === 0 ? `El ${DIAS[n]} tiene cupo 0: no lleva Reuniones.` : `El ${DIAS[n]} ya completó su cupo de ${reun(cupo)}: no va otra.`;
+    if (k === 'f') a = cupo === 0 ? `El ${dia(N, n)} tiene cupo 0: no lleva Reuniones.` : `El ${dia(N, n)} ya completó su cupo de ${reun(cupo)}: no va otra.`;
     else a = cupo === 0 ? `Las ${ctx.horas[n]}h tienen cupo 0: no llevan Reuniones.` : `Las ${ctx.horas[n]}h ya completaron su cupo de ${reun(cupo)}: no va otra.`;
     return `${a} Y al lado tiene ${NOM[orden[0]]}: queda ${NOM[v]}.`;
   }
@@ -143,7 +149,7 @@ function textoPaso(N, t, cf, cc, paso, ctx) {
     const a = k === 'f' ? n : m, b = k === 'f' ? m : n;
     return R(a - 1, b) || R(a + 1, b) || R(a, b - 1) || R(a, b + 1) || filaR(a) === cf[a] || colR(b) === cc[b];
   });
-  const sujeto = k === 'f' ? `El ${DIAS[n]} necesita` : `Las ${ctx.horas[n]}h necesitan`;
+  const sujeto = k === 'f' ? `El ${dia(N, n)} necesita` : `Las ${ctx.horas[n]}h necesitan`;
   const tienen = k === 'f' ? 'tiene' : 'tienen';
   let a = `${sujeto} ${reun(cupo)} y ${ya === 0 ? `todavía no ${tienen} ninguna` : `ya ${tienen} ${ya}`}.`;
   if (ya > 0) a += falta === 1 ? ' Falta 1.' : ` Faltan ${falta}.`;
@@ -259,7 +265,7 @@ function generarMundo(cfg) {
   const niveles = [];
   // tutorial (solo mundo 1)
   if (id === 1) {
-    const objs = [[15, false], [13, false], [12, true]];
+    const objs = [[15, false], [13, false], [12, true], [11, true], [10, true]];
     for (const [o, c] of objs) { const nv = nivelTutorial(N, rng, o, c, ctx, usadas); usadas.add(nv.sol.join('')); niveles.push(nv); }
   }
   // pool
@@ -287,7 +293,14 @@ function generarMundo(cfg) {
   for (let m = 0; m < M; m++) {
     const f = M > 1 ? m / (M - 1) : 0;
     const pos = m % 5;
-    let q = 0.35 * f + 0.65 * (0.6 + 0.4 * f) * (pos / 4) + (rng() - 0.5) * 0.04;
+    let q;
+    if (id === 1) {
+      // sube rapido: del nivel 6 al 10 llega al nivel de dificultad alto; serrucho suave despues
+      const tooth = [0, -0.1, 0.03, -0.14, 0.0][pos];
+      q = 0.3 + 0.7 * Math.min(1, m / 4.5) + tooth * Math.min(1, m / 4.5) + (rng() - 0.5) * 0.03;
+    } else {
+      q = 0.05 + 0.3 * f + 0.6 * (0.6 + 0.4 * f) * (pos / 4) + (rng() - 0.5) * 0.04;
+    }
     q = Math.min(1, Math.max(0, q));
     const target = Math.round(q * (pool.length - 1));
     let elegido = -1;
@@ -303,7 +316,7 @@ function generarMundo(cfg) {
   const t1 = orden[Math.floor(total / 3)], t2 = orden[Math.floor((2 * total) / 3)];
   const salida = niveles.map((nv, k) => {
     let dif = nv.score < t1 ? 'facil' : nv.score < t2 ? 'medio' : 'dificil';
-    if (id === 1 && k < 3) dif = 'facil';
+    if (id === 1 && k < 5) dif = 'facil';
     return {
       id: `${id}-${k + 1}`, n: k + 1, dificultad: dif,
       dadas: aDadas(N, nv.p),
@@ -312,14 +325,16 @@ function generarMundo(cfg) {
       pasos: nv.tr.pasos.map((p) => ({ r: p.i, c: p.j, v: p.v, porque: p.porque })),
     };
   });
-  return { id, nombre, tamano: N, dias: DIAS_ABR.slice(0, N), horas: ctx.horas, niveles: salida };
+  return { id, nombre, tamano: N, dias: Array.from({ length: N }, (_, i) => DIAS_ABR[i % 7]), horas: ctx.horas, niveles: salida };
 }
 
 // los textos de los pasos usan nombres de dias completos; ctx.horas se usa en columnas
 const MUNDOS = [
-  { id: 1, nombre: 'Inducción', N: 5, total: 30, pool: 160, seed: 1101 },
-  { id: 2, nombre: 'Sábados de desarrollo personal', N: 6, total: 40, pool: 200, seed: 2202 },
-  { id: 3, nombre: 'Abolimos el fin de semana', N: 7, total: 50, pool: 250, seed: 3303 },
+  { id: 1, nombre: 'Inducción', N: 5, total: 20, pool: 300, seed: 1101 },
+  { id: 2, nombre: 'Sábados de desarrollo personal', N: 6, total: 20, pool: 200, seed: 2202 },
+  { id: 3, nombre: 'Abolimos el fin de semana', N: 7, total: 30, pool: 200, seed: 3303 },
+  { id: 4, nombre: 'Sprint continuo', N: 8, total: 30, pool: 150, seed: 4404 },
+  { id: 5, nombre: 'Jornada completa', N: 9, total: 30, pool: 150, seed: 5505 },
 ];
 
 const t0 = Date.now();

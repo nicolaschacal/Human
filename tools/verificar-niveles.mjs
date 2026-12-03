@@ -96,8 +96,9 @@ const resumen = [];
 const tableros = new Set();
 const soluciones = new Set();
 let totalNiveles = 0;
-const ESPERADO = { 1: [5, 30], 2: [6, 40], 3: [7, 50] };
+const ESPERADO = { 1: [5, 20], 2: [6, 20], 3: [7, 30], 4: [8, 30], 5: [9, 30] };
 
+if (datos.mundos.length !== 5) fallo('raiz', 'se esperaban 5 mundos');
 if (datos.version !== 1) fallo('raiz', 'version != 1');
 for (const mundo of datos.mundos) {
   const [Ne, Le] = ESPERADO[mundo.id] || [];
@@ -161,7 +162,7 @@ for (const mundo of datos.mundos) {
   const med = ord.length % 2 ? ord[(ord.length - 1) / 2] : (ord[ord.length / 2 - 1] + ord[ord.length / 2]) / 2;
   resumen.push({ mundo: mundo.id, tam: `${N}x${N}`, niveles: mundo.niveles.length, dadas: `${ord[0]}/${med}/${ord[ord.length - 1]}`, cupo: `${Math.round((100 * pasosCupo) / pasosTot)}%`, facil: dist.facil, medio: dist.medio, dificil: dist.dificil });
 }
-if (totalNiveles !== 120) fallo('raiz', `total niveles ${totalNiveles} != 120`);
+if (totalNiveles !== 130) fallo('raiz', `total niveles ${totalNiveles} != 130`);
 
 console.log('Resumen por mundo (dadas = min/mediana/max; cupo = % de pasos que usan el cupo)');
 console.table(resumen);

@@ -44,7 +44,8 @@ Cada nivel tiene **una sola solución** y se resuelve **sin adivinar**, con dos 
 - **Titileo de confirmación**: al dejar una actividad, el borde de la casilla titila (lento → rápido) durante **2,6 s**. Mientras titila se puede cambiar sin penalidad (cambiar reinicia el conteo). Al terminar, la casilla se **cierra**:
   - si es correcta: queda fija (brillo verde breve);
   - si es incorrecta: se pone roja, tiembla, se vacía y el jugador recibe un **llamado de atención**.
-- **3 llamados de atención** por agenda. Al tercero: **despido**. Opciones: "Reincorporarme" (ver video = anuncio simulado, devuelve 1 oportunidad) o reiniciar.
+- **Legajo persistente (v2):** los 3 llamados de atención NO se reinician entre agendas; se arrastran. Formas de recuperarlos: ver el video "Programa de Reeducación Laboral" (anuncio simulado, devuelve las 3) o la prescripción: se recupera 1 cada 30 minutos (mostrar cuenta regresiva). Con el legajo lleno no se puede empezar una agenda.
+- **3 llamados de atención** como máximo. Al tercero: **despido**. Opciones: "Reincorporarme" (ver video = anuncio simulado, devuelve 1 oportunidad) o reiniciar.
 - **Pista** = "Ver video de capacitación" (anuncio simulado). Coloca la siguiente casilla deducible y muestra el porqué (texto del nivel).
 - **Estrellas** (sellos de aprobación): 0 errores = 3, 1 error = 2, 2 errores = 1. Usar pista no quita estrellas en el prototipo.
 - Los anuncios son simulados: una pantalla "Pausa publicitaria obligatoria" de ~3 s con un botón para continuar. Dentro de la ficción.
@@ -53,9 +54,13 @@ Cada nivel tiene **una sola solución** y se resuelve **sin adivinar**, con dos 
 
 | Mundo | Nombre sugerido | Grilla | Días | Horas | Niveles |
 |---|---|---|---|---|---|
-| 1 | Inducción | 5×5 | Lun–Vie | 9–13 | 30 |
-| 2 | Sábados de desarrollo personal | 6×6 | Lun–Sáb | 9–14 | 40 |
-| 3 | Abolimos el fin de semana | 7×7 | Lun–Dom | 9–15 | 50 |
+| 1 | Inducción | 5×5 | Lun–Vie | 9–13 | 20 |
+| 2 | Sábados de desarrollo personal | 6×6 | Lun–Sáb | 9–14 | 20 |
+| 3 | Abolimos el fin de semana | 7×7 | Lun–Dom | 9–15 | 30 |
+| 4 | Sprint continuo | 8×8 | Lun–Dom, Lun | 9–16 | 30 |
+| 5 | Jornada completa | 9×9 | Lun–Dom, Lun, Mar | 9–17 | 30 |
+
+(v2: mundo 1 = 20 niveles, mundo 2 = 20 niveles. Mundo 1: niveles 1–5 tutorial muy fáciles; desde el 6 la dificultad sube rápido para que del 10 al 20 no aburra.)
 
 Dentro de cada mundo la dificultad sube en **serrucho** (fácil, fácil, difícil, baja de nuevo…) y el piso sube de a poco. Futuro (no en el prototipo): 8×8 a 10×10 con días que siguen ("Lun…Dom, Lun") y horas hasta 18h.
 
@@ -114,7 +119,8 @@ Referencia de estilo: `referencias/estilo-ilustracion.jpg`. Fábrica alegre, rob
   "pista": ["..."],
   "pausaPublicitaria": ["..."],
   "racha": ["..."],
-  "sinPistas": ["..."]
+  "sinPistas": ["..."],
+  "legajoLleno": ["..."], "reeducacion": ["..."], "prescripcion": ["..."]
 }
 ```
 

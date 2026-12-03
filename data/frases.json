@@ -20,7 +20,9 @@
   "memoMundo": {
     "1": "Bienvenido a la Inducción. Tu agenda es de lunes a viernes, de 9 a 13 h. Es solo un ensayo, aunque ya estés en tu legajo.",
     "2": "Comunicado: los sábados ahora cuentan como desarrollo personal. Tu desarrollo personal será trabajar. La agenda crece a 6x6, de nada.",
-    "3": "Abolimos el fin de semana. El domingo también se abolió, por solidaridad. Las agendas pasan a 7x7. Felicitaciones por el ascenso de carga."
+    "3": "Abolimos el fin de semana. El domingo también se abolió, por solidaridad. Las agendas pasan a 7x7. Felicitaciones por el ascenso de carga.",
+    "4": "La semana ahora es un sprint continuo: después del domingo viene el lunes, sin nada raro en el medio. Como debe ser.",
+    "5": "Jornada completa de 9 a 17, en sprints de 9 días. Las horas extra son voluntarias. Obligatoriamente voluntarias."
   },
   "inicioNivel": [
     "Recordatorio: las Pausas son un derecho. Solicitarlas es un trámite.",
@@ -221,5 +223,24 @@
     "No pediste ayuda. Tomamos nota del orgullo.",
     "Cero pistas. Cero ayuda. Cero quejas. Así nos gusta.",
     "La capacitación espera. Es paciente. Como una araña."
+  ],
+  "legajoLleno": [
+    "Tu legajo tiene más observaciones que tu agenda. Quedás suspendido hasta nuevo aviso.",
+    "Tres llamados de atención. El algoritmo te suspendió con todo el cariño que sabe simular.",
+    "Legajo completo. Lamentablemente no es un logro.",
+    "Suspendido. Podés esperar a que prescriba alguna observación o reeducarte ahora mismo.",
+    "Tu legajo pide un descanso. Vos no, tu legajo."
+  ],
+  "reeducacion": [
+    "Programa de Reeducación Laboral completado. Tu legajo quedó impecable. Casi.",
+    "Legajo restaurado. Lo que viste en el video no sucedió.",
+    "Reeducación exitosa. Tus observaciones fueron archivadas en una carpeta que nadie abre.",
+    "Volviste. ALMA anota que aprendés rápido cuando hay video de por medio.",
+    "Tres oportunidades nuevas. Usalas con responsabilidad corporativa."
+  ],
+  "prescripcion": [
+    "Una observación prescribió por antigüedad. No te acostumbres.",
+    "Recuperaste un llamado de atención. El sistema olvida, pero no perdona.",
+    "Pasó el tiempo reglamentario: una observación menos en tu legajo."
   ]
 }

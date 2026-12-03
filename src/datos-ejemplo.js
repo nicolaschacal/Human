@@ -40,7 +40,7 @@ export const nivelesEjemplo = {
 };
 
 export const frasesEjemplo = {
-  ia: { nombre: 'ALMA', sigla: 'Algoritmo de Liderazgo y Manejo de Activos' },
+  ia: { nombre: 'MAIA', sigla: 'Módulo Automatizado de Inteligencia Administrativa' },
   tutorial: [
     { titulo: 'La hora de después no repite la de antes', texto: 'Leé cada día de izquierda a derecha: la hora que viene después nunca repite la actividad de la hora de antes.' },
     { titulo: 'El día siguiente tampoco', texto: 'Leé cada hora de arriba hacia abajo: el día siguiente no repite lo del día anterior.' },

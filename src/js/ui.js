@@ -1,60 +1,38 @@
-// Pantallas: inicio, torre (mapa), nivel, tutorial, memos y modales.
-import {
-  alma, almaCara, humano, escenaInicio, iconoAct, diagramaRegla, ICONO, sello, triangulo,
-  planta, dispenser, poster, carpetaLegajo
-} from './arte.js';
+// Pantallas: inicio, onboarding, mapa, juego, victoria y racha (+ modales).
+import { maia, maiaMini, ficha, logotipo, ICONO, sello } from './arte.js';
 import {
   crearPartida, ciclar, cerrar, completa, sellosGanados,
-  siguientePaso, aplicarPaso, pendientes, vaciarPendientes, azar
+  siguientePaso, aplicarPaso, pendientes, vaciarPendientes, azar, NOMBRE
 } from './juego.js';
 import { crearTablero } from './tablero.js';
 import { mostrarAnuncio } from './anuncios.js';
-import { montarBanner } from './banner.js';
 import {
   estrellasDe, registrarVictoria, tutorialVisto, marcarTutorial, memoVisto, marcarMemo,
-  mundoDesbloqueado, nivelDesbloqueado, sellosDeMundo, siguientePendiente,
-  sumarKPI, kpiTotal, sonidoActivo, alternarSonido, borrarProgreso
+  mundoDesbloqueado, nivelDesbloqueado, siguientePendiente, sumarKPI,
+  registrarDia, rachaDias, mejorRacha, calendarioAsistencia, presenteHoy
 } from './progreso.js';
 import {
   info, suscribirLegajo, sumarLlamado, reeducar, legajoLleno, formatoCuenta, MAX_OPORTUNIDADES
 } from './legajo.js';
 
 const CONFIRMACION_MS = 2600;
-// ?pista=arriba: la explicación de la pista va en la burbuja de arriba (versión anterior) en vez de anclada a la casilla
-const PISTA_ARRIBA = (() => { try { return new URLSearchParams(location.search).get('pista') === 'arriba'; } catch (e) { return false; } })();
-const DIFICULTAD = { facil: 'Fácil', medio: 'Media', dificil: 'Difícil' };
-const TITULOS_REGLAS = [
-  'La hora de después no repite la de antes',
-  'El día siguiente tampoco',
-  'Respetá el cupo de Reuniones'
-];
-// Tonos de cada piso de la torre (se repiten si hay más mundos)
-const TONOS = ['verde', 'lila', 'durazno', 'manteca', 'coral'];
-const AFICHES = [
-  ['Sonreí: te estamos midiendo', '#F5D35C'],
-  ['Somos una familia (sin vacaciones)', '#B9A8EE'],
-  ['El descanso es un estado mental', '#7CC4A8'],
-  ['Tu silla te extraña', '#EE8F57'],
-  ['La salida es solo decorativa', '#EF7A6A']
-];
+const DESPLAZAMIENTOS = [0, -64, -88, -48, 16, 64, 84, 44];
 
-let D = null;          // datos { niveles, frases }
-let raiz = null;       // #app
-let limpiezas = [];    // se ejecutan al cambiar de pantalla
-let racha = 0;
+let D = null;
+let raiz = null;
+let limpiezas = [];
 
 const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 const mundos = () => D.niveles.mundos;
+const nombreIA = () => (D.frases.ia && D.frases.ia.nombre) || 'MAIA';
 const movimientoReducido = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function iniciarUI(datos, app) {
   D = datos;
   raiz = app;
   pantallaInicio();
-  if (!tutorialVisto()) setTimeout(() => abrirTutorial(), 450);
-  // Avisos de prescripción en cualquier pantalla
   suscribirLegajo((_, recuperadas) => {
-    if (recuperadas > 0) aviso(azar(D.frases.prescripcion), 'bien');
+    if (recuperadas > 0) aviso(azar(D.frases.prescripcion));
   });
 }
 
@@ -62,26 +40,26 @@ function montar(html, clase) {
   limpiezas.forEach(fn => { try { fn(); } catch (e) { /* nada */ } });
   limpiezas = [];
   document.querySelectorAll('.capa').forEach(c => c.remove());
-  raiz.innerHTML = `<main class="pantalla ${clase} pantalla-entra">${html}</main>`;
+  raiz.innerHTML = `<main class="pantalla ${clase}">${html}</main>`;
   window.scrollTo(0, 0);
   document.body.dataset.pantalla = clase.split(' ')[0];
   return raiz.firstElementChild;
 }
 
-// ---------- Aviso flotante (toast) ----------
-function aviso(texto, tipo = '') {
+// ---------- Aviso flotante ----------
+function aviso(texto) {
   if (!texto) return;
   document.querySelectorAll('.aviso').forEach(a => a.remove());
   const a = document.createElement('div');
-  a.className = 'aviso ' + tipo;
+  a.className = 'aviso';
   a.setAttribute('role', 'status');
-  a.innerHTML = `${almaCara(tipo === 'bien' ? 'feliz' : 'sospechosa')}<p>${esc(texto)}</p>`;
+  a.innerHTML = `<span class="aviso-maia">${maiaMini('feliz')}</span><p>${esc(texto)}</p>`;
   document.body.appendChild(a);
   requestAnimationFrame(() => a.classList.add('visible'));
   setTimeout(() => { a.classList.remove('visible'); setTimeout(() => a.remove(), 400); }, 3600);
 }
 
-// ---------- Modal genérico ----------
+// ---------- Modal (hoja inferior) ----------
 function abrirModal(html, clase = '') {
   const capa = document.createElement('div');
   capa.className = 'capa capa-modal';
@@ -94,7 +72,6 @@ function abrirModal(html, clase = '') {
   const cerrarModal = () => {
     extras.forEach(fn => fn());
     capa.classList.remove('visible');
-    capa.classList.add('saliendo');
     setTimeout(() => capa.remove(), 260);
   };
   const caja = capa.querySelector('.modal');
@@ -103,45 +80,36 @@ function abrirModal(html, clase = '') {
   return { capa, cerrar: cerrarModal, alCerrar: fn => extras.push(fn) };
 }
 
-// ---------- Legajo: widgets reactivos ----------
-function textoLegajo(i) {
-  if (i.vidas >= MAX_OPORTUNIDADES) return '3 oportunidades';
-  return 'Próxima prescripción en ' + formatoCuenta(i.ms);
-}
-function trisHTML(i) {
+// ---------- Legajo (3 oportunidades) ----------
+function puntosLegajo(i) {
   let h = '';
-  for (let k = 0; k < MAX_OPORTUNIDADES; k++) h += triangulo(k < i.llamados);
+  for (let k = 0; k < MAX_OPORTUNIDADES; k++) h += `<span class="punto-legajo ${k < i.llamados ? 'usado' : ''}"></span>`;
   return h;
 }
-// Pinta todos los [data-legajo] dentro de `el` y los mantiene al día.
 function enlazarLegajo(el) {
   const pintar = (i) => {
     el.querySelectorAll('[data-legajo]').forEach(w => {
-      const tris = w.querySelector('.legajo-tris');
-      if (tris && tris.dataset.n !== String(i.llamados)) {
-        const antes = tris.dataset.n;
-        tris.innerHTML = trisHTML(i);
-        tris.dataset.n = i.llamados;
+      const pts = w.querySelector('.legajo-puntos');
+      if (pts && pts.dataset.n !== String(i.llamados)) {
+        const antes = pts.dataset.n;
+        pts.innerHTML = puntosLegajo(i);
+        pts.dataset.n = i.llamados;
         if (antes !== undefined && +antes < i.llamados) { w.classList.remove('sacude'); void w.offsetWidth; w.classList.add('sacude'); }
-        if (antes !== undefined && +antes > i.llamados) { w.classList.remove('recupera'); void w.offsetWidth; w.classList.add('recupera'); }
       }
-      w.dataset.vidas = i.vidas;
       const t = w.querySelector('.legajo-texto');
-      if (t) {
-        const nuevo = w.dataset.legajo === 'corto'
-          ? (i.vidas >= MAX_OPORTUNIDADES ? '3 oportunidades' : 'Prescribe en ' + formatoCuenta(i.ms))
-          : textoLegajo(i);
-        if (t.textContent !== nuevo) t.textContent = nuevo;
-      }
-      const cta = w.querySelector('.legajo-reeducar');
-      if (cta) cta.hidden = i.vidas >= MAX_OPORTUNIDADES;
-      w.setAttribute('aria-label', `Legajo: ${i.vidas} de ${MAX_OPORTUNIDADES} oportunidades. ${i.vidas < MAX_OPORTUNIDADES ? textoLegajo(i) : ''}`);
-      w.title = textoLegajo(i);
+      if (t) t.textContent = i.vidas >= MAX_OPORTUNIDADES ? '' : formatoCuenta(i.ms);
+      w.setAttribute('aria-label', `Legajo: ${i.llamados} llamados de atención de ${MAX_OPORTUNIDADES}`);
     });
   };
   pintar(info());
   limpiezas.push(suscribirLegajo(pintar));
+  el.querySelectorAll('[data-legajo]').forEach(w => w.addEventListener('click', () => {
+    const i = info();
+    if (i.vidas >= MAX_OPORTUNIDADES) { aviso('Tu legajo está impecable. Por ahora.'); return; }
+    modalReeducar();
+  }));
 }
+const widgetLegajo = (extra = '') => `<button class="legajo ${extra}" data-legajo><span class="legajo-rotulo">LEGAJO</span><span class="legajo-puntos"></span><span class="legajo-texto"></span></button>`;
 
 async function verReeducacion() {
   await mostrarAnuncio({
@@ -154,487 +122,382 @@ async function verReeducacion() {
   return azar(D.frases.reeducacion);
 }
 
-// Modal de legajo lleno / suspensión. enNivel: true si interrumpe una agenda en curso.
-function modalLegajoLleno({ alReeducar, alPrescribir, alSalir, textoSalir = 'Volver a la torre' } = {}) {
-  const linea = azar(D.frases.legajoLleno);
+function modalReeducar() {
+  const i = info();
   const m = abrirModal(`
-    <div class="suspension">
-      <div class="suspension-escena">
-        ${alma('decepcionada', 'alma-suspension')}
-        ${carpetaLegajo('carpeta-suspension')}
+    <div class="hoja-centro">
+      ${maia('sospechosa', '', 120)}
+      <p class="etiqueta">RECURSOS HUMANOS</p>
+      <h2>Tu legajo tiene ${i.llamados} ${i.llamados === 1 ? 'observación' : 'observaciones'}</h2>
+      <p class="texto">Se borra una cada 30 minutos. O podés reeducarte ahora con un video corto.</p>
+      <div class="botones">
+        <button class="boton boton-primario si">${ICONO.play}REEDUCARME</button>
+        <button class="boton boton-secundario no">AHORA NO</button>
       </div>
-      <p class="modal-etiqueta">Recursos Humanos · Notificación</p>
-      <h2 class="modal-titulo">Legajo lleno</h2>
-      <p class="modal-texto">${esc(linea)}</p>
-      <div class="suspension-reloj" data-legajo>
-        <span class="reloj-ico">${ICONO.reloj}</span>
-        <span class="legajo-tris"></span>
-        <span class="legajo-texto"></span>
-      </div>
-      <div class="modal-botones">
-        <button class="boton boton-primario boton-video reeducar"><span class="insignia-video">${ICONO.play}</span>Reeducarme (ver video)</button>
-        <button class="boton boton-suave salir">${esc(textoSalir)}</button>
+    </div>`);
+  m.capa.querySelector('.si').addEventListener('click', async () => { m.cerrar(); aviso(await verReeducacion()); });
+  m.capa.querySelector('.no').addEventListener('click', m.cerrar);
+}
+
+function modalLegajoLleno({ alReeducar, alPrescribir, alSalir, textoSalir = 'VOLVER AL MAPA' } = {}) {
+  const m = abrirModal(`
+    <div class="hoja-centro">
+      ${maia('decepcionada', '', 130)}
+      <p class="etiqueta">RECURSOS HUMANOS · NOTIFICACIÓN</p>
+      <h2>Legajo lleno</h2>
+      <p class="texto">${esc(azar(D.frases.legajoLleno))}</p>
+      <p class="cuenta-regresiva">Próxima prescripción en <b class="cr"></b></p>
+      <div class="botones">
+        <button class="boton boton-primario si">${ICONO.play}REEDUCARME (VIDEO)</button>
+        <button class="boton boton-secundario no">${esc(textoSalir)}</button>
       </div>
     </div>`, 'modal-suspension');
-  const { capa, cerrar: cerrarModal, alCerrar } = m;
-  const w = capa.querySelector('[data-legajo]');
+  const cr = m.capa.querySelector('.cr');
   const pintar = (i) => {
-    w.querySelector('.legajo-tris').innerHTML = trisHTML(i);
-    w.querySelector('.legajo-texto').textContent = 'Próxima prescripción en ' + formatoCuenta(i.ms);
-    if (i.vidas > 0) { // prescribió con el modal abierto
-      cerrarModal();
-      if (alPrescribir) alPrescribir();
-    }
+    cr.textContent = formatoCuenta(i.ms);
+    if (i.vidas > 0) { m.cerrar(); if (alPrescribir) alPrescribir(); }
   };
   pintar(info());
-  alCerrar(suscribirLegajo(pintar));
-  capa.querySelector('.reeducar').addEventListener('click', async () => {
-    cerrarModal();
+  m.alCerrar(suscribirLegajo(pintar));
+  m.capa.querySelector('.si').addEventListener('click', async () => {
+    m.cerrar();
     const frase = await verReeducacion();
     if (alReeducar) alReeducar(frase);
   });
-  capa.querySelector('.salir').addEventListener('click', () => { cerrarModal(); if (alSalir) alSalir(); });
+  m.capa.querySelector('.no').addEventListener('click', () => { m.cerrar(); if (alSalir) alSalir(); });
   return m;
 }
 
 // ---------- INICIO ----------
 function pantallaInicio() {
-  const ms = mundos();
-  const sig = siguientePendiente(ms);
-  const saludo = azar(D.frases.saludo || D.frases.inicioNivel);
-  const letras = 'HUMAN'.split('').map((l, i) => `<span class="letra l${i}">${l}</span>`).join('');
-  const nivelSig = ms[sig.mi].niveles[sig.ni];
-  const totalSellos = ms.reduce((s, m) => s + sellosDeMundo(m), 0);
-
+  const nuevo = !tutorialVisto();
   const el = montar(`
-    <div class="inicio-cuerpo">
-      <header class="inicio-top">
-        <span class="chip-hud">${sello(true, 'mini')}<b>${totalSellos}</b></span>
-        <span class="credencial" aria-hidden="true"><i></i>Empleado Nº ${String(4000 + totalSellos).padStart(5, '0')}</span>
-      </header>
-      <header class="logo">
-        <h1 class="logo-titulo" aria-label="HUMAN">${letras}</h1>
-        <p class="logo-sub">Recursos Humanos a cargo de <b>${esc(D.frases.ia.nombre)}</b></p>
-      </header>
-      <section class="escena-caja">
-        <div class="globo globo-escena"><p>${esc(saludo)}</p></div>
-        ${escenaInicio()}
-      </section>
-      <section class="legajo-tarjeta" data-legajo>
-        <span class="legajo-carpeta" aria-hidden="true">${ICONO.carpeta}</span>
-        <span class="legajo-info">
-          <span class="legajo-rotulo">Tu legajo <span class="legajo-tris"></span></span>
-          <span class="legajo-texto"></span>
-        </span>
-        <button class="legajo-reeducar" hidden aria-label="Reeducarme: ver video y recuperar las 3 oportunidades">${ICONO.play}</button>
-      </section>
-      <div class="fichar-caja">
-        <button class="boton boton-primario boton-fichar">
-          <span class="fichar-txt">Fichar entrada</span>
-          <span class="fichar-sub">Agenda ${nivelSig.n} · ${esc(ms[sig.mi].nombre)}</span>
-        </button>
-        <div class="inicio-secundarios">
-          <button class="boton boton-suave boton-mapa">${ICONO.mapa}<span>Torre de RRHH</span></button>
-          <button class="boton boton-suave boton-reglas">${ICONO.ayuda}<span>Cómo se juega</span></button>
-        </div>
+    <div class="inicio-centro">
+      <div class="inicio-fichas">
+        <span class="pop" style="--del:0ms">${ficha('T', 22)}</span>
+        <span class="pop" style="--del:60ms">${ficha('R', 22)}</span>
+        <span class="pop" style="--del:120ms">${ficha('P', 22)}</span>
+      </div>
+      <div class="pop" style="--del:150ms">${maia('feliz', 'flota', 210)}</div>
+      <div class="sube" style="--del:350ms">
+        <h1 class="inicio-titulo">${logotipo('grande')}</h1>
+        <p class="inicio-sub">Un puzzle de agendas.<br>Tu jefa es una IA.</p>
       </div>
     </div>
-  `, 'inicio');
-
-  enlazarLegajo(el);
-  el.querySelector('.boton-fichar').addEventListener('click', () => entrarANivel(sig.mi, sig.ni));
-  el.querySelector('.boton-mapa').addEventListener('click', () => pantallaMapa(sig.mi));
-  el.querySelector('.boton-reglas').addEventListener('click', () => abrirTutorial());
-  el.querySelector('.legajo-reeducar').addEventListener('click', async () => {
-    const frase = await verReeducacion();
-    aviso(frase, 'bien');
+    <div class="botones sube" style="--del:500ms">
+      <button class="boton boton-primario principal">${nuevo ? 'EMPEZAR' : 'SEGUIR TRABAJANDO'}</button>
+      <button class="boton boton-secundario secundario">${nuevo ? 'YA TENGO LEGAJO' : 'VER MAPA'}</button>
+    </div>`, 'inicio');
+  el.querySelector('.principal').addEventListener('click', () => {
+    if (nuevo) pantallaOnboarding();
+    else { const s = siguientePendiente(mundos()); entrarANivel(s.mi, s.ni); }
+  });
+  el.querySelector('.secundario').addEventListener('click', () => {
+    if (nuevo) marcarTutorial();
+    pantallaMapa();
   });
 }
 
-// ---------- TORRE (mapa de progreso) ----------
-function pantallaMapa(foco = null) {
+// ---------- ONBOARDING (6 pasos, estilo Duolingo) ----------
+function burbujaMaia(estado, texto, tam = 100) {
+  return `<div class="maia-fila sube">${maia(estado, 'flota', tam)}<div class="burbuja">${esc(texto)}</div></div>`;
+}
+function filaFichas(tipos, tam, extra = '') {
+  return `<div class="fila-fichas ${extra}">${tipos.map((t, k) => `<span class="pop" style="--del:${150 + k * 150}ms">${ficha(t, tam)}</span>`).join('')}</div>`;
+}
+
+function pantallaOnboarding() {
+  const el = montar(`
+    <div class="onb-barra">
+      <button class="boton-icono volver" aria-label="Volver">${ICONO.atras}</button>
+      <div class="progreso"><span></span></div>
+    </div>
+    <div class="onb-paso"></div>
+    <div class="onb-pie"></div>`, 'onboarding');
+  const barra = el.querySelector('.onb-barra');
+  const prog = el.querySelector('.progreso span');
+  const paso = el.querySelector('.onb-paso');
+  const pie = el.querySelector('.onb-pie');
+  let i = 1;
+  let celda = '', intentos = 0;
+  const CICLO = { '': 'T', T: 'R', R: 'P', P: '' };
+
+  const boton = (txt, activo = true) => `<button class="boton ${activo ? 'boton-primario' : 'boton-apagado'} seguir" ${activo ? '' : 'disabled'}>${txt}</button>`;
+
+  function pintar() {
+    barra.hidden = i === 1 || i === 6;
+    prog.style.width = Math.round(((i - 1) / 5) * 100) + '%';
+    if (i === 1) {
+      paso.innerHTML = `<div class="onb-centro sube">${maia('hablando', 'flota', 190)}<div class="burbuja burbuja-centro">¡Hola! Soy ${esc(nombreIA())}, el Departamento de Recursos Humanos. Desde hoy organizo tu vida. Con cariño.</div></div>`;
+      pie.innerHTML = boton('CONTINUAR');
+    } else if (i === 2) {
+      paso.innerHTML = burbujaMaia('hablando', 'Tu trabajo es simple: completar agendas. Cada casilla es una hora.') + `
+        <div class="onb-centro">
+          <div class="fila-fichas grande">
+            ${['T', 'R', 'P'].map((t, k) => `<span class="pop con-nombre" style="--del:${150 + k * 150}ms">${ficha(t, 84)}<b>${NOMBRE[t]}</b></span>`).join('')}
+          </div>
+          <div class="tarjeta-gris sube" style="--del:700ms">
+            <div class="ciclo">${ficha('vacia', 36)}<i>${ICONO.flecha}</i>${ficha('T', 36)}<i>${ICONO.flecha}</i>${ficha('R', 36)}<i>${ICONO.flecha}</i>${ficha('P', 36)}</div>
+            <p>Tocá una casilla para cambiar su actividad.</p>
+          </div>
+        </div>`;
+      pie.innerHTML = boton('CONTINUAR');
+    } else if (i === 3) {
+      paso.innerHTML = burbujaMaia('sospechosa', 'Regla 1: nunca dos iguales seguidas. La monotonía está prohibida.') + `
+        <div class="onb-centro estirado">
+          <div class="ejemplo mal sube" style="--del:150ms">
+            <p>${ICONO.cerrar}Dos Trabajos seguidos: exceso de pasión</p>
+            <div class="fila-fichas tiembla"><span class="par-malo">${ficha('T', 62)}${ficha('T', 62)}</span>${ficha('R', 62)}</div>
+          </div>
+          <div class="ejemplo bien sube" style="--del:400ms">
+            <p>${ICONO.check}Así sí: cada hora cambia</p>
+            <div class="fila-fichas">${ficha('T', 62)}${ficha('R', 62)}${ficha('T', 62)}</div>
+          </div>
+          <p class="nota sube" style="--del:600ms">Vale de izquierda a derecha → y de arriba hacia abajo ↓</p>
+        </div>`;
+      pie.innerHTML = boton('CONTINUAR');
+    } else if (i === 4) {
+      paso.innerHTML = burbujaMaia('hablando', 'Regla 2: cada día tiene su cupo de Reuniones. Ni una más. Ni una menos.') + `
+        <div class="onb-centro">
+          <div class="tarjeta-gris fila-cupo sube" style="--del:150ms">
+            <span class="cupo-demo pop" style="--del:1100ms">2</span>
+            ${['R', 'T', 'R', 'P'].map((t, k) => `<span class="pop" style="--del:${300 + k * 150}ms">${ficha(t, 54)}</span>`).join('')}
+          </div>
+          <p class="nota sube" style="--del:400ms">El número al costado de cada día y arriba de cada hora dice cuántas Reuniones lleva. Se pone verde al completarse.</p>
+        </div>`;
+      pie.innerHTML = boton('CONTINUAR');
+    } else if (i === 5) {
+      const ok = celda === 'P', mal = celda === 'T' || celda === 'R';
+      const estado = mal ? 'decepcionada' : ok ? 'feliz' : 'hablando';
+      const cls = mal ? (intentos % 2 ? 'tiembla-a' : 'tiembla-b') : (celda ? '' : 'brilla-ring');
+      paso.innerHTML = burbujaMaia(estado, 'Tu primera agenda. Sin presión. Bueno, un poco.') + `
+        <div class="onb-centro">
+          <div class="mini-agenda">
+            <span></span><b>9 h</b><b>10 h</b><b>11 h</b>
+            <b>Lun</b>${ficha('P', 72)}${ficha('R', 72)}${ficha('T', 72)}
+            <b>Mar</b>${ficha('T', 72)}${ficha('P', 72)}${ficha('R', 72)}
+            <b>Mié</b>${ficha('R', 72)}${ficha('T', 72)}
+            <button class="celda-prueba ${cls}" aria-label="Miércoles a las 11: tocá para cambiar">${ficha(celda || 'vacia', 72)}</button>
+          </div>
+        </div>
+        ${!celda ? '<div class="feedback neutro">Tocá la casilla vacía hasta dar con la actividad correcta.</div>' : ''}
+        ${mal ? '<div class="feedback mal">Al lado hay Trabajo y arriba hay Reunión. No se repite: probá la que falta.</div>' : ''}
+        ${ok ? '<div class="feedback bien pop">¡Correcto! Queda Pausa. Tu legajo sonríe.</div>' : ''}`;
+      paso.querySelector('.celda-prueba').addEventListener('click', () => { celda = CICLO[celda]; intentos++; pintar(); });
+      pie.innerHTML = boton('CONTINUAR', ok);
+    } else {
+      paso.innerHTML = `
+        <div class="onb-centro sube">
+          <div class="pop">${maia('feliz', 'flota', 190)}</div>
+          <h2 class="titulo-grande">¡Bienvenido a la Inducción!</h2>
+          <p class="texto-centro">Tu legajo ya está abierto. Ahí anotamos todo lo bueno. Y todo lo otro.</p>
+          <div class="sellos">${[0, 1, 2].map(k => `<span class="pop" style="--del:${300 + k * 150}ms">${sello(true, 60)}</span>`).join('')}</div>
+        </div>`;
+      pie.innerHTML = boton('IR AL MAPA');
+    }
+    const b = pie.querySelector('.seguir');
+    if (b && !b.disabled) b.addEventListener('click', () => {
+      if (i < 6) { i++; pintar(); } else { marcarTutorial(); pantallaMapa(); }
+    });
+  }
+  el.querySelector('.volver').addEventListener('click', () => { if (i > 1) { i--; celda = ''; pintar(); } });
+  pintar();
+}
+
+// ---------- Reglas (modal) ----------
+function abrirReglas() {
+  const m = abrirModal(`
+    <div class="reglas-hoja">
+      <div class="maia-fila">${maia('hablando', '', 72)}<div class="burbuja">Las políticas de la empresa. Son tres. Por ahora.</div></div>
+      <div class="regla-item"><div class="fila-fichas">${ficha('T', 40)}${ficha('R', 40)}${ficha('T', 40)}</div><div><b>Nunca dos iguales seguidas</b><p>La hora de después no repite a la de antes →</p></div></div>
+      <div class="regla-item"><div class="col-fichas">${ficha('P', 40)}${ficha('T', 40)}</div><div><b>El día siguiente tampoco</b><p>Misma hora, de arriba hacia abajo ↓</p></div></div>
+      <div class="regla-item"><div class="fila-fichas"><span class="cupo-demo chico">2</span>${ficha('R', 40)}${ficha('P', 40)}${ficha('R', 40)}</div><div><b>Respetá el cupo de Reuniones</b><p>El número dice cuántas lleva cada día y cada hora.</p></div></div>
+      <button class="boton boton-primario ok">ENTENDIDO</button>
+    </div>`);
+  m.capa.querySelector('.ok').addEventListener('click', m.cerrar);
+}
+
+// ---------- MAPA ----------
+function pantallaMapa() {
   const ms = mundos();
   const sig = siguientePendiente(ms);
-  const totalSellos = ms.reduce((s, m) => s + sellosDeMundo(m), 0);
-  const totalPosibles = ms.reduce((s, m) => s + m.niveles.length * 3, 0);
+  const totalSellos = ms.reduce((s, m) => s + m.niveles.reduce((a, nv) => a + estrellasDe(nv.id), 0), 0);
+  const racha = rachaDias();
+
+  let cuerpo = '';
+  ms.forEach((m, mi) => {
+    const abierto = mundoDesbloqueado(ms, mi);
+    cuerpo += `
+      <section class="mundo ${abierto ? '' : 'cerrado'}" data-mundo="${mi}">
+        <header class="mundo-tarjeta">
+          <div>
+            <span class="mundo-etiqueta">MUNDO ${mi + 1} · ${m.tamano}×${m.tamano}</span>
+            <b>${esc(m.nombre)}</b>
+            <span class="mundo-sub">${esc(m.dias[0])} a ${esc(m.dias[m.dias.length - 1])}, de ${esc(m.horas[0])} a ${esc(m.horas[m.horas.length - 1])} h</span>
+          </div>
+          ${abierto ? `<button class="boton-memo" data-memo="${mi}" aria-label="Leer el memo de ${esc(m.nombre)}">${ICONO.memo}</button>` : `<span class="mundo-candado">${ICONO.candado}</span>`}
+        </header>
+        <div class="camino">
+          ${m.niveles.map((nv, ni) => {
+            const ab = nivelDesbloqueado(ms, mi, ni);
+            const est = estrellasDe(nv.id);
+            const actual = sig.mi === mi && sig.ni === ni && ab;
+            const dx = DESPLAZAMIENTOS[ni % DESPLAZAMIENTOS.length];
+            const clase = actual ? 'actual' : est ? 'hecho' : ab ? 'abierto' : 'bloqueado';
+            const cara = est && !actual ? ICONO.check : ab ? `<b>${nv.n}</b>` : ICONO.candado;
+            const lado = dx > 0 ? 'izq' : 'der';
+            return `<div class="nodo-fila" style="--dx:${dx}px">
+              <button class="nodo ${clase}" data-mundo="${mi}" data-nivel="${ni}" aria-label="Agenda ${nv.n}${est ? ', ' + est + ' sellos' : ''}${ab ? '' : ', bloqueada'}">${cara}</button>
+              ${est ? `<span class="nodo-sellos" aria-hidden="true">${[0, 1, 2].map(k => `<i class="${k < est ? 'on' : ''}"></i>`).join('')}</span>` : ''}
+              ${actual ? `<span class="te-toca ${lado}">${maia('hablando', 'flota', 74)}<span class="burbuja chica">Te toca.</span></span>` : ''}
+            </div>`;
+          }).join('')}
+        </div>
+      </section>`;
+  });
 
   const el = montar(`
     <header class="mapa-barra">
-      <button class="boton-redondo volver" aria-label="Volver al inicio">${ICONO.atras}</button>
-      <div class="mapa-titulo">
-        <h1>Torre de RRHH</h1>
-        <p>${sello(true, 'mini')}<b>${totalSellos}</b><small>/${totalPosibles}</small></p>
-      </div>
-      <div class="legajo-pill" data-legajo="corto">
-        <span class="legajo-tris"></span>
-        <span class="legajo-texto"></span>
-      </div>
+      <button class="pastilla pastilla-racha" aria-label="${racha} días sin faltar"><span class="punto-racha">${ICONO.check}</span>${racha}</button>
+      <span class="pastilla pastilla-sellos" aria-label="${totalSellos} sellos">${ICONO.estrella}${totalSellos}</span>
+      ${widgetLegajo()}
     </header>
-    <div class="mapa-scroll">
-      <div class="torre">
-        <div class="azotea" aria-hidden="true">
-          <div class="azotea-cartel"><span class="corazon"></span>${esc(D.frases.ia.nombre)} · RRHH</div>
-          <div class="azotea-antena"></div>
-        </div>
-        <div class="pisos"></div>
-        <div class="recepcion" aria-hidden="true">
-          <div class="recepcion-puerta"><i></i><i></i></div>
-          <span class="recepcion-cartel">Recepción</span>
-          ${planta('rp1')}${planta('rp2')}
-          <div class="felpudo">BIENVENIDO, RECURSO</div>
-        </div>
-      </div>
-    </div>
-  `, 'mapa');
+    <div class="mapa-scroll">${cuerpo}</div>`, 'mapa');
   enlazarLegajo(el);
-  el.querySelector('.volver').addEventListener('click', pantallaInicio);
 
-  const pisos = el.querySelector('.pisos');
-  const ancho = pisos.clientWidth || 360;
-
-  // Del último piso (arriba) al primero (abajo)
-  for (let mi = ms.length - 1; mi >= 0; mi--) {
-    pisos.appendChild(crearPiso(ms, mi, sig, ancho));
-  }
-
-  pisos.addEventListener('click', ev => {
+  el.querySelector('.pastilla-racha').addEventListener('click', () => pantallaRacha(() => pantallaMapa()));
+  el.querySelector('.mapa-scroll').addEventListener('click', ev => {
     const nodo = ev.target.closest('.nodo');
     if (nodo) {
-      if (nodo.classList.contains('bloqueado')) {
-        nodo.classList.remove('niega'); void nodo.offsetWidth; nodo.classList.add('niega');
-        return;
-      }
+      if (nodo.classList.contains('bloqueado')) { nodo.classList.remove('niega'); void nodo.offsetWidth; nodo.classList.add('niega'); return; }
       entrarANivel(+nodo.dataset.mundo, +nodo.dataset.nivel);
       return;
     }
-    const memo = ev.target.closest('.piso-memo');
-    if (memo) mostrarMemo(ms[+memo.dataset.mundo]);
-    const cand = ev.target.closest('.piso-restringido');
-    if (cand) { cand.classList.remove('niega'); void cand.offsetWidth; cand.classList.add('niega'); }
+    const memo = ev.target.closest('[data-memo]');
+    if (memo) mostrarMemo(ms[+memo.dataset.memo]);
   });
 
-  // Llevar la vista al nivel actual (o al piso pedido)
   const scroller = el.querySelector('.mapa-scroll');
   requestAnimationFrame(() => {
-    let objetivo = el.querySelector('.nodo.actual');
-    if (foco !== null && (!objetivo || +objetivo.dataset.mundo !== foco)) {
-      objetivo = el.querySelector(`.piso[data-mundo="${foco}"] .nodo.actual`) || el.querySelector(`.piso[data-mundo="${foco}"] .piso-cartel`);
-    }
-    if (!objetivo) objetivo = el.querySelector('.recepcion');
-    const r = objetivo.getBoundingClientRect(), rs = scroller.getBoundingClientRect();
-    scroller.scrollTop += r.top - rs.top - scroller.clientHeight * 0.55;
+    const obj = el.querySelector('.nodo.actual');
+    if (!obj) return;
+    const r = obj.getBoundingClientRect(), rs = scroller.getBoundingClientRect();
+    scroller.scrollTop += r.top - rs.top - scroller.clientHeight * 0.45;
   });
-}
-
-function crearPiso(ms, mi, sig, ancho) {
-  const m = ms[mi];
-  const abierto = mundoDesbloqueado(ms, mi);
-  const tono = TONOS[mi % TONOS.length];
-  const n = m.niveles.length;
-  const COLS = 3, FILA = 84, PAD_ARR = 34, PAD_ABA = 34;
-  const filas = Math.ceil(n / COLS);
-  const alto = PAD_ARR + filas * FILA + PAD_ABA;
-  const margen = Math.round(ancho * 0.22), paso = (ancho - 2 * margen) / (COLS - 1);
-
-  // Posiciones (de abajo hacia arriba, en serpentina)
-  const pos = m.niveles.map((_, ni) => {
-    const f = Math.floor(ni / COLS), k = ni % COLS;
-    const col = f % 2 === 0 ? k : COLS - 1 - k;
-    return { x: margen + col * paso, y: alto - PAD_ABA - FILA / 2 - f * FILA };
-  });
-  const tramo = (a, b) => {
-    if (Math.abs(a.y - b.y) < 1) return ` L${b.x.toFixed(1)} ${b.y}`;
-    const dir = a.x > ancho / 2 ? 1 : -1, d = 46 * dir;
-    return ` C${(a.x + d).toFixed(1)} ${a.y} ${(b.x + d).toFixed(1)} ${b.y} ${b.x.toFixed(1)} ${b.y}`;
-  };
-  let camino = `M${pos[0].x.toFixed(1)} ${alto}` + ` L${pos[0].x.toFixed(1)} ${pos[0].y}`;
-  let progreso = camino;
-  let hechos = 0;
-  m.niveles.forEach((nv, ni) => { if (estrellasDe(nv.id) > 0) hechos++; });
-  // el tramo coloreado llega hasta el último desbloqueado
-  let ultimoAbierto = -1;
-  m.niveles.forEach((_, ni) => { if (nivelDesbloqueado(ms, mi, ni)) ultimoAbierto = ni; });
-  for (let i = 1; i < n; i++) {
-    const t = tramo(pos[i - 1], pos[i]);
-    camino += t;
-    if (i <= ultimoAbierto) progreso += t;
-  }
-
-  const nodos = m.niveles.map((nv, ni) => {
-    const ab = nivelDesbloqueado(ms, mi, ni);
-    const est = estrellasDe(nv.id);
-    const actual = sig.mi === mi && sig.ni === ni && est === 0 && ab;
-    const cls = ['nodo', ab ? '' : 'bloqueado', est ? 'aprobado' : '', actual ? 'actual' : '', ''].join(' ');
-    const sellos = est ? `<span class="nodo-sellos">${[0, 1, 2].map(k => sello(k < est, 'mini')).join('')}</span>` : '';
-    return `<button class="${cls}" style="left:${pos[ni].x.toFixed(1)}px;top:${pos[ni].y}px" data-mundo="${mi}" data-nivel="${ni}"
-        aria-label="Agenda ${nv.n}${ab ? (est ? ', ' + est + ' sellos' : '') : ', bloqueada'}">
-        <span class="nodo-boton">${ab ? `<b>${nv.n}</b>` : ICONO.candado}</span>${sellos}
-        ${actual ? `<span class="nodo-yo" aria-hidden="true">${humano()}</span>` : ''}
-      </button>`;
-  }).join('');
-
-  const af = AFICHES[mi % AFICHES.length];
-  const luces = '<i></i><i></i><i></i>';
-  const sec = document.createElement('section');
-  sec.className = `piso tono-${tono} ${abierto ? '' : 'bloqueado'}`;
-  sec.dataset.mundo = mi;
-  sec.innerHTML = `
-    <div class="piso-pared" aria-hidden="true">
-      <div class="piso-techo">${luces}</div>
-      <div class="pared-fila">
-        <span class="ventana"></span>
-        ${poster(esc(af[0]), af[1])}
-        <span class="ventana"></span>
-        <span class="reloj-pared"><i></i><i></i></span>
-      </div>
-      <span class="zocalo"></span>
-    </div>
-    <div class="piso-deco" aria-hidden="true">
-      ${planta('pl-' + (mi % 2 ? 'izq' : 'der'))}
-      ${mi % 2 ? dispenser('dp-der') : ''}
-    </div>
-    <div class="piso-camino" style="height:${alto}px">
-      <svg class="camino" width="${ancho}" height="${alto}" viewBox="0 0 ${ancho} ${alto}" aria-hidden="true">
-        <path d="${camino}" class="camino-base"/>
-        <path d="${camino}" class="camino-linea"/>
-        ${abierto ? `<path d="${progreso}" class="camino-progreso"/>` : ''}
-      </svg>
-      ${nodos}
-    </div>
-    ${abierto ? '' : `<div class="piso-restringido"><span>${ICONO.candado}</span><b>Piso restringido</b><small>Aprobá «${esc(ms[mi - 1].nombre)}» para subir</small></div>`}
-    <header class="piso-cartel">
-      <span class="piso-num"><small>Piso</small>${mi + 1}</span>
-      <span class="piso-info">
-        <b>${esc(m.nombre)}</b>
-        <small>${m.tamano}×${m.tamano} · ${esc(m.dias[0])} a ${esc(m.dias[m.dias.length - 1])} · ${hechos}/${n}</small>
-        <span class="piso-barra"><span style="width:${(100 * hechos / n).toFixed(1)}%"></span></span>
-      </span>
-      ${abierto ? `<button class="piso-memo" data-mundo="${mi}" aria-label="Leer memo del piso">${almaCara('feliz')}</button>` : ''}
-    </header>`;
-  return sec;
 }
 
 function mostrarMemo(m, alCerrar) {
   marcarMemo(m.id);
-  const { capa, cerrar } = abrirModal(`
-    <div class="memo">
-      <div class="memo-clip" aria-hidden="true"></div>
-      <div class="memo-cabeza">
-        ${alma('sospechosa', 'alma-memo')}
-        <div>
-          <p class="memo-tipo">Memo interno</p>
-          <p class="memo-meta"><span>De</span> ${esc(D.frases.ia.nombre)}, RRHH<br><span>Para</span> vos<br><span>Asunto</span> ${esc(m.nombre)}</p>
-        </div>
-      </div>
+  const md = abrirModal(`
+    <div class="hoja-centro">
+      ${maia('hablando', '', 110)}
+      <p class="etiqueta">MEMO INTERNO · ${esc(m.nombre.toUpperCase())}</p>
       <p class="memo-texto">${esc(D.frases.memoMundo[String(m.id)] || '')}</p>
-      <div class="memo-firma" aria-hidden="true"><span class="memo-sello">Confidencial</span><span class="memo-linea">Firma del recurso</span></div>
-      <button class="boton boton-primario">Firmar de conformidad</button>
-    </div>`, 'modal-memo');
-  capa.querySelector('button').addEventListener('click', () => { cerrar(); if (alCerrar) alCerrar(); });
+      <p class="memo-firma">— ${esc(nombreIA())}, Recursos Humanos</p>
+      <button class="boton boton-primario ok">FIRMAR DE CONFORMIDAD</button>
+    </div>`);
+  md.capa.querySelector('.ok').addEventListener('click', () => { md.cerrar(); if (alCerrar) alCerrar(); });
 }
 
 function entrarANivel(mi, ni) {
   const m = mundos()[mi];
   if (legajoLleno()) {
     modalLegajoLleno({
-      alReeducar: (frase) => { aviso(frase, 'bien'); entrarANivel(mi, ni); },
+      alReeducar: (frase) => { aviso(frase); entrarANivel(mi, ni); },
       alPrescribir: () => entrarANivel(mi, ni),
-      textoSalir: 'Esperar'
+      textoSalir: 'ESPERAR'
     });
     return;
   }
-  pantallaNivel(mi, ni);
-  if (!memoVisto(m.id)) setTimeout(() => mostrarMemo(m), 280);
+  pantallaJuego(mi, ni);
+  if (!memoVisto(m.id)) setTimeout(() => mostrarMemo(m), 300);
 }
 
-// ---------- TUTORIAL ----------
-function abrirTutorial(alCerrar) {
-  const pasos = (D.frases.tutorial || []).slice(0, 3);
-  let i = 0;
-  const { capa, cerrar } = abrirModal(`
-    <div class="tuto">
-      <div class="tuto-cabeza">
-        ${almaCara('feliz', 'tuto-alma')}
-        <p class="tuto-intro"><b>${esc(D.frases.ia.nombre)}</b> te explica las políticas de la empresa</p>
-      </div>
-      <div class="tuto-lamina"></div>
-      <p class="tuto-paso"></p>
-      <h2 class="tuto-titulo"></h2>
-      <p class="tuto-texto"></p>
-      <div class="tuto-puntos" aria-hidden="true">${pasos.map(() => '<i></i>').join('')}</div>
-      <div class="tuto-botones">
-        <button class="boton boton-suave tuto-saltear">Saltear</button>
-        <button class="boton boton-primario tuto-seguir">Siguiente</button>
-      </div>
-    </div>`, 'modal-tuto');
-
-  const pintar = () => {
-    capa.querySelector('.tuto-lamina').innerHTML = diagramaRegla(i, true);
-    capa.querySelector('.tuto-paso').textContent = `Política ${i + 1} de ${pasos.length}`;
-    capa.querySelector('.tuto-titulo').textContent = TITULOS_REGLAS[i];
-    capa.querySelector('.tuto-texto').textContent = pasos[i] ? pasos[i].texto : '';
-    capa.querySelectorAll('.tuto-puntos i').forEach((p, k) => p.classList.toggle('on', k === i));
-    capa.querySelector('.tuto-seguir').textContent = i === pasos.length - 1 ? 'Entendido' : 'Siguiente';
-    const lam = capa.querySelector('.tuto-lamina');
-    lam.classList.remove('entra'); void lam.offsetWidth; lam.classList.add('entra');
-  };
-  const terminar = () => { marcarTutorial(); cerrar(); if (alCerrar) alCerrar(); };
-  capa.querySelector('.tuto-saltear').addEventListener('click', terminar);
-  capa.querySelector('.tuto-seguir').addEventListener('click', () => {
-    if (i < pasos.length - 1) { i++; pintar(); } else terminar();
-  });
-  pintar();
-}
-
-// ---------- Confeti de papelitos (victoria) ----------
-function confeti(capa) {
-  if (movimientoReducido()) return;
-  const colores = ['#4DAE97', '#B9A8EE', '#EE8F57', '#F5D35C', '#EF7A6A', '#8FC9E8', '#FFFFFF'];
-  const caja = document.createElement('div');
-  caja.className = 'confeti';
-  caja.setAttribute('aria-hidden', 'true');
-  let h = '';
-  for (let k = 0; k < 46; k++) {
-    const x = Math.random() * 100, dx = (Math.random() - .5) * 120, rot = (Math.random() * 900 - 450) | 0;
-    const d = 1.6 + Math.random() * 1.6, del = Math.random() * .5;
-    const w = 6 + Math.random() * 6, hh = w * (Math.random() < .5 ? .5 : 1.4);
-    h += `<i style="left:${x.toFixed(1)}%;--dx:${dx.toFixed(0)}px;--rot:${rot}deg;width:${w.toFixed(1)}px;height:${hh.toFixed(1)}px;background:${colores[k % colores.length]};animation-duration:${d.toFixed(2)}s;animation-delay:${del.toFixed(2)}s"></i>`;
-  }
-  caja.innerHTML = h;
-  capa.appendChild(caja);
-  setTimeout(() => caja.remove(), 3800);
-}
-
-// ---------- Ajustes ----------
-function abrirAjustes(mi) {
-  const m = abrirModal(`
-    <div class="ajustes-hoja">
-      <p class="modal-etiqueta">Recursos Humanos</p>
-      <h2 class="modal-titulo">Ajustes</h2>
-      <button class="ajuste-fila aj-sonido"><span>${ICONO.sonido}</span><b>Sonido</b><i class="interruptor ${sonidoActivo() ? 'on' : ''}"></i></button>
-      <button class="ajuste-fila aj-torre"><span>${ICONO.mapa}</span><b>Volver a la torre</b></button>
-      <button class="ajuste-fila aj-borrar peligro"><span>${ICONO.reiniciar}</span><b>Reiniciar progreso</b></button>
-      <div class="modal-botones"><button class="boton boton-suave aj-cerrar">Cerrar</button></div>
-    </div>`, 'modal-ajustes');
-  const c = m.capa;
-  c.querySelector('.aj-sonido').addEventListener('click', e => {
-    e.currentTarget.querySelector('.interruptor').classList.toggle('on', alternarSonido());
-  });
-  c.querySelector('.aj-torre').addEventListener('click', () => { m.cerrar(); pantallaMapa(mi); });
-  c.querySelector('.aj-borrar').addEventListener('click', e => {
-    const b = e.currentTarget;
-    if (!b.dataset.confirmar) { b.dataset.confirmar = '1'; b.querySelector('b').textContent = '¿Seguro? Tocá de nuevo'; return; }
-    borrarProgreso(); m.cerrar(); pantallaInicio();
-  });
-  c.querySelector('.aj-cerrar').addEventListener('click', m.cerrar);
-}
-
-// ---------- NIVEL ----------
-function pantallaNivel(mi, ni) {
+// ---------- JUEGO ----------
+function pantallaJuego(mi, ni) {
   const m = mundos()[mi];
   const nivel = m.niveles[ni];
   let p = crearPartida(m, nivel);
   let bloqueado = false;
+  let inicio = Date.now();
   const timers = new Map();
   const clave = (r, c) => r * 100 + c;
 
-  const tarjetas = TITULOS_REGLAS.map((t, i) =>
-    `<button class="regla" data-regla="${i}" aria-label="${esc(t)}"><span class="regla-dibujo">${diagramaRegla(i)}</span><span class="regla-txt">${esc(t)}</span></button>`).join('');
-
   const el = montar(`
-    <header class="m1-cab">
-      <button class="m1-redondo volver" aria-label="Volver a la torre">${ICONO.atras}</button>
-      <div class="m1-centro">
-        <div class="m1-stats">
-          <div class="m1-stat"><span>Agenda</span><b>${nivel.n}</b></div>
-          <div class="m1-stat"><span>Productividad</span><b class="m1-kpi">${kpiTotal()}</b></div>
-        </div>
-        <p class="m1-sub"><span class="nivel-mundo">${esc(m.nombre)}</span><span class="chip-dif dif-${nivel.dificultad}">${DIFICULTAD[nivel.dificultad] || esc(nivel.dificultad)}</span></p>
-      </div>
-      <button class="m1-redondo ajustes" aria-label="Ajustes">${ICONO.ajustes}</button>
+    <header class="juego-barra">
+      <button class="boton-icono salir" aria-label="Salir al mapa">${ICONO.cerrar}</button>
+      <div class="progreso verde"><span></span></div>
+      ${widgetLegajo('compacto')}
     </header>
-    <div class="m1-vidas legajo-pill" data-legajo="corto" aria-live="polite">
-      <span class="legajo-tris"></span><span class="legajo-texto"></span>
+    <div class="maia-fila juego-maia">
+      <span class="maia-grande"></span>
+      <div class="burbuja" aria-live="polite"></div>
     </div>
-    <section class="franja">
-      <div class="reglas">${tarjetas}</div>
-      <div class="franja-msg" role="status" aria-live="polite" hidden>
-        <span class="franja-cara"></span><p class="franja-texto"></p>
+    <section class="tablero-zona">
+      <div class="tablero-tarjeta"><div class="tablero-caja"></div></div>
+    </section>
+    <div class="info-slot">
+      <div class="reglas-chips">
+        <button class="chip">→ ↓ Nunca dos iguales</button>
+        <button class="chip"><span class="chip-punto"></span>Cupo de Reuniones</button>
       </div>
-    </section>
-    <section class="tablero-marco">
-      <div class="tablero-caja"></div>
-    </section>
-    <nav class="acciones">
-      <button class="accion accion-pista" aria-label="Pista: ver video de capacitación">
-        <span class="accion-circulo">${ICONO.pista}<span class="insignia-video">${ICONO.play}</span></span><span class="accion-txt">Pista</span>
-      </button>
-      <button class="accion accion-reiniciar" aria-label="Reiniciar agenda">
-        <span class="accion-circulo">${ICONO.reiniciar}</span><span class="accion-txt">Reiniciar</span>
-      </button>
-      <button class="accion accion-ayuda" aria-label="Ver reglas">
-        <span class="accion-circulo">${ICONO.ayuda}</span><span class="accion-txt">Reglas</span>
-      </button>
-      <button class="accion accion-cafe" aria-label="Café: ver el Programa de Reeducación Laboral y recuperar llamados">
-        <span class="accion-circulo">${ICONO.cafe}<span class="insignia-num" hidden></span></span><span class="accion-txt">Café</span>
-      </button>
-    </nav>
-    <footer class="banner-caja"></footer>
-  `, 'nivel m1');
-
+      <div class="pista-texto" role="status" aria-live="polite" hidden>
+        <span class="pista-ico">${ICONO.pista}</span>
+        <div><b class="pista-titulo"></b><p class="pista-porque"></p></div>
+        <button class="boton-icono pista-cerrar" aria-label="Cerrar pista">${ICONO.cerrar}</button>
+      </div>
+    </div>
+    <nav class="juego-botones">
+      <button class="boton boton-secundario reiniciar">${ICONO.reiniciar}REINICIAR</button>
+      <button class="boton boton-secundario pista">${ICONO.pista}PISTA<span class="insignia-video">${ICONO.play}</span></button>
+    </nav>`, 'juego');
   enlazarLegajo(el);
-  limpiezas.push(montarBanner(el.querySelector('.banner-caja')));
 
   const caja = el.querySelector('.tablero-caja');
-  const franja = el.querySelector('.franja');
-  const msg = el.querySelector('.franja-msg');
-  const caraEl = msg.querySelector('.franja-cara');
-  const textoEl = msg.querySelector('.franja-texto');
-  const insigniaCafe = el.querySelector('.insignia-num');
-  let msgTimer = null, msgDesde = 0;
-  let tab = null;
+  const zona = el.querySelector('.tablero-zona');
+  const maiaEl = el.querySelector('.maia-grande');
+  const burbuja = el.querySelector('.juego-maia .burbuja');
+  const barra = el.querySelector('.progreso span');
+  const pistaEl = el.querySelector('.pista-texto');
+  const chips = el.querySelector('.reglas-chips');
+  let tab = null, estadoMaia = '', timerDecir = null;
 
-  // Insignia del Café: cuántos llamados faltan recuperar
-  limpiezas.push(suscribirLegajo(i => {
-    const faltan = MAX_OPORTUNIDADES - i.vidas;
-    insigniaCafe.hidden = faltan <= 0;
-    insigniaCafe.textContent = faltan;
-  }));
-  { const i = info(); const f = MAX_OPORTUNIDADES - i.vidas; insigniaCafe.hidden = f <= 0; insigniaCafe.textContent = f; }
-
-  // ALMA habla en la franja de las reglas: el mensaje reemplaza a las reglas un momento
-  // (misma altura fija, así el tablero nunca se mueve ni queda tapado).
-  // opts.fija: queda hasta que se toque (pista). opts.celda: casilla a resaltar.
-  let celdaMarcada = null;
-  function decir(texto, estado = 'feliz', opts = {}) {
-    if (!texto) return;
-    clearTimeout(msgTimer);
-    caraEl.innerHTML = almaCara(estado);
-    textoEl.textContent = texto;
-    msg.dataset.estado = estado;
-    msg.classList.toggle('fija', !!opts.fija);
-    textoEl.classList.toggle('largo', texto.length > 95);
-    msg.hidden = false;
-    franja.classList.add('hablando');
-    msg.classList.remove('nuevo'); void msg.offsetWidth; msg.classList.add('nuevo');
-    msgDesde = Date.now();
-    if (!opts.fija) msgTimer = setTimeout(callar, opts.ms || 3500);
+  function caraMaia(estado) {
+    if (estadoMaia === estado) return;
+    estadoMaia = estado;
+    maiaEl.innerHTML = maia(estado, 'flota', 62);
   }
-  function callar() {
-    clearTimeout(msgTimer);
-    franja.classList.remove('hablando');
-    msgTimer = setTimeout(() => { if (!franja.classList.contains('hablando')) msg.hidden = true; }, 260);
-    if (celdaMarcada && tab) { tab.celdas[celdaMarcada[0]][celdaMarcada[1]].classList.remove('marcada'); celdaMarcada = null; }
-  }
-  const burbuja = msg; // compatibilidad con el resto de la pantalla
-  function ubicarBurbuja() { /* la franja no necesita posicionarse */ }
-  msg.addEventListener('click', callar);
-
-  function limpiarTimers() {
-    timers.forEach(t => clearTimeout(t));
-    timers.clear();
+  function decir(texto, estado = 'sospechosa', volverA = null, ms = 3200) {
+    clearTimeout(timerDecir);
+    caraMaia(estado);
+    burbuja.textContent = texto;
+    burbuja.classList.remove('entra'); void burbuja.offsetWidth; burbuja.classList.add('entra');
+    if (volverA) timerDecir = setTimeout(() => caraMaia(volverA), ms);
   }
 
+  function mostrarPista(paso) {
+    const dia = m.dias[paso.r], hora = m.horas[paso.c];
+    pistaEl.querySelector('.pista-titulo').textContent = `Pista: ${dia} a las ${hora} h va ${NOMBRE[paso.v]}`;
+    pistaEl.querySelector('.pista-porque').textContent = paso.porque || 'Esta casilla salía sola. Igual lo anotamos como capacitación.';
+    pistaEl.hidden = false;
+    chips.hidden = true;
+    pistaEl.classList.remove('entra'); void pistaEl.offsetWidth; pistaEl.classList.add('entra');
+  }
+  function ocultarPista() { pistaEl.hidden = true; chips.hidden = false; }
+  pistaEl.querySelector('.pista-cerrar').addEventListener('click', ocultarPista);
+  chips.querySelectorAll('.chip').forEach(c => c.addEventListener('click', abrirReglas));
+
+  function actualizarProgreso() {
+    let total = 0, listas = 0;
+    for (let r = 0; r < p.n; r++) for (let c = 0; c < p.n; c++) {
+      if (p.celdas[r][c].estado === 'dada') continue;
+      total++;
+      if (p.celdas[r][c].estado === 'fija') listas++;
+    }
+    barra.style.width = (total ? Math.round(100 * listas / total) : 100) + '%';
+  }
+
+  const limpiarTimers = () => { timers.forEach(t => clearTimeout(t)); timers.clear(); };
   function programar(r, c) {
     const k = clave(r, c);
     if (timers.has(k)) clearTimeout(timers.get(k));
@@ -646,14 +509,17 @@ function pantallaNivel(mi, ni) {
     limpiarTimers();
     p = crearPartida(m, nivel);
     bloqueado = false;
+    inicio = Date.now();
+    ocultarPista();
     tab = crearTablero(caja, p, m, toque);
     tab.ajustar();
-    decir(azar(D.frases.inicioNivel), 'feliz');
+    actualizarProgreso();
+    decir(azar(D.frases.inicioNivel), 'hablando', 'sospechosa', 3500);
   }
 
   function toque(r, c) {
-    if (!msg.hidden && (!msg.classList.contains('fija') || Date.now() - msgDesde > 1200)) callar();
     if (bloqueado) return;
+    tab.mirar(r, c);
     const v = ciclar(p, r, c);
     if (v === null) { tab.efecto(r, c, 'toc', 320); return; }
     tab.actualizarCelda(r, c);
@@ -668,17 +534,18 @@ function pantallaNivel(mi, ni) {
     tab.apagar(r, c);
     if (p.celdas[r][c].estado !== 'pendiente') return;
     const vMal = p.celdas[r][c].v;
-    const res = cerrar(p, r, c);
-    if (res === 'fija') {
+    if (cerrar(p, r, c) === 'fija') {
       tab.actualizarCelda(r, c);
       tab.efecto(r, c, 'brilla', 900);
       tab.actualizarCupos();
+      tab.maiaReacciona('feliz', 1100);
+      actualizarProgreso();
       if (completa(p)) ganar();
       return;
     }
-    // Error: se muestra en rojo, tiembla y se vacía. El llamado queda en el legajo (persistente).
     tab.pintarError(r, c, vMal);
     tab.efecto(r, c, 'error', 760);
+    tab.maiaReacciona('decepcionada', 1800);
     setTimeout(() => { tab.actualizarCelda(r, c); tab.actualizarCupos(); }, 760);
     const quedan = sumarLlamado();
     if (quedan <= 0) {
@@ -686,31 +553,24 @@ function pantallaNivel(mi, ni) {
       limpiarTimers();
       setTimeout(suspension, 850);
     } else {
-      decir(azar(D.frases.error), 'decepcionada', { ms: 2600 });
+      decir(azar(D.frases.error), 'decepcionada', 'sospechosa', 2800);
     }
   }
 
-  // Legajo lleno a mitad de agenda: suspensión (reemplaza al despido)
   function suspension() {
-    racha = 0;
     vaciarPendientes(p);
     tab.actualizarTodo();
     decir(azar(D.frases.legajoLleno), 'decepcionada');
-    const retomar = (frase, estado) => {
-      bloqueado = false;
-      decir(frase, estado);
-    };
     modalLegajoLleno({
-      alReeducar: (frase) => retomar(frase, 'sospechosa'),
-      alPrescribir: () => retomar(azar(D.frases.prescripcion), 'feliz'),
-      alSalir: () => pantallaMapa(mi)
+      alReeducar: (frase) => { bloqueado = false; decir(frase, 'sospechosa'); },
+      alPrescribir: () => { bloqueado = false; decir(azar(D.frases.prescripcion), 'feliz', 'sospechosa'); },
+      alSalir: () => pantallaMapa()
     });
   }
 
   async function pista() {
     if (bloqueado || completa(p)) return;
     bloqueado = true;
-    // se congelan las confirmaciones pendientes mientras dura el anuncio
     const enEspera = pendientes(p);
     limpiarTimers();
     enEspera.forEach(([r, c]) => tab.apagar(r, c));
@@ -722,10 +582,12 @@ function pantallaNivel(mi, ni) {
     aplicarPaso(p, paso);
     tab.actualizarCelda(paso.r, paso.c);
     tab.actualizarCupos();
-    tab.efecto(paso.r, paso.c, 'pista', 2400);
-    celdaMarcada = [paso.r, paso.c];
-    tab.celdas[paso.r][paso.c].classList.add('marcada');
-    decir(paso.porque || 'Esta casilla salía sola. Igual lo anotamos como capacitación.', 'feliz', { fija: true });
+    tab.efecto(paso.r, paso.c, 'pista', 2600);
+    tab.mirar(paso.r, paso.c);
+    tab.maiaReacciona('hablando', 2200);
+    actualizarProgreso();
+    mostrarPista(paso);
+    decir(azar(D.frases.pista), 'hablando', 'sospechosa');
     if (completa(p)) ganar();
   }
 
@@ -734,67 +596,107 @@ function pantallaNivel(mi, ni) {
     limpiarTimers();
     const est = sellosGanados(p);
     registrarVictoria(nivel.id, est);
-    const ganados = sumarKPI(p.n, p.fallos || 0, p.pistas || 0);
-    el.querySelector('.m1-kpi').textContent = kpiTotal();
-    racha++;
-    const extra = racha >= 3 ? azar(D.frases.racha) : (p.pistas === 0 ? azar(D.frases.sinPistas) : '');
-    const lista = (D.frases.victoria && D.frases.victoria[String(est)]) || [];
-    const linea = azar(lista);
+    sumarKPI(p.n, p.fallos || 0, p.pistas || 0);
+    const nuevoDia = registrarDia();
     tab.ganar();
+    const linea = azar((D.frases.victoria && D.frases.victoria[String(est)]) || []);
     decir(linea, 'feliz');
-    setTimeout(() => {
-      const { capa, cerrar: cerrarModal } = abrirModal(`
-        <div class="victoria">
-          <div class="victoria-escena">
-            <div class="rayos" aria-hidden="true"></div>
-            ${alma('feliz', 'alma-victoria')}
-            <div class="estampa" aria-hidden="true"><span>Aprobado</span></div>
-          </div>
-          <p class="modal-etiqueta">${esc(m.nombre)}</p>
-          <h2 class="modal-titulo">Agenda ${nivel.n} aprobada</h2>
-          <p class="victoria-kpi">+${ganados} KPI</p>
-          <div class="victoria-sellos" aria-label="${est} de 3 sellos">${[0, 1, 2].map(k => sello(k < est, 'grande s' + k)).join('')}</div>
-          <p class="modal-texto">${esc(linea)}</p>
-          ${extra ? `<p class="modal-nota">${esc(extra)}</p>` : ''}
-          <div class="modal-botones">
-            <button class="boton boton-primario siguiente">Siguiente agenda</button>
-            <button class="boton boton-suave al-mundo">Volver a la torre</button>
-          </div>
-        </div>`, 'modal-victoria');
-      confeti(capa);
-      capa.querySelector('.siguiente').addEventListener('click', () => {
-        cerrarModal();
-        const ms = mundos();
-        if (ni + 1 < m.niveles.length) entrarANivel(mi, ni + 1);
-        else if (mi + 1 < ms.length && mundoDesbloqueado(ms, mi + 1)) entrarANivel(mi + 1, 0);
-        else pantallaMapa(mi);
-      });
-      capa.querySelector('.al-mundo').addEventListener('click', () => { cerrarModal(); pantallaMapa(mi); });
-    }, 700);
+    const seg = Math.round((Date.now() - inicio) / 1000);
+    setTimeout(() => pantallaVictoria({ mi, ni, est, fallos: p.fallos, pistas: p.pistas, seg, linea, nuevoDia }), 900);
   }
 
-  el.querySelector('.volver').addEventListener('click', () => pantallaMapa(mi));
-  el.querySelector('.accion-pista').addEventListener('click', pista);
-  el.querySelector('.accion-reiniciar').addEventListener('click', () => {
+  el.querySelector('.salir').addEventListener('click', () => pantallaMapa());
+  el.querySelector('.pista').addEventListener('click', pista);
+  el.querySelector('.reiniciar').addEventListener('click', () => {
     if (legajoLleno()) { if (!document.querySelector('.modal-suspension')) suspension(); return; }
     if (!bloqueado || completa(p)) armar();
   });
-  el.querySelector('.accion-ayuda').addEventListener('click', () => abrirTutorial());
-  el.querySelector('.accion-cafe').addEventListener('click', async () => {
-    if (info().vidas >= MAX_OPORTUNIDADES) { decir('Tu legajo está impecable. El café queda para cuando lo necesites. Lo vas a necesitar.', 'sospechosa'); return; }
-    const frase = await verReeducacion();
-    if (bloqueado && !completa(p)) bloqueado = false;
-    document.querySelectorAll('.modal-suspension').forEach(n => n.closest('.capa')?.remove());
-    decir(frase, 'sospechosa');
-  });
-  el.querySelector('.ajustes').addEventListener('click', () => abrirAjustes(mi));
-  el.querySelectorAll('.regla').forEach(b => b.addEventListener('click', () => abrirTutorial()));
 
   armar();
-  const ro = new ResizeObserver(() => { if (tab) tab.ajustar(); ubicarBurbuja(); });
-  ro.observe(el);
-  limpiezas.push(() => { ro.disconnect(); limpiarTimers(); });
+  const ro = new ResizeObserver(() => { if (tab) tab.ajustar(); });
+  ro.observe(zona);
+  limpiezas.push(() => { ro.disconnect(); limpiarTimers(); clearTimeout(timerDecir); });
 
   // Ganchos para QA
-  window.__human = { partida: () => p, confirmar, toque };
+  window.__human = { partida: () => p, confirmar, toque, ganar };
+}
+
+// ---------- VICTORIA ----------
+function siguienteAgenda(mi, ni) {
+  const ms = mundos(), m = ms[mi];
+  if (ni + 1 < m.niveles.length) return () => entrarANivel(mi, ni + 1);
+  if (mi + 1 < ms.length && mundoDesbloqueado(ms, mi + 1)) return () => entrarANivel(mi + 1, 0);
+  return () => pantallaMapa();
+}
+
+function pantallaVictoria({ mi, ni, est, fallos, pistas, seg, linea, nuevoDia }) {
+  const tiempo = `${Math.floor(seg / 60)}:${String(seg % 60).padStart(2, '0')}`;
+  const el = montar(`
+    <div class="victoria-centro">
+      <div class="pop">${maia('feliz', 'flota', 170)}</div>
+      <h1 class="titulo-grande sube" style="--del:200ms">¡Agenda aprobada!</h1>
+      <div class="sellos">${[0, 1, 2].map(k => `<span class="estampa" style="--del:${450 + k * 150}ms">${sello(k < est, 70)}</span>`).join('')}</div>
+      <div class="stats sube" style="--del:900ms">
+        <div><span>ERRORES</span><b class="${fallos ? '' : 'verde'}">${fallos}</b></div>
+        <div><span>TIEMPO</span><b>${tiempo}</b></div>
+        <div><span>PISTAS</span><b>${pistas}</b></div>
+      </div>
+      <div class="cita sube" style="--del:1100ms">“${esc(linea)}”</div>
+    </div>
+    <div class="botones sube" style="--del:1200ms">
+      <button class="boton boton-primario continuar">CONTINUAR</button>
+      <button class="boton boton-secundario mapa">VER MAPA</button>
+    </div>`, 'victoria');
+  confeti(el);
+  const sig = siguienteAgenda(mi, ni);
+  el.querySelector('.continuar').addEventListener('click', () => {
+    if (nuevoDia) pantallaRacha(sig); else sig();
+  });
+  el.querySelector('.mapa').addEventListener('click', () => pantallaMapa());
+}
+
+function confeti(contenedor) {
+  if (movimientoReducido()) return;
+  const colores = ['#1FB59A', '#8B6CF6', '#FF8A5B', '#FFC83D'];
+  const caja = document.createElement('div');
+  caja.className = 'confeti';
+  caja.setAttribute('aria-hidden', 'true');
+  let h = '';
+  for (let k = 0; k < 36; k++) {
+    const x = Math.random() * 100, dx = (Math.random() - .5) * 120, rot = (Math.random() * 720 - 360) | 0;
+    const d = 1.8 + Math.random() * 1.4, del = Math.random() * .5, w = 8 + Math.random() * 8;
+    h += `<i style="left:${x.toFixed(1)}%;--dx:${dx.toFixed(0)}px;--rot:${rot}deg;width:${w.toFixed(0)}px;background:${colores[k % 4]};animation-duration:${d.toFixed(2)}s;animation-delay:${del.toFixed(2)}s"></i>`;
+  }
+  caja.innerHTML = h;
+  contenedor.appendChild(caja);
+  setTimeout(() => caja.remove(), 3800);
+}
+
+// ---------- RACHA (registro de asistencia) ----------
+function pantallaRacha(alSeguir) {
+  const dias = rachaDias();
+  const celdas = calendarioAsistencia();
+  const el = montar(`
+    <div class="racha-cabeza">
+      <div class="pop">${maia(presenteHoy() ? 'feliz' : 'sospechosa', 'flota', 112)}</div>
+      <div class="sube" style="--del:150ms">
+        <span class="racha-num">${dias}</span>
+        <span class="racha-txt">${dias === 1 ? 'día sin faltar' : 'días sin faltar'}</span>
+        <span class="racha-mejor">Tu mejor marca: ${mejorRacha()} ${mejorRacha() === 1 ? 'día' : 'días'}</span>
+      </div>
+    </div>
+    <section class="tarjeta-gris asistencia sube" style="--del:250ms">
+      <div class="asistencia-cab"><span>REGISTRO DE ASISTENCIA</span><span>5 semanas</span></div>
+      <div class="asistencia-grilla">
+        ${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map(l => `<b>${l}</b>`).join('')}
+        ${celdas.map((c, k) => `<span class="dia dia-${c.estado} pop" style="--del:${200 + k * 18}ms">${c.dia}</span>`).join('')}
+      </div>
+      <div class="asistencia-ley">
+        <span><i class="ley-presente"></i>Presente</span><span><i class="ley-hoy"></i>Hoy</span><span><i class="ley-ausente"></i>Ausente</span>
+      </div>
+    </section>
+    <p class="lema sube" style="--del:500ms"><span class="verde">Disciplina</span> hoy. <span class="violeta">Más disciplina</span> mañana.</p>
+    <div class="espaciador"></div>
+    <div class="botones sube" style="--del:700ms"><button class="boton boton-primario seguir">SEGUIR TRABAJANDO</button></div>`, 'racha');
+  el.querySelector('.seguir').addEventListener('click', alSeguir);
 }

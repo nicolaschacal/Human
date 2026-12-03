@@ -2,9 +2,10 @@
 // Se usan para: pista ("Video de capacitación") y reeducación ("Programa de Reeducación Laboral").
 // Para un SDK real de rewarded video, reemplazar el cuerpo de la promesa por la llamada al SDK
 // y resolver cuando el SDK confirme la recompensa.
-import { alma, humano } from './arte.js';
+import { maia } from './arte.js';
 
 const DURACION = 3000;
+const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 
 export function mostrarAnuncio({ titulo = 'Pausa publicitaria obligatoria', subtitulo = '', frase = '', recompensa = '' } = {}) {
   return new Promise(resolve => {
@@ -16,29 +17,22 @@ export function mostrarAnuncio({ titulo = 'Pausa publicitaria obligatoria', subt
     capa.innerHTML = `
       <div class="anuncio">
         <div class="anuncio-arriba">
-          <span class="anuncio-etiqueta">Publicidad</span>
+          <span class="anuncio-etiqueta">PUBLICIDAD</span>
           <span class="anuncio-cuenta" aria-live="polite">3</span>
         </div>
-        <div class="anuncio-video">
-          <div class="anuncio-escenario">
-            <div class="anuncio-rayos" aria-hidden="true"></div>
-            <div class="anuncio-confeti" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-            ${humano('anuncio-humano')}
-            ${alma('feliz', 'alma-baila')}
-            <div class="anuncio-zocalo"><b>${titulo}</b>${subtitulo ? `<span>${subtitulo}</span>` : ''}</div>
-          </div>
-          <div class="anuncio-progreso"><span></span></div>
+        <div class="anuncio-centro">
+          ${maia('hablando', 'flota', 180)}
+          <h2>${esc(titulo)}</h2>
+          ${subtitulo ? `<p class="anuncio-sub">${esc(subtitulo)}</p>` : ''}
+          ${frase ? `<p class="anuncio-frase">${esc(frase)}</p>` : ''}
         </div>
-        <p class="anuncio-frase">${frase}</p>
-        ${recompensa ? `<p class="anuncio-recompensa">${recompensa}</p>` : ''}
-        <button class="boton boton-primario anuncio-seguir" disabled>
-          <span class="anuncio-boton-txt">Esperá 3 s…</span>
-        </button>
+        <div class="anuncio-progreso"><span></span></div>
+        ${recompensa ? `<p class="anuncio-recompensa">${esc(recompensa)}</p>` : ''}
+        <button class="boton boton-claro anuncio-seguir" disabled>Esperá 3 s…</button>
       </div>`;
     document.body.appendChild(capa);
     requestAnimationFrame(() => capa.classList.add('visible'));
     const boton = capa.querySelector('.anuncio-seguir');
-    const txt = capa.querySelector('.anuncio-boton-txt');
     const cuenta = capa.querySelector('.anuncio-cuenta');
     capa.querySelector('.anuncio-progreso span').style.animationDuration = DURACION + 'ms';
     let quedan = Math.round(DURACION / 1000);
@@ -46,12 +40,11 @@ export function mostrarAnuncio({ titulo = 'Pausa publicitaria obligatoria', subt
       quedan--;
       if (quedan > 0) {
         cuenta.textContent = quedan;
-        txt.textContent = `Esperá ${quedan} s…`;
+        boton.textContent = `Esperá ${quedan} s…`;
       } else {
         clearInterval(iv);
         cuenta.textContent = '✓';
-        cuenta.classList.add('listo');
-        txt.textContent = 'Continuar';
+        boton.textContent = 'CONTINUAR';
         boton.disabled = false;
         boton.focus();
       }

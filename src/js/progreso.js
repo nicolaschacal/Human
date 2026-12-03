@@ -9,7 +9,7 @@ const DESBLOQUEAR_TODO = true;
 const BASE_KPI = { 5: 100, 6: 150, 7: 220, 8: 300, 9: 400, 10: 500 };
 
 function vacio() {
-  return { estrellas: {}, tutorialVisto: false, memosVistos: [], kpi: 0, sonido: true };
+  return { estrellas: {}, tutorialVisto: false, memosVistos: [], kpi: 0, sonido: true, dias: [], mejorRacha: 0 };
 }
 
 let estado = vacio();
@@ -102,4 +102,59 @@ export function alternarSonido() { estado.sonido = !sonidoActivo(); guardar(); r
 export function borrarProgreso() {
   estado = vacio();
   guardar();
+}
+
+// ---------- Racha diaria ("días sin faltar") ----------
+// Un día cuenta como "presente" si se aprobó al menos una agenda ese día (fecha local).
+export function claveDia(fecha = new Date()) {
+  const f = new Date(fecha);
+  return `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, '0')}-${String(f.getDate()).padStart(2, '0')}`;
+}
+function diaAnterior(fecha) { const f = new Date(fecha); f.setDate(f.getDate() - 1); return f; }
+
+export function presenteHoy() { return (estado.dias || []).includes(claveDia()); }
+
+// Marca hoy como presente. Devuelve true si es el primer registro del día.
+export function registrarDia() {
+  if (!Array.isArray(estado.dias)) estado.dias = [];
+  const hoy = claveDia();
+  if (estado.dias.includes(hoy)) return false;
+  estado.dias.push(hoy);
+  if (estado.dias.length > 400) estado.dias = estado.dias.slice(-400);
+  estado.mejorRacha = Math.max(estado.mejorRacha || 0, rachaDias());
+  guardar();
+  return true;
+}
+
+// Días seguidos con presente, contando desde hoy (o desde ayer si hoy todavía no jugó)
+export function rachaDias() {
+  const set = new Set(estado.dias || []);
+  let f = new Date();
+  if (!set.has(claveDia(f))) f = diaAnterior(f);
+  let n = 0;
+  while (set.has(claveDia(f))) { n++; f = diaAnterior(f); }
+  return n;
+}
+export function mejorRacha() { return Math.max(estado.mejorRacha || 0, rachaDias()); }
+
+// Cinco semanas (lunes a domingo) que terminan en la semana actual
+export function calendarioAsistencia() {
+  const set = new Set(estado.dias || []);
+  const primero = (estado.dias || []).slice().sort()[0] || claveDia();
+  const hoy = new Date(); hoy.setHours(12, 0, 0, 0);
+  const dow = (hoy.getDay() + 6) % 7; // 0 = lunes
+  const inicio = new Date(hoy); inicio.setDate(hoy.getDate() - dow - 28);
+  const celdas = [];
+  for (let i = 0; i < 35; i++) {
+    const f = new Date(inicio); f.setDate(inicio.getDate() + i);
+    const k = claveDia(f);
+    const esHoy = k === claveDia(hoy);
+    let estadoDia;
+    if (f > hoy && !esHoy) estadoDia = 'futuro';
+    else if (set.has(k)) estadoDia = esHoy ? 'hoy' : 'presente';
+    else if (esHoy) estadoDia = 'pendiente';
+    else estadoDia = k < primero ? 'sinregistro' : 'ausente';
+    celdas.push({ dia: f.getDate(), estado: estadoDia });
+  }
+  return celdas;
 }

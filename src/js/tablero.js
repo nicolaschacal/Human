@@ -1,25 +1,28 @@
-// Tablero (la agenda): render y actualización de casillas y cupos.
-import { iconoAct, pastillaCupo, esquinaTablero } from './arte.js';
+// Tablero (la agenda): render y actualización de casillas, cupos y la MAIA de la esquina.
+import { iconoAct, maiaMini } from './arte.js';
 import { conteoReuniones, NOMBRE } from './juego.js';
 
-// Separación entre casillas según el tamaño de la agenda
-const GAPS = { 5: 5, 6: 5, 7: 4, 8: 3, 9: 3, 10: 3 };
-const conRotulo = n => n <= 5; // a 5×5 las fichas llevan nombre; de 6×6 en adelante, solo ícono
+const GAPS = { 5: 6, 6: 5, 7: 4, 8: 4, 9: 3, 10: 3 };
+const ESQUINA = 30;          // ancho de la columna de días (y de la MAIA de la esquina)
+const CABECERA = 44;         // alto de la fila de horas
+export const SOLO_COLOR_DESDE = 8; // desde 8×8 las fichas van sin ícono (la Reunión conserva un punto)
 
 export function crearTablero(envoltura, p, mundo, onToque) {
   const n = p.n;
+  const soloColor = n >= SOLO_COLOR_DESDE;
   const el = document.createElement('div');
-  el.className = 'tablero tablero-' + n + (conRotulo(n) ? ' con-rotulo' : '');
+  el.className = 'tablero recien' + (soloColor ? ' solo-color' : '') + (n >= 8 ? ' chico' : '');
+  setTimeout(() => el.classList.remove('recien'), 2 * n * 30 + 600);
   el.style.setProperty('--n', n);
   el.setAttribute('role', 'grid');
-  el.setAttribute('aria-label', 'Agenda: filas son días, columnas son horas');
+  el.setAttribute('aria-label', 'Agenda: las filas son días y las columnas son horas');
 
-  let html = `<div class="esquina-celda" title="Días hacia abajo, horas hacia la derecha">${esquinaTablero()}</div>`;
+  let html = `<div class="esquina" title="MAIA supervisa esta agenda" aria-hidden="true">${maiaMini('sospechosa')}</div>`;
   for (let c = 0; c < n; c++) {
-    html += `<div class="cabecera cabecera-hora" role="columnheader"><span class="cab-txt">${mundo.horas[c]}h</span>${pastillaCupo(p.nivel.cupoCols[c], `data-col="${c}"`)}</div>`;
+    html += `<div class="cab cab-hora" role="columnheader"><span class="cab-txt">${mundo.horas[c]}</span><span class="cupo" data-col="${c}">${p.nivel.cupoCols[c]}</span></div>`;
   }
   for (let r = 0; r < n; r++) {
-    html += `<div class="cabecera cabecera-dia" role="rowheader"><span class="cab-txt">${mundo.dias[r]}</span>${pastillaCupo(p.nivel.cupoFilas[r], `data-fila="${r}"`)}</div>`;
+    html += `<div class="cab cab-dia" role="rowheader"><span class="cab-txt">${mundo.dias[r]}</span><span class="cupo" data-fila="${r}">${p.nivel.cupoFilas[r]}</span></div>`;
     for (let c = 0; c < n; c++) {
       html += `<button class="celda" data-r="${r}" data-c="${c}" role="gridcell" style="--d:${r + c}"></button>`;
     }
@@ -35,6 +38,7 @@ export function crearTablero(envoltura, p, mundo, onToque) {
   }
   const cuposF = [...el.querySelectorAll('.cupo[data-fila]')];
   const cuposC = [...el.querySelectorAll('.cupo[data-col]')];
+  const esquina = el.querySelector('.esquina');
 
   el.addEventListener('click', ev => {
     const b = ev.target.closest('.celda');
@@ -42,11 +46,39 @@ export function crearTablero(envoltura, p, mundo, onToque) {
     onToque(+b.dataset.r, +b.dataset.c);
   });
 
+  // ---- MAIA de la esquina: parpadea, mira la casilla tocada y cambia de cara ----
+  let estadoBase = 'sospechosa', timerCara = null;
+  function pintarMaia(estado) {
+    if (esquina.dataset.estado === estado) return;
+    esquina.dataset.estado = estado;
+    esquina.innerHTML = maiaMini(estado);
+  }
+  function maiaReacciona(estado, ms = 1400) {
+    clearTimeout(timerCara);
+    pintarMaia(estado);
+    esquina.classList.remove('salta'); void esquina.offsetWidth; esquina.classList.add('salta');
+    if (ms) timerCara = setTimeout(() => pintarMaia(estadoBase), ms);
+  }
+  function maiaBase(estado) { estadoBase = estado; pintarMaia(estado); }
+  function mirar(r, c) {
+    const mx = n > 1 ? (c / (n - 1)) * 5 + 1 : 3;
+    const my = n > 1 ? (r / (n - 1)) * 5 + 1 : 3;
+    esquina.style.setProperty('--mx', mx.toFixed(1) + 'px');
+    esquina.style.setProperty('--my', my.toFixed(1) + 'px');
+    clearTimeout(esquina._mira);
+    esquina._mira = setTimeout(() => { esquina.style.setProperty('--mx', '0px'); esquina.style.setProperty('--my', '0px'); }, 1600);
+  }
+  pintarMaia('sospechosa');
+
+  function contenido(v) {
+    if (!v) return '';
+    return soloColor ? (v === 'R' ? '<span class="punto"></span>' : '') : iconoAct(v);
+  }
+
   function actualizarCelda(r, c) {
     const cel = p.celdas[r][c];
     const b = celdas[r][c];
-    const tipoPrevio = b.dataset.v || '';
-    if (tipoPrevio !== cel.v) {
+    if ((b.dataset.v || '') !== cel.v) {
       b.innerHTML = contenido(cel.v);
       b.dataset.v = cel.v;
     }
@@ -54,25 +86,16 @@ export function crearTablero(envoltura, p, mundo, onToque) {
     b.classList.toggle('fija', cel.estado === 'fija');
     b.classList.toggle('pendiente', cel.estado === 'pendiente');
     const dia = mundo.dias[r], hora = mundo.horas[c] + ' h';
-    const qué = cel.v ? NOMBRE[cel.v] : 'vacía';
-    b.setAttribute('aria-label', `${dia}, ${hora}: ${qué}${cel.estado === 'dada' || cel.estado === 'fija' ? ', fija' : ''}`);
+    const que = cel.v ? NOMBRE[cel.v] : 'vacía';
+    b.setAttribute('aria-label', `${dia}, ${hora}: ${que}${cel.estado === 'dada' || cel.estado === 'fija' ? ', fija' : ''}`);
   }
 
-  function contenido(v) {
-    if (!v) return '';
-    return `<span class="ficha-cara">${iconoAct(v)}${conRotulo(n) ? `<span class="rot">${NOMBRE[v]}</span>` : ''}</span>`;
-  }
-
-  // Muestra un valor equivocado (en rojo) antes de vaciar la casilla
+  // Muestra el valor equivocado (en rojo) antes de vaciar la casilla
   function pintarError(r, c, v) {
     const b = celdas[r][c];
     b.innerHTML = contenido(v);
     b.dataset.v = v;
     b.classList.remove('pendiente');
-  }
-
-  function ganar() {
-    el.classList.add('ganado');
   }
 
   function actualizarCupos() {
@@ -92,54 +115,39 @@ export function crearTablero(envoltura, p, mundo, onToque) {
     actualizarCupos();
   }
 
-  // Reinicia el titileo de confirmación (lento → rápido, 2,6 s)
+  // Titileo de confirmación (lento → rápido, 2,6 s)
   function titilar(r, c) {
     const b = celdas[r][c];
-    b.classList.remove('titila');
-    void b.offsetWidth;
-    b.classList.add('titila');
+    b.classList.remove('titila'); void b.offsetWidth; b.classList.add('titila');
   }
-  function apagar(r, c) {
-    celdas[r][c].classList.remove('titila');
-  }
+  function apagar(r, c) { celdas[r][c].classList.remove('titila'); }
 
-  // Efecto temporal (clase CSS que se quita sola)
   function efecto(r, c, clase, ms) {
     const b = celdas[r][c];
-    b.classList.remove(clase);
-    void b.offsetWidth;
-    b.classList.add(clase);
+    b.classList.remove(clase); void b.offsetWidth; b.classList.add(clase);
     setTimeout(() => b.classList.remove(clase), ms);
   }
 
-  // Tamaño de casilla: el tablero ocupa el lugar que dejan los demás bloques de la pantalla
+  function ganar() { el.classList.add('ganado'); maiaBase('feliz'); }
+
+  // Tamaño de casilla: todo el ancho disponible, sin pasarse del alto libre
   function ajustar() {
-    const pantalla = envoltura.closest('.nivel');
-    const marco = envoltura.closest('.tablero-marco') || envoltura;
     const W = envoltura.clientWidth;
-    if (!W || !pantalla) return;
-    const cs = getComputedStyle(pantalla);
-    const gapP = parseFloat(cs.rowGap) || 0;
-    let ocupado = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
-    const hijos = [...pantalla.children].filter(h => getComputedStyle(h).position !== 'absolute' && getComputedStyle(h).display !== 'none');
-    for (const h of hijos) if (h !== marco) ocupado += h.offsetHeight;
-    ocupado += marco.offsetHeight - envoltura.offsetHeight; // pestaña y relleno del marco
-    ocupado += gapP * (hijos.length - 1) + 4;
-    // Diseño M1: el marco crece (flex) y su alto ya es el espacio libre para el tablero
-    const H = pantalla.classList.contains('m1') ? marco.clientHeight - 6 : pantalla.clientHeight - ocupado;
-    const gap = GAPS[n] || 2;
-    const etiqueta = 26;
-    const cabecera = 31;
-    const porAncho = (W - etiqueta - gap * n) / n;
-    const porAlto = (H - cabecera - gap * n) / n;
-    const lado = Math.max(24, Math.min(76, Math.floor(Math.min(porAncho, porAlto))));
+    const zonaEl = envoltura.closest('.tablero-zona');
+    const H = zonaEl ? zonaEl.clientHeight - 24 : 0;
+    if (!W) return;
+    const gap = GAPS[n] || 3;
+    const porAncho = (W - ESQUINA - gap * n) / n;
+    const porAlto = H ? (H - CABECERA - gap * n) / n : porAncho;
+    const lado = Math.max(24, Math.min(58, Math.floor(Math.min(porAncho, porAlto))));
     el.style.setProperty('--celda', lado + 'px');
     el.style.setProperty('--gap', gap + 'px');
-    el.style.setProperty('--etiqueta', etiqueta + 'px');
-    el.style.setProperty('--cabecera', cabecera + 'px');
-    el.dataset.talla = lado < 34 ? 's' : lado < 54 ? 'm' : 'l';
+    el.style.setProperty('--esq', ESQUINA + 'px');
   }
 
   actualizarTodo();
-  return { el, celdas, actualizarCelda, actualizarCupos, actualizarTodo, titilar, apagar, efecto, ajustar, pintarError, ganar };
+  return {
+    el, celdas, actualizarCelda, actualizarCupos, actualizarTodo, titilar, apagar, efecto, ajustar,
+    pintarError, ganar, maiaReacciona, maiaBase, mirar
+  };
 }

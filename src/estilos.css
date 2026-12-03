@@ -423,7 +423,7 @@ h1, h2, p { margin: 0; }
 .nivel {
   height: 100vh; height: 100dvh; overflow: hidden;
   display: flex; flex-direction: column; gap: 8px;
-  padding: calc(var(--sa-t) + 8px) 7px 0;
+  padding: calc(var(--sa-t) + 22px) 7px 0;
 }
 .nivel-barra { display: grid; grid-template-columns: 40px 1fr auto; align-items: center; gap: 9px; flex: none; padding: 0 3px; }
 .nivel-barra .boton-redondo { width: 40px; height: 40px; border-radius: 14px; }
@@ -452,7 +452,7 @@ h1, h2, p { margin: 0; }
 .diag-num { font-family: var(--f-texto); font-weight: 700; font-size: 10px; fill: #085041; }
 
 .tablero-marco {
-  flex: none; position: relative; border-radius: 18px; padding: 3px 3px 4px; margin-top: auto; margin-bottom: auto;
+  flex: none; position: relative; border-radius: 20px; padding: 7px; margin-top: auto; margin-bottom: auto;
   background: var(--blanco); box-shadow: 0 0 0 1px var(--linea-suave), var(--sombra-2);
 }
 .tablero-pestana { display: flex; align-items: center; gap: 5px; padding: 0 2px 8px; margin-bottom: 4px; border-bottom: 1px dashed rgba(47, 58, 102, .1); }
@@ -568,7 +568,7 @@ h1, h2, p { margin: 0; }
 
 /* Burbuja pasajera de ALMA (sobre el tablero, no empuja el layout) */
 .burbuja {
-  position: absolute; z-index: 6; left: 8px; right: 8px; bottom: calc(100% + 8px);
+  position: absolute; z-index: 6; left: 15px; right: 15px; top: 0;
   display: flex; align-items: center; gap: 8px; padding: 8px 12px 8px 8px; border-radius: 18px;
   background: rgba(255, 255, 255, .97); box-shadow: 0 0 0 1px var(--linea-suave), 0 14px 30px -10px rgba(36, 42, 76, .45);
   opacity: 0; transform: translateY(-8px) scale(.96); transition: opacity .22s, transform .35s var(--resorte); cursor: pointer;
@@ -576,11 +576,18 @@ h1, h2, p { margin: 0; }
 .burbuja.visible { opacity: 1; transform: none; }
 .burbuja-cara { flex: none; width: 40px; height: 36px; }
 .burbuja-cara .alma { width: 100%; height: 100%; display: block; }
-.burbuja::before { content: ''; position: absolute; left: 30px; bottom: -6px; width: 12px; height: 12px; background: inherit; transform: rotate(45deg); border-radius: 0 0 3px 0; box-shadow: 1px 1px 0 var(--linea-suave); }
+.burbuja-cola { position: absolute; left: 30px; bottom: -6px; width: 13px; height: 13px; margin-left: -6.5px; background: inherit; transform: rotate(45deg); border-radius: 0 0 3px 0; box-shadow: 1px 1px 0 var(--linea-suave); }
+.burbuja.sobre-tablero { box-shadow: 0 0 0 1px var(--linea-suave), 0 10px 24px -8px rgba(36, 42, 76, .5); }
+.burbuja.sobre-tablero .burbuja-cola { display: none; }
+.burbuja.anclada { right: auto; z-index: 7; }
+.burbuja.anclada .burbuja-cola { left: var(--cola, 30px); }
+.burbuja.anclada.debajo .burbuja-cola { bottom: auto; top: -6px; border-radius: 3px 0 0 0; box-shadow: -1px -1px 0 var(--linea-suave); }
+.burbuja.anclada.debajo { transform-origin: var(--cola) 0; }
+.burbuja.anclada:not(.debajo) { transform-origin: var(--cola) 100%; }
 .burbuja-texto { flex: 1; font-size: 13px; line-height: 1.34; font-weight: 700; color: var(--texto); }
 .burbuja[data-estado="decepcionada"] { background: rgba(255, 245, 243, .98); box-shadow: 0 0 0 1px #F4D3CE, 0 14px 30px -10px rgba(36, 42, 76, .45); }
 .burbuja.fija::after { content: '×'; flex: none; align-self: flex-start; margin: -2px -4px 0 0; font-size: 16px; line-height: 1; color: var(--texto-3); }
-.acciones { display: flex; justify-content: center; gap: 30px; flex: none; margin-top: auto; padding-bottom: 6px; }
+.acciones { display: flex; justify-content: center; gap: 30px; flex: none; padding-bottom: 6px; }
 .accion { background: none; border: 0; padding: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 800; color: var(--texto-2); }
 .accion-circulo {
   position: relative; width: 54px; height: 54px; border-radius: 20px;
@@ -776,7 +783,7 @@ h1, h2, p { margin: 0; }
 
 /* ---------- Pantallas bajas / angostas ---------- */
 @media (max-height: 760px) {
-  .nivel { gap: 7px; padding-top: calc(var(--sa-t) + 8px); }
+  .nivel { gap: 7px; padding-top: calc(var(--sa-t) + 18px); }
   .boton-redondo { width: 40px; height: 40px; border-radius: 13px; }
   .accion-circulo { width: 46px; height: 46px; border-radius: 16px; }
   .accion-circulo .icono { width: 22px; height: 22px; }
@@ -838,3 +845,8 @@ h1, h2, p { margin: 0; }
   .anuncio-progreso span { animation: none !important; width: 100%; }
   .nodo.actual::before, .rayos, .anuncio-rayos { display: none; }
 }
+
+/* Burbuja apoyada sobre el tablero (pantallas bajas): más chica para tapar lo mínimo */
+.burbuja.sobre-tablero { padding: 6px 10px 6px 6px; gap: 6px; }
+.burbuja.sobre-tablero .burbuja-cara { width: 32px; height: 29px; }
+.burbuja.sobre-tablero .burbuja-texto { font-size: 12px; line-height: 1.28; }

@@ -19,6 +19,8 @@ import {
 } from './legajo.js';
 
 const CONFIRMACION_MS = 2600;
+// ?pista=arriba: la explicación de la pista va en la burbuja de arriba (versión anterior) en vez de anclada a la casilla
+const PISTA_ARRIBA = (() => { try { return new URLSearchParams(location.search).get('pista') === 'arriba'; } catch (e) { return false; } })();
 const DIFICULTAD = { facil: 'Fácil', medio: 'Media', dificil: 'Difícil' };
 const TITULOS_REGLAS = [
   'La hora de después no repite la de antes',
@@ -529,9 +531,6 @@ function pantallaNivel(mi, ni) {
     <section class="reglas">${tarjetas}</section>
     <section class="tablero-marco">
       <div class="tablero-caja"></div>
-      <div class="burbuja" role="status" aria-live="polite" hidden>
-        <span class="burbuja-cara"></span><p class="burbuja-texto"></p>
-      </div>
     </section>
     <nav class="acciones">
       <button class="accion accion-reiniciar" aria-label="Reiniciar agenda">
@@ -545,6 +544,9 @@ function pantallaNivel(mi, ni) {
       </button>
     </nav>
     <footer class="banner-caja"></footer>
+    <div class="burbuja" role="status" aria-live="polite" hidden>
+      <span class="burbuja-cara"></span><p class="burbuja-texto"></p><i class="burbuja-cola" aria-hidden="true"></i>
+    </div>
   `, 'nivel');
 
   enlazarLegajo(el);
@@ -557,28 +559,66 @@ function pantallaNivel(mi, ni) {
   let burbujaTimer = null, burbujaDesde = 0;
   let tab = null;
 
-  // ALMA habla con una burbuja pasajera sobre el tablero (no empuja el layout).
-  // opts.fija: queda hasta que se toque (p. ej. la explicación de una pista).
-  // opts.celda: [r, c] a no tapar; la burbuja se ubica en la mitad opuesta del tablero.
+  // ALMA habla con una burbuja pasajera (no empuja el layout).
+  // - Por defecto va arriba del tablero; si no hay lugar (pantallas bajas) se apoya sobre su borde superior.
+  // - opts.celda: [r, c] ancla la burbuja a esa casilla (cola apuntándola, arriba o abajo según el lugar,
+  //   sin taparla). Se usa para la pista salvo con ?pista=arriba.
+  // - opts.fija: queda hasta que se toque.
+  let anclaActual = null;
   function decir(texto, estado = 'feliz', opts = {}) {
     if (!texto) return;
     clearTimeout(burbujaTimer);
     caraEl.innerHTML = almaCara(estado);
     textoEl.textContent = texto;
     burbuja.dataset.estado = estado;
-    const abajo = opts.celda ? opts.celda[0] < p.n / 2 : false;
-    burbuja.classList.toggle('abajo', abajo);
     burbuja.classList.toggle('fija', !!opts.fija);
+    anclaActual = opts.celda || null;
     burbuja.hidden = false;
+    ubicarBurbuja();
     burbuja.classList.remove('visible'); void burbuja.offsetWidth; burbuja.classList.add('visible');
     burbujaDesde = Date.now();
     if (!opts.fija) burbujaTimer = setTimeout(callar, opts.ms || 3500);
+  }
+  function ubicarBurbuja() {
+    if (burbuja.hidden) return;
+    const base = el.getBoundingClientRect();
+    const marco = el.querySelector('.tablero-marco').getBoundingClientRect();
+    const reglas = el.querySelector('.reglas').getBoundingClientRect();
+    const MARGEN = 8, SEP = 16;
+    burbuja.classList.remove('anclada', 'debajo', 'sobre-tablero');
+    burbuja.style.left = burbuja.style.top = burbuja.style.width = '';
+    if (anclaActual && tab) {
+      const cel = tab.celdas[anclaActual[0]][anclaActual[1]].getBoundingClientRect();
+      const ancho = Math.min(320, base.width - 2 * MARGEN);
+      burbuja.classList.add('anclada');
+      burbuja.style.width = ancho + 'px';
+      const h = burbuja.offsetHeight;
+      const cx = cel.left + cel.width / 2 - base.left;
+      const left = Math.max(MARGEN, Math.min(base.width - ancho - MARGEN, cx - ancho / 2));
+      const arriba = cel.top - base.top - h - 14;
+      const minTop = parseFloat(getComputedStyle(el).paddingTop) || MARGEN;
+      let top;
+      if (arriba >= minTop) top = arriba;
+      else { top = cel.bottom - base.top + 14; burbuja.classList.add('debajo'); }
+      top = Math.min(top, base.height - h - MARGEN);
+      burbuja.style.left = left + 'px';
+      burbuja.style.top = top + 'px';
+      burbuja.style.setProperty('--cola', Math.max(20, Math.min(ancho - 20, cx - left)) + 'px');
+      return;
+    }
+    const h = burbuja.offsetHeight;
+    let top = marco.top - base.top - h - SEP;
+    if (top < reglas.bottom - base.top + 4) { // no hay lugar: se apoya sobre el borde del tablero
+      top = marco.top - base.top + 6;
+      burbuja.classList.add('sobre-tablero');
+    }
+    burbuja.style.top = top + 'px';
   }
   function callar() {
     clearTimeout(burbujaTimer);
     if (burbuja.hidden || !burbuja.classList.contains('visible')) return;
     burbuja.classList.remove('visible');
-    burbujaTimer = setTimeout(() => { burbuja.hidden = true; }, 260);
+    burbujaTimer = setTimeout(() => { burbuja.hidden = true; anclaActual = null; }, 260);
   }
   burbuja.addEventListener('click', callar);
 
@@ -638,7 +678,7 @@ function pantallaNivel(mi, ni) {
       limpiarTimers();
       setTimeout(suspension, 850);
     } else {
-      decir(azar(D.frases.error), 'decepcionada', { ms: 2600, celda: [r, c] });
+      decir(azar(D.frases.error), 'decepcionada', { ms: 2600 });
     }
   }
 
@@ -675,7 +715,7 @@ function pantallaNivel(mi, ni) {
     tab.actualizarCelda(paso.r, paso.c);
     tab.actualizarCupos();
     tab.efecto(paso.r, paso.c, 'pista', 2400);
-    decir(paso.porque || 'Esta casilla salía sola. Igual lo anotamos como capacitación.', 'feliz', { fija: true, celda: [paso.r, paso.c] });
+    decir(paso.porque || 'Esta casilla salía sola. Igual lo anotamos como capacitación.', 'feliz', { fija: true, celda: PISTA_ARRIBA ? null : [paso.r, paso.c] });
     if (completa(p)) ganar();
   }
 
@@ -730,7 +770,7 @@ function pantallaNivel(mi, ni) {
   el.querySelectorAll('.regla').forEach(b => b.addEventListener('click', () => abrirTutorial()));
 
   armar();
-  const ro = new ResizeObserver(() => tab && tab.ajustar());
+  const ro = new ResizeObserver(() => { if (tab) tab.ajustar(); ubicarBurbuja(); });
   ro.observe(el);
   limpiezas.push(() => { ro.disconnect(); limpiarTimers(); });
 

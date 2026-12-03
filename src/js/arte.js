@@ -56,7 +56,6 @@ export function maia(estado = 'feliz', clase = '', tam = 160) {
       <path class="maia-corazon" d="M100 16 c-2-5-10-5-10 1 c0 5 6 8 10 11 c4-3 10-6 10-11 c0-6-8-6-10-1z" fill="#F2545B"/>
       <rect x="32" y="40" width="136" height="112" rx="42" fill="#FFC83D"/>
       <rect x="32" y="120" width="136" height="32" rx="16" fill="#F5B92A" opacity=".55"/>
-      <ellipse cx="72" cy="55" rx="20" ry="6" fill="#FFF" opacity=".5"/>
       <rect x="50" y="60" width="100" height="72" rx="26" fill="#1E2140"/>
       ${caraMaia(estado)}
       <circle cx="64" cy="114" r="6" fill="#FF8FB1" opacity=".9"/>

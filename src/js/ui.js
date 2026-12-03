@@ -1,5 +1,5 @@
 // Pantallas: inicio, onboarding, mapa, juego, victoria y racha (+ modales).
-import { maia, maiaMini, ficha, logotipo, ICONO, sello } from './arte.js';
+import { maia, maiaMini, maiaCara, ficha, logotipo, ICONO, sello } from './arte.js';
 import {
   crearPartida, ciclar, cerrar, completa, sellosGanados,
   siguientePaso, aplicarPaso, pendientes, vaciarPendientes, azar, NOMBRE
@@ -31,6 +31,7 @@ export function iniciarUI(datos, app) {
   D = datos;
   raiz = app;
   pantallaInicio();
+  bienvenida();
   suscribirLegajo((_, recuperadas) => {
     if (recuperadas > 0) aviso(azar(D.frases.prescripcion));
   });
@@ -166,6 +167,23 @@ function modalLegajoLleno({ alReeducar, alPrescribir, alSalir, textoSalir = 'VOL
   });
   m.capa.querySelector('.no').addEventListener('click', () => { m.cerrar(); if (alSalir) alSalir(); });
   return m;
+}
+
+// ---------- BIENVENIDA (pantalla amarilla al abrir la app) ----------
+function bienvenida() {
+  const s = document.createElement('div');
+  s.className = 'bienvenida';
+  s.setAttribute('aria-hidden', 'true');
+  s.innerHTML = `<div class="bienvenida-cara">${maiaCara()}</div><div class="bienvenida-logo">HUMAIA<small> S.A.</small></div>`;
+  document.body.appendChild(s);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = '#FFC83D';
+  const dur = movimientoReducido() ? 600 : 1900;
+  setTimeout(() => {
+    s.classList.add('sale');
+    if (meta) meta.content = '#FFFFFF';
+    setTimeout(() => s.remove(), 450);
+  }, dur);
 }
 
 // ---------- INICIO ----------

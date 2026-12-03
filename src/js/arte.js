@@ -83,14 +83,30 @@ export function maiaMini(estado = 'sospechosa') {
   } else {
     cara = '<g class="mini-ojos"><g class="maia-parpado"><rect x="37" y="44" width="7" height="12" rx="3.5" fill="#FFF"/><rect x="56" y="44" width="7" height="12" rx="3.5" fill="#FFF"/></g></g><path d="M44 62 Q50 67 56 62" stroke="#FFF" stroke-width="2.6" fill="none" stroke-linecap="round"/>';
   }
-  return `<svg class="maia-mini" viewBox="0 0 100 100" aria-hidden="true">
-    <rect width="100" height="100" rx="24" fill="#1E2140"/>
-    <path d="M50 26 V15" stroke="#FFC83D" stroke-width="4" stroke-linecap="round"/>
+  return `<svg class="maia-mini" viewBox="10 4 80 86" aria-hidden="true">
+    <path d="M50 26 V15" stroke="#1E2140" stroke-width="4" stroke-linecap="round"/>
     <path class="maia-corazon" d="M50 11 c-1-3-6-3-6 1 c0 3 3.5 5 6 7 c2.5-2 6-4 6-7 c0-4-5-4-6-1z" fill="#F2545B"/>
     <rect x="15" y="25" width="70" height="62" rx="22" fill="#FFC83D"/>
     <rect x="25" y="35" width="50" height="40" rx="14" fill="#1E2140"/>
     ${cara}
     <circle cx="32" cy="66" r="3" fill="#FF8FB1"/><circle cx="68" cy="66" r="3" fill="#FF8FB1"/>
+  </svg>`;
+}
+
+// Cara de MAIA para la pantalla de bienvenida (dibujo del ícono A, sin fondo)
+export function maiaCara(clase = '') {
+  return `<svg class="maia-cara ${clase}" viewBox="2 4 96 84" role="img" aria-label="MAIA">
+    <path d="M50 27 V17" stroke="#1E2140" stroke-width="3" stroke-linecap="round"/>
+    <path class="maia-corazon" d="M50 13 c-1-3-6-3-6 1 c0 3 3.5 5 6 7 c2.5-2 6-4 6-7 c0-4-5-4-6-1z" fill="#F2545B"/>
+    <path d="M12 48 C12 14 88 14 88 48" stroke="#1E2140" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+    <rect x="6" y="40" width="10" height="22" rx="5" fill="#1E2140"/>
+    <rect x="84" y="40" width="10" height="22" rx="5" fill="#1E2140"/>
+    <rect x="20" y="27" width="60" height="48" rx="17" fill="#1E2140"/>
+    <g class="maia-parpado"><rect x="35" y="39" width="8" height="14" rx="4" fill="#FFF"/><rect x="57" y="39" width="8" height="14" rx="4" fill="#FFF"/></g>
+    <path d="M42 62 Q50 68 58 62" stroke="#FFF" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <circle cx="29" cy="62" r="3.5" fill="#FF8FB1"/><circle cx="71" cy="62" r="3.5" fill="#FF8FB1"/>
+    <path d="M11 61 C11 76 22 82 32 81" stroke="#1E2140" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    <circle cx="34" cy="81" r="3.5" fill="#1E2140"/>
   </svg>`;
 }
 

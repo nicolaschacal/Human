@@ -5,7 +5,7 @@ import { conteoReuniones, NOMBRE } from './juego.js';
 const GAPS = { 5: 6, 6: 5, 7: 4, 8: 4, 9: 3, 10: 3 };
 const ESQUINA = 30;          // ancho de la columna de días (y de la MAIA de la esquina)
 const CABECERA = 44;         // alto de la fila de horas
-export const SOLO_COLOR_DESDE = 8; // desde 8×8 las fichas van sin ícono (la Reunión conserva un punto)
+export const SOLO_COLOR_DESDE = Infinity; // las fichas siempre llevan ícono (poner 8 para probar solo color desde 8×8)
 
 export function crearTablero(envoltura, p, mundo, onToque) {
   const n = p.n;

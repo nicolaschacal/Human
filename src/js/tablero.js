@@ -3,7 +3,7 @@ import { iconoAct, pastillaCupo, esquinaTablero } from './arte.js';
 import { conteoReuniones, NOMBRE } from './juego.js';
 
 // Separación entre casillas según el tamaño de la agenda
-const GAPS = { 5: 6, 6: 5, 7: 4, 8: 3, 9: 3 };
+const GAPS = { 5: 4, 6: 4, 7: 3, 8: 2, 9: 2 };
 const conRotulo = n => n <= 5; // a 5×5 las fichas llevan nombre; de 6×6 en adelante, solo ícono
 
 export function crearTablero(envoltura, p, mundo, onToque) {
@@ -126,17 +126,17 @@ export function crearTablero(envoltura, p, mundo, onToque) {
     ocupado += marco.offsetHeight - envoltura.offsetHeight; // pestaña y relleno del marco
     ocupado += gapP * (hijos.length - 1) + 4;
     const H = pantalla.clientHeight - ocupado;
-    const gap = GAPS[n] || 3;
-    const etiqueta = n >= 8 ? 31 : n >= 7 ? 34 : 38;
-    const cabecera = n >= 8 ? 34 : 38;
+    const gap = GAPS[n] || 2;
+    const etiqueta = 26;
+    const cabecera = 31;
     const porAncho = (W - etiqueta - gap * n) / n;
     const porAlto = (H - cabecera - gap * n) / n;
-    const lado = Math.max(26, Math.min(66, Math.floor(Math.min(porAncho, porAlto))));
+    const lado = Math.max(24, Math.min(76, Math.floor(Math.min(porAncho, porAlto))));
     el.style.setProperty('--celda', lado + 'px');
     el.style.setProperty('--gap', gap + 'px');
     el.style.setProperty('--etiqueta', etiqueta + 'px');
     el.style.setProperty('--cabecera', cabecera + 'px');
-    el.dataset.talla = lado < 36 ? 's' : lado < 50 ? 'm' : 'l';
+    el.dataset.talla = lado < 34 ? 's' : lado < 54 ? 'm' : 'l';
   }
 
   actualizarTodo();

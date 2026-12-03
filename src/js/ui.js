@@ -519,7 +519,7 @@ function pantallaNivel(mi, ni) {
       <button class="boton-redondo volver" aria-label="Volver a la torre">${ICONO.atras}</button>
       <div class="nivel-titulo">
         <h1>Agenda ${nivel.n}</h1>
-        <p><span class="nivel-mundo">${esc(m.nombre)}</span></p>
+        <p><span class="nivel-mundo">${esc(m.nombre)}</span><span class="chip-dif dif-${nivel.dificultad}">${DIFICULTAD[nivel.dificultad] || esc(nivel.dificultad)}</span></p>
       </div>
       <div class="legajo-pill legajo-nivel" data-legajo="corto" aria-live="polite">
         <span class="legajo-tris"></span>
@@ -528,16 +528,11 @@ function pantallaNivel(mi, ni) {
     </header>
     <section class="reglas">${tarjetas}</section>
     <section class="tablero-marco">
-      <div class="tablero-pestana">
-        <span class="chip cT">${iconoAct('T')}Trabajo</span><span class="chip cR">${iconoAct('R')}Reunión</span><span class="chip cP">${iconoAct('P')}Pausa</span>
-        <span class="chip-dif dif-${nivel.dificultad}">${DIFICULTAD[nivel.dificultad] || esc(nivel.dificultad)}</span>
-      </div>
       <div class="tablero-caja"></div>
+      <div class="burbuja" role="status" aria-live="polite" hidden>
+        <span class="burbuja-cara"></span><p class="burbuja-texto"></p>
+      </div>
     </section>
-    <div class="mensaje" aria-live="polite">
-      <div class="mensaje-cara"></div>
-      <p class="mensaje-texto"></p>
-    </div>
     <nav class="acciones">
       <button class="accion accion-reiniciar" aria-label="Reiniciar agenda">
         <span class="accion-circulo">${ICONO.reiniciar}</span><span class="accion-txt">Reiniciar</span>
@@ -556,17 +551,36 @@ function pantallaNivel(mi, ni) {
   limpiezas.push(montarBanner(el.querySelector('.banner-caja')));
 
   const caja = el.querySelector('.tablero-caja');
-  const caraEl = el.querySelector('.mensaje-cara');
-  const textoEl = el.querySelector('.mensaje-texto');
-  const mensajeEl = el.querySelector('.mensaje');
+  const burbuja = el.querySelector('.burbuja');
+  const caraEl = burbuja.querySelector('.burbuja-cara');
+  const textoEl = burbuja.querySelector('.burbuja-texto');
+  let burbujaTimer = null, burbujaDesde = 0;
   let tab = null;
 
-  function decir(texto, estado = 'feliz') {
+  // ALMA habla con una burbuja pasajera sobre el tablero (no empuja el layout).
+  // opts.fija: queda hasta que se toque (p. ej. la explicación de una pista).
+  // opts.celda: [r, c] a no tapar; la burbuja se ubica en la mitad opuesta del tablero.
+  function decir(texto, estado = 'feliz', opts = {}) {
+    if (!texto) return;
+    clearTimeout(burbujaTimer);
     caraEl.innerHTML = almaCara(estado);
     textoEl.textContent = texto;
-    mensajeEl.dataset.estado = estado;
-    mensajeEl.classList.remove('nuevo'); void mensajeEl.offsetWidth; mensajeEl.classList.add('nuevo');
+    burbuja.dataset.estado = estado;
+    const abajo = opts.celda ? opts.celda[0] < p.n / 2 : false;
+    burbuja.classList.toggle('abajo', abajo);
+    burbuja.classList.toggle('fija', !!opts.fija);
+    burbuja.hidden = false;
+    burbuja.classList.remove('visible'); void burbuja.offsetWidth; burbuja.classList.add('visible');
+    burbujaDesde = Date.now();
+    if (!opts.fija) burbujaTimer = setTimeout(callar, opts.ms || 3500);
   }
+  function callar() {
+    clearTimeout(burbujaTimer);
+    if (burbuja.hidden || !burbuja.classList.contains('visible')) return;
+    burbuja.classList.remove('visible');
+    burbujaTimer = setTimeout(() => { burbuja.hidden = true; }, 260);
+  }
+  burbuja.addEventListener('click', callar);
 
   function limpiarTimers() {
     timers.forEach(t => clearTimeout(t));
@@ -590,6 +604,7 @@ function pantallaNivel(mi, ni) {
   }
 
   function toque(r, c) {
+    if (!burbuja.hidden && (!burbuja.classList.contains('fija') || Date.now() - burbujaDesde > 1200)) callar();
     if (bloqueado) return;
     const v = ciclar(p, r, c);
     if (v === null) { tab.efecto(r, c, 'toc', 320); return; }
@@ -623,7 +638,7 @@ function pantallaNivel(mi, ni) {
       limpiarTimers();
       setTimeout(suspension, 850);
     } else {
-      decir(azar(D.frases.error), 'decepcionada');
+      decir(azar(D.frases.error), 'decepcionada', { ms: 2600, celda: [r, c] });
     }
   }
 
@@ -660,7 +675,7 @@ function pantallaNivel(mi, ni) {
     tab.actualizarCelda(paso.r, paso.c);
     tab.actualizarCupos();
     tab.efecto(paso.r, paso.c, 'pista', 2400);
-    decir(paso.porque || 'Esta casilla salía sola. Igual lo anotamos como capacitación.', 'feliz');
+    decir(paso.porque || 'Esta casilla salía sola. Igual lo anotamos como capacitación.', 'feliz', { fija: true, celda: [paso.r, paso.c] });
     if (completa(p)) ganar();
   }
 

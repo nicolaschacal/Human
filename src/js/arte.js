@@ -135,3 +135,39 @@ export const ICONO = {
 export function sello(lleno, tam = 70, clase = '') {
   return `<span class="sello ${lleno ? 'lleno' : ''} ${clase}" style="--t:${tam}px" aria-hidden="true">${ICONO.estrella}</span>`;
 }
+
+// ---------- Decoración del mapa (oficina de MAIA) ----------
+const FONDO = '<circle cx="40" cy="40" r="38" fill="#F5F4F9"/>';
+const DECOS = {
+  planta: `<rect x="25" y="50" width="30" height="20" rx="7" fill="#FF8A5B"/><rect x="25" y="63" width="30" height="7" rx="3.5" fill="#E2683A"/>
+    <path d="M40 51 C40 33 27 27 20 32 C24 42 32 48 40 51z" fill="#1FB59A"/><path d="M40 51 C40 29 53 21 61 26 C57 38 48 47 40 51z" fill="#14917A"/>
+    <path d="M40 51 C37 36 39 21 43 14 C48 24 46 41 40 51z" fill="#1FB59A"/>`,
+  taza: `<path d="M30 27 q-4 -5 0 -10 M40 27 q-4 -5 0 -10" stroke="#C9CBDA" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <path d="M54 42 h4 a7 7 0 0 1 0 14 h-4" fill="none" stroke="#FFFFFF" stroke-width="5"/>
+    <rect x="18" y="32" width="38" height="36" rx="11" fill="#FFFFFF"/><rect x="18" y="60" width="38" height="8" rx="4" fill="#E7E6EE"/>
+    <rect x="28" y="40" width="18" height="14" rx="5" fill="#1E2140"/><rect x="32" y="43.5" width="3" height="6" rx="1.5" fill="#FFF"/><rect x="39" y="43.5" width="3" height="6" rx="1.5" fill="#FFF"/>`,
+  reloj: `<circle cx="40" cy="40" r="25" fill="#FFFFFF"/><circle cx="40" cy="40" r="25" fill="none" stroke="#E7E6EE" stroke-width="5"/>
+    <circle cx="40" cy="21" r="2" fill="#C9CBDA"/><circle cx="59" cy="40" r="2" fill="#C9CBDA"/><circle cx="40" cy="59" r="2" fill="#C9CBDA"/><circle cx="21" cy="40" r="2" fill="#C9CBDA"/>
+    <path d="M40 40 V27 M40 40 L50 45" stroke="#1E2140" stroke-width="4" stroke-linecap="round"/><circle cx="40" cy="40" r="4" fill="#FFC83D"/>`,
+  legajo: `<path d="M16 24 h16 l5 5 h27 a4 4 0 0 1 4 4 v30 a4 4 0 0 1 -4 4 H16 a4 4 0 0 1 -4 -4 V28 a4 4 0 0 1 4 -4z" fill="#E2A91F"/>
+    <rect x="18" y="27" width="40" height="26" rx="3" fill="#FFFFFF"/><path d="M24 34 h22 M24 40 h16" stroke="#E7E6EE" stroke-width="3" stroke-linecap="round"/>
+    <path d="M12 40 h56 v23 a4 4 0 0 1 -4 4 H16 a4 4 0 0 1 -4 -4z" fill="#FFC83D"/><rect x="30" y="49" width="20" height="8" rx="3" fill="#FFFFFF" opacity=".85"/>`,
+  monitor: `<rect x="13" y="17" width="54" height="38" rx="9" fill="#1E2140"/><rect x="19" y="23" width="42" height="26" rx="6" fill="#2B3060"/>
+    <rect x="31" y="28" width="5" height="10" rx="2.5" fill="#FFF"/><rect x="44" y="28" width="5" height="10" rx="2.5" fill="#FFF"/>
+    <path d="M35 42 Q40 46 45 42" stroke="#FFF" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    <rect x="36" y="55" width="8" height="8" fill="#C9CBDA"/><rect x="26" y="62" width="28" height="6" rx="3" fill="#C9CBDA"/>`,
+  calendario: `<rect x="14" y="19" width="52" height="48" rx="10" fill="#FFFFFF"/><path d="M14 31 v-2 a10 10 0 0 1 10 -10 h32 a10 10 0 0 1 10 10 v2z" fill="#8B6CF6"/>
+    <rect x="26" y="14" width="5" height="10" rx="2.5" fill="#1E2140"/><rect x="49" y="14" width="5" height="10" rx="2.5" fill="#1E2140"/>
+    <circle cx="28" cy="42" r="4" fill="#1FB59A"/><circle cx="40" cy="42" r="4" fill="#FF8A5B"/><circle cx="52" cy="42" r="4" fill="#8B6CF6"/>
+    <circle cx="28" cy="55" r="4" fill="#E7E6EE"/><circle cx="40" cy="55" r="4" fill="#FFC83D"/><circle cx="52" cy="55" r="4" fill="#E7E6EE"/>`,
+  cartel: `<rect x="9" y="20" width="62" height="42" rx="9" fill="#FFFFFF"/><circle cx="40" cy="20" r="4" fill="#F2545B"/>
+    <text x="40" y="40" text-anchor="middle" font-family="Nunito, sans-serif" font-size="12" font-weight="900" fill="#1E2140">SONREÍ</text>
+    <text x="40" y="53" text-anchor="middle" font-family="Nunito, sans-serif" font-size="8.5" font-weight="800" fill="#6B7090">te medimos</text>`,
+  sello: `<g transform="rotate(-14 40 40)"><circle cx="40" cy="40" r="25" fill="#FFFFFF"/><circle cx="40" cy="40" r="25" fill="none" stroke="#1FB59A" stroke-width="4"/>
+    <circle cx="40" cy="40" r="19" fill="none" stroke="#1FB59A" stroke-width="1.5" stroke-dasharray="3 3"/>
+    <text x="40" y="43.5" text-anchor="middle" font-family="Nunito, sans-serif" font-size="9" font-weight="900" fill="#1FB59A" textLength="32" lengthAdjust="spacingAndGlyphs">APROBADO</text></g>`
+};
+export const TIPOS_DECO = Object.keys(DECOS);
+export function deco(tipo) {
+  return `<svg class="deco-svg" viewBox="0 0 80 80" aria-hidden="true">${FONDO}${DECOS[tipo] || ''}</svg>`;
+}

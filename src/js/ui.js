@@ -1,5 +1,5 @@
 // Pantallas: inicio, onboarding, mapa, juego, victoria y racha (+ modales).
-import { maia, maiaMini, maiaCara, ficha, logotipo, ICONO, sello } from './arte.js';
+import { maia, maiaMini, maiaCara, ficha, logotipo, ICONO, sello, deco, TIPOS_DECO } from './arte.js';
 import {
   crearPartida, ciclar, cerrar, completa, sellosGanados,
   siguientePaso, aplicarPaso, pendientes, vaciarPendientes, azar, NOMBRE
@@ -364,9 +364,16 @@ function pantallaMapa() {
             const clase = actual ? 'actual' : est ? 'hecho' : ab ? 'abierto' : 'bloqueado';
             const cara = est && !actual ? ICONO.check : ab ? `<b>${nv.n}</b>` : ICONO.candado;
             const lado = dx > 0 ? 'izq' : 'der';
+            // Decoración de oficina en el hueco libre al costado del camino (cada 2 agendas)
+            const pos = ni % 8;
+            const conDeco = !actual && ni > 0 && pos % 2 === 0;
+            const ladoDeco = pos === 2 || pos === 4 ? 'der' : 'izq';
+            const tipoDeco = TIPOS_DECO[(mi * 5 + ni / 2) % TIPOS_DECO.length];
+            const decoHTML = conDeco ? `<span class="deco ${ladoDeco}" style="--rot:${ladoDeco === 'der' ? 6 : -6}deg">${deco(tipoDeco)}</span>` : '';
             return `<div class="nodo-fila" style="--dx:${dx}px">
               <button class="nodo ${clase}" data-mundo="${mi}" data-nivel="${ni}" aria-label="Agenda ${nv.n}${est ? ', ' + est + ' sellos' : ''}${ab ? '' : ', bloqueada'}">${cara}</button>
               ${est ? `<span class="nodo-sellos" aria-hidden="true">${[0, 1, 2].map(k => `<i class="${k < est ? 'on' : ''}"></i>`).join('')}</span>` : ''}
+              ${decoHTML}
               ${actual ? `<span class="te-toca ${lado}">${maia('hablando', 'flota', 74)}<span class="burbuja chica">Te toca.</span></span>` : ''}
             </div>`;
           }).join('')}

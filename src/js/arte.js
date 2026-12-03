@@ -110,9 +110,9 @@ export function maiaCara(clase = '') {
   </svg>`;
 }
 
-// Logotipo: HU + MAIA (resaltado) + S.A.
+// Logotipo: HU + MAIA (resaltado) + Inc.
 export function logotipo(clase = '') {
-  return `<span class="logotipo ${clase}" aria-label="HUMAIA S.A."><span>HU</span><span class="logo-maia">MAIA</span><small>S.A.</small></span>`;
+  return `<span class="logotipo ${clase}" aria-label="HUMAIA Inc."><span>HU</span><span class="logo-maia">MAIA</span><small>Inc.</small></span>`;
 }
 
 // ---------- Íconos de interfaz (trazo, currentColor) ----------

@@ -1,4 +1,4 @@
-# HUMAIA S.A.
+# HUMAIA Inc.
 
 Puzzle para celular. **MAIA**, la IA que es el Departamento de Recursos Humanos, arma tu agenda con políticas absurdas; vos la completás.
 

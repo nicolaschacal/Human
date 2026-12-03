@@ -174,7 +174,7 @@ function bienvenida() {
   const s = document.createElement('div');
   s.className = 'bienvenida';
   s.setAttribute('aria-hidden', 'true');
-  s.innerHTML = `<div class="bienvenida-cara">${maiaCara()}</div><div class="bienvenida-logo">HUMAIA<small> S.A.</small></div>`;
+  s.innerHTML = `<div class="bienvenida-cara">${maiaCara()}</div><div class="bienvenida-logo">HUMAIA<small> Inc.</small></div>`;
   document.body.appendChild(s);
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.content = '#FFC83D';

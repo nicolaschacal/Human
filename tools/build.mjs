@@ -73,7 +73,16 @@ function leerDato(nombre) {
     return null;
   }
 }
-const niveles = leerDato('niveles.json');
+// Solo viajan al juego los campos que se usan en runtime: las pistas se calculan en vivo (src/js/pistas.js),
+// así que `pasos`, `dificultad` y los metadatos de generación (tamMin/tamMax/tamRango) quedan solo en data/niveles.json.
+const CAMPOS_NIVEL = ['id', 'n', 'tamano', 'dias', 'horas', 'dadas', 'solucion', 'cupoFilas', 'cupoCols'];
+const CAMPOS_MUNDO = ['id', 'nombre', 'sub', 'cols', 'tamano', 'dias', 'horas'];
+function podar(datos) {
+  if (!datos || !Array.isArray(datos.mundos)) return datos;
+  const elegir = (o, campos) => Object.fromEntries(campos.filter(k => o[k] !== undefined).map(k => [k, o[k]]));
+  return { ...datos, mundos: datos.mundos.map(m => ({ ...elegir(m, CAMPOS_MUNDO), niveles: (m.niveles || []).map(l => elegir(l, CAMPOS_NIVEL)) })) };
+}
+const niveles = podar(leerDato('niveles.json'));
 const frases = leerDato('frases.json');
 const seguro = s => s.replace(/</g, '\\u003c');
 // Diccionarios (data/i18n/<código>.json): cada uno va en su <script type="application/json"> y el juego parsea SOLO el del idioma elegido.

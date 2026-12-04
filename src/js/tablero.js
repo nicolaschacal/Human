@@ -173,7 +173,7 @@ export function crearTablero(envoltura, p, mundo, onToque) {
     const gap = GAPS[n] || 3;
     const porAncho = (W - ESQUINA - gap * n) / n;
     const porAlto = H ? (H - CABECERA - gap * n) / n : porAncho;
-    const lado = Math.max(24, Math.min(58, Math.floor(Math.min(porAncho, porAlto))));
+    const lado = Math.max(24, Math.min(66, Math.floor(Math.min(porAncho, porAlto))));
     el.style.setProperty('--celda', lado + 'px');
     el.style.setProperty('--gap', gap + 'px');
     el.style.setProperty('--esq', ESQUINA + 'px');

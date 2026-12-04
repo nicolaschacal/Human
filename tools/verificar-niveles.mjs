@@ -147,12 +147,12 @@ const tableros = new Set();
 const soluciones = new Set();
 let totalNiveles = 0;
 const DIAS_ABR = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
-const NIVELES_POR_MUNDO = 30;
+const DIAS_MES = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]; // pisos = meses
 
 if (datos.mundos.length < 5) fallo('raiz', 'se esperaban al menos 5 mundos');
 if (datos.version !== 2) fallo('raiz', 'version != 2');
 for (const mundo of datos.mundos) {
-  if (mundo.niveles.length !== NIVELES_POR_MUNDO) fallo(`mundo ${mundo.id}`, `niveles ${mundo.niveles.length} != ${NIVELES_POR_MUNDO}`);
+  if (mundo.niveles.length !== DIAS_MES[mundo.id - 1]) fallo(`mundo ${mundo.id}`, `niveles ${mundo.niveles.length} != ${DIAS_MES[mundo.id - 1]}`);
   if (![5, 6, 7].includes(mundo.cols)) fallo(`mundo ${mundo.id}`, `cols ${mundo.cols}`);
   const [lo, hi] = mundo.tamRango || [];
   const tams = mundo.niveles.map((nv) => nv.tamano);
@@ -238,7 +238,7 @@ for (const mundo of datos.mundos) {
     'f/m/d': `${dist.facil}/${dist.medio}/${dist.dificil}`,
   });
 }
-if (totalNiveles !== NIVELES_POR_MUNDO * datos.mundos.length) fallo('raiz', `total niveles ${totalNiveles}`);
+if (totalNiveles !== DIAS_MES.slice(0, datos.mundos.length).reduce((a, b) => a + b, 0)) fallo('raiz', `total niveles ${totalNiveles}`);
 
 console.log('Dificultad por mundo: dadas; % de pasos trivial (dos vecinas distintas) / cupo / cadena (suponer y descartar);\n"sandw. inicio" = casillas que arrancan entre dos colores distintos (prom.); cadenas por nivel en el 1er/2do/3er tercio del mundo;\n"triv. 5 primeros" = % de triviales entre los 5 primeros pasos de cada nivel');
 console.table(resumen);

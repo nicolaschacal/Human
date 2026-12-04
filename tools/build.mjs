@@ -3,7 +3,7 @@
 // - Junta los módulos ES de src/ en un solo <script type="module"> (cada módulo en su propio ámbito).
 // - Inyecta src/estilos.css en un <style>.
 // - Inyecta data/niveles.json y data/frases.json si existen (si no, quedan los datos de ejemplo).
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, copyFileSync } from 'node:fs';
 import { dirname, resolve, relative, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
@@ -89,5 +89,8 @@ html = conJS;
 
 mkdirSync(DIST, { recursive: true });
 writeFileSync(join(DIST, 'index.html'), html);
+// Archivos públicos (íconos de la app, manifest) se copian tal cual a dist/
+const PUBLICO = join(SRC, 'publico');
+if (existsSync(PUBLICO)) for (const f of readdirSync(PUBLICO)) copyFileSync(join(PUBLICO, f), join(DIST, f));
 const kb = (Buffer.byteLength(html) / 1024).toFixed(1);
 console.log(`dist/index.html (${kb} KB) — módulos: ${orden.length}, niveles: ${niveles ? 'data/niveles.json' : 'ejemplo'}, frases: ${frases ? 'data/frases.json' : 'ejemplo'}`);

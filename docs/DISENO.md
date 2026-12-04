@@ -34,35 +34,43 @@ El tablero es la **agenda** de un empleado: **filas = días** (de arriba hacia a
 
 **Regla 2 — Cupo de Reuniones.** El número al costado de cada día y arriba de cada hora indica cuántas Reuniones tiene esa fila/columna. Se pone verde cuando se completa.
 
-Cada nivel tiene **una sola solución** y se resuelve **sin adivinar**, con dos tipos de razonamiento:
-- *Vecinas*: si una casilla tiene al lado dos actividades distintas, va la tercera.
+Cada nivel tiene **una sola solución** y se resuelve **sin adivinar**, con tres tipos de razonamiento:
+- *Trivial (vecinas)*: si una casilla tiene al lado dos actividades distintas, va la tercera.
 - *Cupo*: si un día ya completó su cupo, no lleva más Reuniones; si le faltan N y quedan exactamente N lugares posibles, van ahí.
+- *Cadena*: suponer un valor y ver que, con las reglas anteriores, en a lo sumo 2 rondas se llega a un absurdo (una casilla sin opción, un cupo que se pasa o no llega, dos iguales pegadas). Ej.: "Si acá fuera Reunión, la de abajo tendría que ser Pausa y el martes se pasaría de su cupo. Trabajo no, porque tiene Trabajo al lado. Queda Pausa."
+
+Dificultad (dic 2026): el generador arma las dadas evitando casillas "sandwich" (vacías entre dos colores distintos al arrancar), minimiza dadas y mide cada nivel por sus pasos (trivial / cupo / cadena). `verificar-niveles.mjs` imprime esas estadísticas por mundo y la curva por nivel.
 
 ## 3. Mecánica de juego
 
 - **Tocar** una casilla vacía cicla: vacía → Trabajo → Reunión → Pausa → vacía.
 - **Titileo de confirmación**: al dejar una actividad, el borde de la casilla titila (lento → rápido) durante **2,6 s**. Mientras titila se puede cambiar sin penalidad (cambiar reinicia el conteo). Al terminar, la casilla se **cierra**:
   - si es correcta: queda fija (brillo verde breve);
-  - si es incorrecta: se pone roja, tiembla, se vacía y el jugador recibe un **llamado de atención**.
-- **Legajo persistente (v2):** los 3 llamados de atención NO se reinician entre agendas; se arrastran. Formas de recuperarlos: ver el video "Programa de Reeducación Laboral" (anuncio simulado, devuelve las 3) o la prescripción: se recupera 1 cada 30 minutos (mostrar cuenta regresiva). Con el legajo lleno no se puede empezar una agenda.
-- **3 llamados de atención** como máximo. Al tercero: **despido**. Opciones: "Reincorporarme" (ver video = anuncio simulado, devuelve 1 oportunidad) o reiniciar.
+  - si es incorrecta: se pone roja, tiembla, se vacía y el jugador recibe **una marca en su legajo**.
+- **Legajo = marcas, no vidas (v3, dic 2026).** Los 3 puntos del legajo arrancan **vacíos (grises)**; cada error agrega una **marca roja**. Con **3 marcas**, afuera (suspensión: mismo flujo de "Legajo lleno"). Las marcas NO se reinician entre agendas; se arrastran. Formas de borrarlas: el video "Programa de Reeducación Laboral" (anuncio simulado, borra las 3) o la prescripción: se borra 1 cada 30 minutos (cuenta regresiva junto a los puntos). Con el legajo lleno no se puede empezar una agenda. (Internamente `legajo.js` sigue guardando `vidas` = 3 − marcas, para no romper el progreso guardado; `info()` devuelve `marcas`.)
+- **−1 MARCA** (tercer botón del juego, junto a Reiniciar y Pista): video con recompensa que borra 1 marca del legajo. Deshabilitado si no hay marcas.
 - **Pista** = "Ver video de capacitación" (anuncio simulado). Coloca la siguiente casilla deducible y muestra el porqué (texto del nivel).
 - **Estrellas** (sellos de aprobación): 0 errores = 3, 1 error = 2, 2 errores = 1. Usar pista no quita estrellas en el prototipo.
 - Los anuncios son simulados: una pantalla "Pausa publicitaria obligatoria" de ~3 s con un botón para continuar. Dentro de la ficción.
 
 ## 4. Progresión del prototipo
 
-| Mundo | Nombre sugerido | Grilla | Días | Horas | Niveles |
-|---|---|---|---|---|---|
-| 1 | Inducción | 5×5 | Lun–Vie | 9–13 | 20 |
-| 2 | Sábados de desarrollo personal | 6×6 | Lun–Sáb | 9–14 | 20 |
-| 3 | Abolimos el fin de semana | 7×7 | Lun–Dom | 9–15 | 30 |
-| 4 | Sprint continuo | 8×8 | Lun–Dom, Lun | 9–16 | 30 |
-| 5 | Jornada completa | 9×9 | Lun–Dom, Lun, Mar | 9–17 | 30 |
+**Tamaño por nivel, no por mundo (v4, dic 2026).** Como en Meowdoku, cada agenda trae su propio tamaño; cada piso define un **rango** que se va abriendo:
 
-(v2: mundo 1 = 20 niveles, mundo 2 = 20 niveles. Mundo 1: niveles 1–5 tutorial muy fáciles; desde el 6 la dificultad sube rápido para que del 10 al 20 no aburra.)
+| Piso | Nombre | Rango | Semana del mapa | Niveles |
+|---|---|---|---|---|
+| 1 | Inducción | 5×5 a 6×6 | L–V (5) | 30 |
+| 2 | Sábados de desarrollo personal | 5×5 a 7×7 | L–S (6) | 30 |
+| 3 | Abolimos el fin de semana | 5×5 a 7×7 | L–D (7) | 30 |
+| 4 | Sprint continuo | 6×6 a 8×8 | L–D (7) | 30 |
+| 5 | Jornada completa | 6×6 a 9×9 | L–D (7) | 30 |
 
-Dentro de cada mundo la dificultad sube en **serrucho** (fácil, fácil, difícil, baja de nuevo…) y el piso sube de a poco. Futuro (no en el prototipo): 8×8 a 10×10 con días que siguen ("Lun…Dom, Lun") y horas hasta 18h.
+- Un tablero N×N tiene N días desde el lunes (más de 7: "…Dom, Lun, Mar") y N horas desde las 9.
+- **Mapa calendario**: cada piso es un calendario, una agenda por día y una semana por fila (el largo de la semana es tema del piso, no depende del tablero). Las casillas muestran solo el número de agenda (las hechas, sus sellos): **el tamaño del tablero es sorpresa** y tampoco se muestra el rango del piso.
+- **Mapa horizontal (v5)**: cada piso es una página de ancho completo (tarjeta + calendario + línea de MAIA) y se pasa de piso deslizando de costado (scroll-snap). Indicador de puntos y flechas bajo el encabezado; abre en el piso de la agenda actual. **Carrusel infinito**: después del último piso sigue el primero (y antes del primero, el último): hay un clon de cada extremo y, al asentarse el scroll en un clon, se salta sin animación a la página real. Solo se pinta la página visible y sus vecinas, así que sumar pisos no encarece el mapa (con más de 12 pisos los puntos pasan a "PISO n / N"). Encabezado (v6): engranaje de Ajustes a la izquierda y legajo con sus marcas a la derecha (racha y sellos ya no van arriba: están en las pestañas Asistencia y Legajo). Ver §10.
+- **Serrucho por semana**: el lunes es un respiro, sube hasta el último día de la fila, y el valle y el pico de cada semana quedan un poco más arriba que los de la anterior. El tamaño es parte del serrucho (los primeros días tienden a tableros chicos, el último al más grande del rango) pero con azar sembrado: a veces un tablero grande temprano (**sorpresa**, con deducción más suave), a veces uno chico tarde (**respiro**), y una vez por piso un **jefe** un tamaño por encima del rango al cierre del "mes" (último día de la 4ª semana). Tope actual: 9×9 (`TAM_MAX`).
+- Tamaño mínimo: 5×5 (no hay 4×4). Piso 1: el nivel 1 es un 5×5 tutorial sin cupo y el 2 un 5×5 que ya usa cupo.
+- **Escala**: `planNivel(piso, posición)` y `generarNivel(piso, posición, intento)` son funciones puras (semilla FNV de "piso-nivel"); agregar pisos es agregar filas a la tabla `MUNDOS` del generador (los pisos sin fila usan `configMundo()` por defecto). `node tools/generar-niveles.mjs 7` genera 7 pisos. Los ids "m-n" se conservan, así que el progreso guardado sigue valiendo.
 
 ## 5. Onboarding (como Meowdoku)
 
@@ -72,6 +80,8 @@ Tres tarjetas de reglas siempre visibles arriba del tablero (ver `referencias/me
 3. **"Respetá el cupo de Reuniones"** — mini fila con el número 2 y dos Reuniones no pegadas.
 
 Primer arranque: tutorial de 3 pasos con esas mismas tarjetas, presentado por ALMA. Nivel 1 de muy fácil arranque.
+
+**Flujo de arranque (v3, dic 2026):** la bienvenida amarilla (MAIA + puntos de carga) sale siempre. La **pantalla de título** (HUMAIA Inc. · "Un puzzle de agendas. Tu jefa es una IA." con EMPEZAR / YA TENGO LEGAJO) aparece **solo la primera vez**, como puerta al onboarding. En los arranques siguientes: bienvenida → **directo al mapa** (pestaña Agendas), y las casillas del calendario entran escalonadas al irse la bienvenida. Bandera persistente: `inicioVisto` en `human.progreso.v1` (también cuenta como visto quien ya hizo el tutorial). Las reglas se pueden volver a ver desde Ajustes → Cómo se juega. Depuración: `?inicio` fuerza la pantalla de título, `?marcas=0..3` fija las marcas del legajo.
 
 ## 6. Identidad visual (MUY importante)
 
@@ -89,12 +99,13 @@ Referencia de estilo: `referencias/estilo-ilustracion.jpg`. Fábrica alegre, rob
 ### `data/niveles.json`
 ```json
 {
-  "version": 1,
+  "version": 2,
   "mundos": [{
-    "id": 1, "nombre": "Inducción", "tamano": 5,
-    "dias": ["Lun","Mar","Mié","Jue","Vie"], "horas": ["9","10","11","12","13"],
+    "id": 1, "nombre": "Inducción", "sub": "Lunes a viernes. Como corresponde.", "cols": 5,
+    "tamRango": [5, 6], "tamMin": 5, "tamMax": 7,
     "niveles": [{
-      "id": "1-1", "n": 1, "dificultad": "facil",
+      "id": "1-1", "n": 1, "tamano": 5, "dias": ["Lun","Mar","Mié","Jue","Vie"], "horas": ["9","10","11","12","13"],
+      "dificultad": "facil", "evento": "jefe | sorpresa | respiro (opcional)",
       "dadas": [[0,2,"T"], [3,1,"R"]],
       "solucion": ["TRPTR", "..."],
       "cupoFilas": [2,1,0,2,1], "cupoCols": [1,2,1,0,2],
@@ -103,7 +114,7 @@ Referencia de estilo: `referencias/estilo-ilustracion.jpg`. Fábrica alegre, rob
   }]
 }
 ```
-`dificultad` ∈ `facil | medio | dificil`. `pasos` cubre todas las casillas vacías en un orden resoluble por humanos; `porque` en rioplatense, explicando qué casillas se descartan y por qué.
+`dificultad` ∈ `facil | medio | dificil` (terciles del piso, combinando tamaño y deducción). `tamRango` es el rango configurado (el que muestra el mapa); `tamMin/tamMax` incluyen al jefe. La UI acepta también datos viejos con `tamano/dias/horas` en el mundo. `pasos` cubre todas las casillas vacías en un orden resoluble por humanos; `porque` en rioplatense, explicando qué casillas se descartan y por qué.
 
 ### `data/frases.json`
 ```json
@@ -130,3 +141,117 @@ Referencia de estilo: `referencias/estilo-ilustracion.jpg`. Fábrica alegre, rob
 - `node tools/build.mjs` genera `dist/index.html` autocontenido (CSS, JS, datos y SVG inline; solo puede cargar Google Fonts).
 - Progreso en `localStorage` (con try/catch).
 - Debe verse perfecto a 390×844 (iPhone) y funcionar a 360 px de ancho.
+
+## 9. Tabla de productividad (liga semanal)
+
+Liga semanal al estilo Duolingo, dentro de la ficción. **Una sola liga por jugador**, sin importar en qué piso juegue (no hay tablas por piso).
+
+- **Tabla de productividad** de **30 compañeros**. Los puntos son **puntos de productividad** (KPI). Período: una **semana laboral** (lunes 00:00 → lunes 00:00 local). Encabezado: escalera de divisiones (insignias 1–7) y "Liga Junior · Cierre de semana en 2 d 3 h".
+- **Divisiones** (de abajo hacia arriba): Pasante → Junior → Semi Senior → Senior → Gerente → Director → Directorio. Todos empiezan en Pasante.
+- Zonas: **5 primeros** = "Candidatos a ascenso" (verde) → la semana siguiente suben una división; **5 últimos** = "Zona de reestructuración" (rojo) → bajan una. Pasante no tiene zona de reestructuración y Directorio no tiene zona de ascenso. Quien no sumó puntos en la semana no se evalúa (ni sube ni baja). La fila del jugador va en amarillo MAIA con el mismo halo que la agenda actual del mapa (pseudo-elemento que anima solo `transform` y `opacity`, 2 s ease-in-out; estático con movimiento reducido).
+- **Cierre de semana**: al abrir la tabla después del cambio de semana, un aviso único de MAIA con la insignia nueva ("Te ascendieron a Junior. Mismo sueldo.", "Reestructuración: volvés a Pasante…", "Seguís en Senior…"). Frases en `frases.json → ranking.resultado.{ascenso,descenso,permanece}` con `{div}`.
+- **Puntos por agenda** (`calcularPuntos` en `src/js/ranking.js`, pura): base por tamaño (5×5 100, 6×6 150, 7×7 220, 8×8 300, 9×9 400) + 10 % de la base por sello + hasta 50 % por tiempo (completo si se termina en ≤ 3 s por casilla, baja a 0 en el doble) − 10 % por error − 20 % por pista. Mínimo: 10 % de la base.
+- **Victoria** (estilo "lección completa" de Duolingo; v3 vuelve al diseño anterior, preferido por el cliente): MAIA (cabeza con auricular + cuerpito) con destellos, "¡Agenda aprobada!", la línea de MAIA debajo, la **fila de 3 sellos** (ganados en amarillo, faltantes en gris), **tres tarjetas** con ícono: PRODUCTIVIDAD (rayo, puntos, amarillo), PRECISIÓN (diana, % de casillas resueltas a mano sin error, verde) y TIEMPO (reloj, m:ss, violeta), y una **nota** corta debajo ("Sin errores. Sospechoso." / "1 error. Quedó en tu legajo." / "N errores. Quedaron en tu legajo."). Un solo botón: **FICHAR** (nunca "reportar").
+- **Flujo**: victoria → FICHAR → (Asistencia si es la primera agenda del día: el número sube con estallido) → tabla: aparece con el jugador en su puesto anterior, salta "+N", cuenta los puntos y la fila se levanta y sube a su puesto nuevo (FLIP con Web Animations) y MAIA comenta en un aviso → **SIGUIENTE** (entra directo a la próxima pendiente) o **VOLVER AL MAPA** (botón fantasma). La pestaña **Liga** muestra la misma tabla sin animación. Encabezado: "LIGA JUNIOR · GRUPO n", título y "Cierre de semana en … · 30 compañeros" (el grupo es simulado).
+
+### Servicio (`src/js/ranking.js`)
+
+La UI solo llama a estas funciones; hoy las implementa un **simulacro local** (29 compañeros determinísticos por semana y división, guardados en `localStorage` como `human.liga.v2`, cuyos puntos crecen a distinto ritmo durante la semana; al cambiar la semana calcula ascenso/descenso). La clave vieja por piso (`human.ranking.v1`) se migra una vez: los puntos de la semana en curso se suman a la liga y la clave se borra. Para pasar a servidor se reemplaza el cuerpo de estas funciones por `fetch` y nada más cambia.
+
+```
+obtenerLiga()                    → Liga
+registrarPuntos(nivelId, puntos) → { antes: {puesto, puntos}, despues: {puesto, puntos}, liga: Liga }
+marcarResultadoVisto()           → void
+
+Liga = { semana: { id: "2026-W49", cierre: <ms epoch> },
+         division: { id: "junior", nombre: "Junior", nivel: 1, total: 7 },
+         zonas: { ascenso: 5, reestructuracion: 5 },          // 0 en los extremos
+         jugadores: [{ id, nombre, iniciales, color, puntos, esVos }],   // ordenados, 1° primero
+         resultadoAnterior: null | { semana, puesto, tipo: "ascenso"|"descenso"|"permanece", de, a } }
+```
+
+### Contrato de API previsto (REST)
+
+- `GET /api/v1/liga/actual` → `Liga`. El servidor asigna al jugador a un grupo de 30 **de su división** al primer pedido de la semana (grupos llenados por orden de llegada, mezclando jugadores reales y, si faltan, bots). Incluye `resultadoAnterior` mientras no se haya marcado como visto.
+- `POST /api/v1/liga/puntos` con `{ nivelId, desglose: {tamano, sellos, seg, fallos, pistas}, puntos, idPartida }` → `{ antes, despues, liga }`. El servidor **recalcula** los puntos con `calcularPuntos(desglose)` (no confía en `puntos`), aplica topes razonables (tiempo mínimo por casilla) y usa `idPartida` (UUID del cliente) como clave de idempotencia.
+- `POST /api/v1/liga/resultado-anterior/visto` → `204`. Apaga el aviso de cierre de semana.
+- Autenticación: token anónimo de dispositivo (`Authorization: Bearer …`), migrable a cuenta.
+- Cierre semanal (job del servidor, lunes 00:00 por zona horaria del grupo): por cada grupo, top 5 sube una división y últimos 5 bajan una (con los topes de Pasante y Directorio; sin puntos = sin cambio), guarda `resultadoAnterior`, archiva la semana y arranca grupos nuevos.
+- Sin red: el cliente guarda las partidas en una cola y las envía después; la tabla muestra el último estado conocido.
+
+## 10. Navegación (v6, dic 2026)
+
+Diseño aprobado tal cual (canvas "Navegación simple"): **arriba, ajustes y legajo; abajo, cuatro pestañas. Nada más.**
+
+- **Encabezado del mapa**: engranaje (abre la hoja de Ajustes) a la izquierda; legajo con los 3 puntos (grises; cada marca, roja) a la derecha.
+- **Barra inferior fija** (`.barra-nav`): **Agendas** (el mapa, por defecto) · **Liga** (insignia amarilla con tu puesto, p. ej. "15°") · **Asistencia** (racha; insignia verde con los días) · **Legajo** (credencial de empleado, datos y logros; ver §13). Pestaña activa: píldora niebla que se desliza y texto tinta; el ícono rebota. Respeta `env(safe-area-inset-bottom)`.
+- Se ve en mapa, liga, asistencia y legajo; se oculta (se desliza hacia abajo) en inicio, onboarding, juego, victoria, asistencia tras la victoria y la tabla animada.
+- **Mapa = versión A**: carrusel horizontal infinito, tarjeta del piso, calendario y la línea de MAIA debajo, todo encima de la barra.
+- **Ajustes** (hoja inferior con asa; cierra tocando el fondo o deslizando hacia abajo): MAIA + "Ajustes" + "Cambiá lo que quieras. Nosotros también."; interruptores **Música / Sonidos / Vibración** (`localStorage` `human.ajustes.v1`; música apagada por defecto); fila **Guardar progreso** (insignia roja "Sin guardar" mientras no haya cuenta vinculada; abre la hoja de §13), filas Idioma (Español, fijo por ahora), Cómo se juega (abre las reglas), Soporte (`mailto:support@chaccal.com`); enlaces Privacidad y Términos (`chaccal.com/privacidad`, `chaccal.com/terminos`, pestaña nueva); "HUMAIA Inc. · versión 0.9".
+- **Textos**: la victoria cierra con **FICHAR**; la tabla con **SIGUIENTE** y debajo **VOLVER AL MAPA**.
+
+## 11. Movimiento ("juice")
+
+Regla: todo anima solo `transform` y `opacity` (GPU, 60 fps), con resortes cortos (`--resorte: cubic-bezier(.3,1.6,.5,1)`), y todo respeta `prefers-reduced-motion` (CSS global + chequeo en JS para las Web Animations).
+
+- **Botones**: al apretar bajan y el labio inferior se achica; al soltar vuelven con resorte. El botón principal late suave cuando ya se puede seguir (victoria).
+- **Pantallas**: fundido/deslizamiento entre pantallas; entre pestañas se desliza hacia el lado de la pestaña elegida (`montar(html, clase, { pestana })`).
+- **Tablero**: ficha puesta con pop y rebote; día u hora completos → brillo que cruza la fila/columna desde la casilla fijada; error → temblor rojo; pista → halo amarillo; tablero completo → ola diagonal (salto + brillo) antes de la victoria. Cupo que se completa → pop.
+- **Victoria**: MAIA entra de un salto (estira, se aplasta, rebota) con destellos; los sellos caen uno por uno (golpe de estampa) con un "ding" cada uno, cada vez más agudo (los faltantes, pop gris y golpe sordo); después las tres tarjetas entran escalonadas y sus números cuentan con tic; la nota aparece al final; confeti detrás de todo; FICHAR late al terminar los contadores.
+- **Tabla**: "+N" que salta, puntos que cuentan con tic, la fila se levanta (escala + sombra), viaja a su puesto y el resto se reacomoda; al entrar al top 5, destello verde de la zona + fanfarria.
+- **Mapa**: casillas que aparecen escalonadas; halo de la agenda actual; al volver tras aprobar una agenda nueva, la casilla pasa de amarillo a verde con golpe de sello y caen los sellos; la siguiente salta. Al deslizar de piso, paralaje en la tarjeta y la línea de MAIA.
+- **Asistencia**: tras la primera agenda del día, el número sube y la insignia de check estalla en chispas.
+- **Marcas del legajo**: marca nueva → el punto se llena de rojo con un pop, el legajo tiembla y suena `marca`; marca borrada (video o prescripción) → el rojo se apaga a gris con un rebote y suena `borraMarca`.
+
+## 12. Sonido y hápticos
+
+- `src/js/sonido.js`: sintetizador WebAudio, sin archivos. El `AudioContext` se crea/reanuda en el primer gesto (requisito de iOS) y se suspende con la app en segundo plano. Respeta **Sonidos**; **Música** enciende un pad ambiental sintetizado muy suave (apagado por defecto).
+- Sonidos: `tap`, `boton`, `pestana`, `hojaAbre`/`hojaCierra`, `interruptor`, `colocar` (altura según actividad: Trabajo C5, Reunión E5, Pausa G5), `vaciar`, `fija`, `linea` (dos notas que suben), `error` (zumbido grave suave), `pista` (destellos), `nivel` (arpegio alegre), `tic` (contadores, limitado a uno cada 55 ms), `sube` (whoosh + ding), `ascenso` (fanfarria corta), `sello`, `selloDing` (un ding por sello de la victoria, sube de altura), `selloVacio`, `racha`, `marca`, `borraMarca`.
+- `src/js/haptica.js`: `vibrar('tap'|'medio'|'exito'|'error'|'sello')`. Usa `window.Capacitor.Plugins.Haptics` si existe (impact / notification) y si no `navigator.vibrate` (tap 8 ms, éxito [12,40,12], error [30,30,30]). Respeta **Vibración**.
+
+## 13. Legajo, credencial, logros y cuenta (v7, dic 2026)
+
+Diseño aprobado tal cual (canvas "Legajo y ajustes").
+
+### Pestaña Legajo
+- Encabezado "RECURSOS HUMANOS · EXPEDIENTE / Tu legajo".
+- **Credencial** con clip arriba: foto (avatar + marco), "LEGAJO N° 00xxxx" (número al azar generado una sola vez, `human.perfil.v1`), nombre + lápiz (abre *Editar credencial*), chip de liga ("Liga Junior", de `obtenerLiga()`), "Ingreso: <primer día con presente>" (o la fecha de creación del perfil) y un código de barras determinístico a partir del número.
+- 2×2: sellos, agendas, mejor racha, productividad.
+- **Logros · x de 12** + VER TODOS (hoja con los 12, descripción y barra de progreso). En la pestaña se ven 6: primero los ganados (color) y después los bloqueados más cercanos (gris, con "actual/meta").
+- El registro de asistencia ya no está acá: vive en la pestaña Asistencia.
+
+### Logros (`src/js/logros.js`)
+Se calculan con el progreso guardado; `revisarLogros()` devuelve los recién desbloqueados (la primera vez solo toma la línea base, para no festejar lo ya ganado). Al desbloquear: toast "¡LOGRO DESBLOQUEADO!" arriba, con estallido de chispas, sonido `logro` y háptico de éxito (se revisa en la victoria, en la Liga y al abrir el Legajo).
+
+| Logro | Condición |
+|---|---|
+| Primer fichaje | 1 agenda aprobada |
+| Cero errores | 1 agenda con 3 sellos |
+| Semana completa | una fila (semana) entera del calendario de un piso |
+| Ascenso | llegar a Junior o más (división máxima, `perfil.divisionMax`) |
+| Jefe vencido | aprobar una agenda `evento: "jefe"` |
+| Empleado del mes | 30 días distintos con presente |
+| Racha de 7 | mejor racha ≥ 7 |
+| 100 sellos | 100 sellos |
+| Piso completo | todas las agendas de un piso |
+| Sin pistas | aprobar una agenda sin pista |
+| Madrugador | aprobar una agenda antes de las 9 |
+| Horas extra | aprobar una agenda a partir de las 22 |
+
+Los tres últimos son hitos de partida que guarda `perfil.registrarPartida()` al aprobar.
+
+### Editar credencial (hoja)
+Vista previa + NOMBRE (máx. 16; vacío = "Empleado"), pestañas **Foto / Marco** (píldora deslizante), grilla 4×2 con anillo verde y check en la elegida, nota "Los marcos se desbloquean con cada ascenso de liga." y GUARDAR. **Fotos** (`src/js/avatares.js`, arte de cuerpo entero portado del canvas): MAIA, MAIA sospechosa, Don Puntual (reloj), Doña Pausa (cafetera), Lic. Sinergia (impresora), Don Bidón, Sra. Archivo, MAIA con auricular. **Marcos**: uno por división (Sin marco, Junior verde, Semi Senior violeta, Senior durazno, Gerente tinta, Director dorado, Directorio doble); los no alcanzados se ven grises con candado y, al tocarlos, tiemblan. La fila "Vos" de la Liga muestra la foto con su marco y el nombre (+ etiqueta VOS).
+
+### Guardar progreso y eliminar cuenta (`src/js/cuenta.js`)
+Hoja desde Ajustes: MAIA sospechosa, "Si cambiás de teléfono, tu legajo viene con vos. Todo. Absolutamente todo.", **Continuar con Apple** (negro) y **Continuar con Google** (blanco con la G). Hoy, en la web, responden "Disponible en la app" (stub: `API_BASE = null`). Abajo **Eliminar cuenta** (rojo) → confirmación → borra todas las claves `human.*` de `localStorage` y recarga: arranca como la primera vez (pantalla de título). Apple exige ofrecer la eliminación si hay inicio de sesión.
+
+En la app (Capacitor) se enchufan `SignInWithApple` (`@capacitor-community/apple-sign-in`) y `GoogleAuth` (`@codetrix-studio/capacitor-google-auth`); `iniciarSesion(proveedor)` ya obtiene el `idToken` y llama al servidor.
+
+**Endpoints previstos (REST):**
+- `POST /api/v1/cuenta/vincular` `{ proveedor: "apple"|"google", idToken, progreso: { "human.progreso.v1": "...", ... } }` → `{ token, progreso }`. El servidor valida el token con Apple/Google, crea o recupera la cuenta, fusiona el progreso (por agenda, el mejor resultado; días de asistencia: unión; KPI y liga: los del servidor) y devuelve el fusionado más un token de sesión. El token anónimo de dispositivo de §9 pasa a apuntar a la cuenta.
+- `GET /api/v1/cuenta/progreso` (Bearer) → progreso guardado (restaurar en un teléfono nuevo).
+- `PUT /api/v1/cuenta/progreso` (Bearer) `{ progreso, version }` → `{ version }` (sincronización; conflicto 409 → el cliente pide y fusiona).
+- `PUT /api/v1/cuenta/credencial` (Bearer) `{ nombre, avatar, marco }` → `204` (el nombre se modera; el marco se valida contra la división máxima).
+- `DELETE /api/v1/cuenta` (Bearer) → `204`: borra cuenta, progreso, credencial y lo saca de la liga (grupos de la semana: queda como bot anónimo hasta el cierre). Revoca el token de Apple (`/auth/revoke`) cuando corresponda.
+

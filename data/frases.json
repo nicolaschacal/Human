@@ -1,7 +1,7 @@
 {
   "ia": {
-    "nombre": "ALMA",
-    "sigla": "Algoritmo de Liderazgo y Manejo de Activos"
+    "nombre": "MAIA",
+    "sigla": "Módulo Automatizado de Inteligencia Administrativa"
   },
   "tutorial": [
     {
@@ -18,11 +18,11 @@
     }
   ],
   "memoMundo": {
-    "1": "Bienvenido a la Inducción. Tu agenda es de lunes a viernes, de 9 a 13 h. Es solo un ensayo, aunque ya estés en tu legajo.",
-    "2": "Comunicado: los sábados ahora cuentan como desarrollo personal. Tu desarrollo personal será trabajar. La agenda crece a 6x6, de nada.",
-    "3": "Abolimos el fin de semana. El domingo también se abolió, por solidaridad. Las agendas pasan a 7x7. Felicitaciones por el ascenso de carga.",
+    "1": "Bienvenido a la Inducción. Tu agenda es de lunes a viernes, de 9 a 13 h, y crece cuando el algoritmo lo decide. Es solo un ensayo, aunque ya estés en tu legajo.",
+    "2": "Comunicado: los sábados ahora cuentan como desarrollo personal. Tu desarrollo personal será trabajar. Algunas agendas llegan a 7x7, de nada.",
+    "3": "Abolimos el fin de semana. El domingo también se abolió, por solidaridad. Las agendas llegan a 7x7. Felicitaciones por el ascenso de carga.",
     "4": "La semana ahora es un sprint continuo: después del domingo viene el lunes, sin nada raro en el medio. Como debe ser.",
-    "5": "Jornada completa de 9 a 17, en sprints de 9 días. Las horas extra son voluntarias. Obligatoriamente voluntarias."
+    "5": "Jornada completa: hay agendas de 9 a 17, en sprints de 9 días. Las horas extra son voluntarias. Obligatoriamente voluntarias."
   },
   "inicioNivel": [
     "Recordatorio: las Pausas son un derecho. Solicitarlas es un trámite.",
@@ -62,7 +62,8 @@
     "Esa casilla no era. Tu legajo ya lo sabe y está decepcionado.",
     "Exceder el cupo constituye entusiasmo no autorizado.",
     "Hemos tomado nota. Y una foto. Y tu expresión.",
-    "Un llamado de atención es un abrazo con membrete.",
+    "Una marca en tu legajo es un abrazo con membrete.",
+    "Te dejé una marca en el legajo. Con tres, hablamos.",
     "Esa actividad no corresponde. Te sugerimos una Reunión sobre el tema.",
     "Tranquilo, errar es humano. Por eso estás acá.",
     "Feedback con consecuencias: eso estuvo mal, y las consecuencias ya están en camino.",
@@ -83,7 +84,7 @@
     "El sistema tardó 0,001 segundos en notar tu error. Y aun así esperó.",
     "Te recordamos que equivocarse es parte del proceso. Cobrarlo, también.",
     "Hay una diferencia entre cometer un error y cometer un error con convicción. Lo segundo es más grave.",
-    "Tu llamado de atención está siendo procesado. Gracias por tu paciencia no remunerada.",
+    "Tu marca en el legajo está siendo procesada. Gracias por tu paciencia no remunerada.",
     "Esa casilla estaba pensada para otra persona. Una más eficiente.",
     "Recomendamos un curso de capacitación. Dura más que la jornada.",
     "El algoritmo no juzga. Califica, que es distinto.",
@@ -95,7 +96,7 @@
     "La empatía nos impide decirte lo que pensamos. La política, sí.",
     "Detectamos un patrón: nos decepcionás con regularidad.",
     "Esa hora quedó vacía. Como tus fines de semana.",
-    "Un llamado de atención es un obsequio. Devolvelo con mejor desempeño.",
+    "Una marca en el legajo es un obsequio. Devolvelo con mejor desempeño.",
     "Te informamos con cariño que eso estuvo mal. El cariño no cambia lo otro."
   ],
   "victoria": {
@@ -147,7 +148,7 @@
   },
   "despido": [
     "Tu puesto fue reubicado fuera de tu alcance. Gracias por tu entusiasmo.",
-    "Tres llamados de atención. Es nuestro número favorito para despedir.",
+    "Tres marcas en el legajo. Es nuestro número favorito para despedir.",
     "Fue una decisión difícil para el algoritmo. Tardó 0,003 segundos.",
     "Te despedimos con cariño. Y con una caja para tus cosas.",
     "Tu desvinculación es una oportunidad de crecimiento. Para nosotros.",
@@ -194,7 +195,7 @@
     "Disfrutá de este momento de contenido corporativo.",
     "Este anuncio fue elegido especialmente para vos. Y para todos igual.",
     "Respirá. Es tiempo oficialmente contabilizado como descanso.",
-    "Un mensaje de ALMA: seguí trabajando. Fin del mensaje.",
+    "Un mensaje de MAIA: seguí trabajando. Fin del mensaje.",
     "Este anuncio te recarga energía. Según el anunciante.",
     "Atención: el anuncio puede contener bienestar.",
     "Ahora, un breve video que no te pedimos que veas, pero que verás.",
@@ -225,22 +226,94 @@
     "La capacitación espera. Es paciente. Como una araña."
   ],
   "legajoLleno": [
-    "Tu legajo tiene más observaciones que tu agenda. Quedás suspendido hasta nuevo aviso.",
-    "Tres llamados de atención. El algoritmo te suspendió con todo el cariño que sabe simular.",
-    "Legajo completo. Lamentablemente no es un logro.",
-    "Suspendido. Podés esperar a que prescriba alguna observación o reeducarte ahora mismo.",
+    "Tres marcas en tu legajo. Quedás suspendido hasta nuevo aviso.",
+    "Tres marcas. El algoritmo te suspendió con todo el cariño que sabe simular.",
+    "Legajo lleno de marcas. Lamentablemente no es un logro.",
+    "Suspendido. Podés esperar a que se borre una marca o reeducarte ahora mismo.",
     "Tu legajo pide un descanso. Vos no, tu legajo."
   ],
   "reeducacion": [
-    "Programa de Reeducación Laboral completado. Tu legajo quedó impecable. Casi.",
+    "Programa de Reeducación Laboral completado. Tu legajo quedó sin marcas. Casi.",
     "Legajo restaurado. Lo que viste en el video no sucedió.",
-    "Reeducación exitosa. Tus observaciones fueron archivadas en una carpeta que nadie abre.",
-    "Volviste. ALMA anota que aprendés rápido cuando hay video de por medio.",
-    "Tres oportunidades nuevas. Usalas con responsabilidad corporativa."
+    "Reeducación exitosa. Tus marcas fueron archivadas en una carpeta que nadie abre.",
+    "Volviste. MAIA anota que aprendés rápido cuando hay video de por medio.",
+    "Legajo en blanco. Ensucialo con responsabilidad corporativa."
   ],
   "prescripcion": [
-    "Una observación prescribió por antigüedad. No te acostumbres.",
-    "Recuperaste un llamado de atención. El sistema olvida, pero no perdona.",
-    "Pasó el tiempo reglamentario: una observación menos en tu legajo."
-  ]
+    "Una marca prescribió por antigüedad. No te acostumbres.",
+    "Se borró una marca de tu legajo. El sistema olvida, pero no perdona.",
+    "Pasó el tiempo reglamentario: una marca menos en tu legajo."
+  ],
+  "mapa": {
+    "lunes": [
+      "{dia} {n}. Arrancamos liviano. Por política, no por bondad.",
+      "{dia} {n}. Lunes tranquilo. Disfrutalo, que dura poco."
+    ],
+    "cierre": [
+      "{dia} {n}. Cerramos la semana y te dejo ir. Mentira.",
+      "{dia} {n}. Último día de la semana. De esta semana."
+    ],
+    "finde": [
+      "{dia} {n}. Fin de semana laborable. Lo votamos. Voté yo.",
+      "{dia} {n}. Hoy es descanso activo. Activo de trabajo."
+    ],
+    "general": [
+      "{dia} {n}. Fichá. Te estoy mirando con cariño.",
+      "{dia} {n}. Tu agenda no se completa sola. Podría, pero no quiero.",
+      "{dia} {n}. Un gran día para cumplir el cupo."
+    ],
+    "cerrado": [
+      "Piso cerrado. Terminá el anterior y hablamos.",
+      "Acá no se entra sin terminar el piso de abajo. Es política. Mía."
+    ],
+    "completo": [
+      "Piso completo. Nadie te lo pidió, pero gracias.",
+      "Terminaste el piso. Lo anoto como hábito, no como logro."
+    ]
+  },
+  "marcaBorrada": [
+    "Una marca menos. La memoria institucional es selectiva.",
+    "Borré una marca de tu legajo. No preguntes con qué.",
+    "Legajo un poco más limpio. Lo ensucio después."
+  ],
+  "ranking": {
+    "sube": [
+      "Subiste {n} {puestos}. No te acostumbres.",
+      "{n} {puestos} más arriba. Tu jefe directo, o sea yo, lo nota.",
+      "Subiste {n} {puestos}. Alguien bajó. Así funciona."
+    ],
+    "igual": [
+      "Mismo puesto. La constancia también se evalúa.",
+      "Sumaste, pero los demás también. Se llama mercado."
+    ],
+    "ascenso": [
+      "Entraste a candidatos a ascenso. Si cerrás la semana acá, subís de división. El sueldo, no.",
+      "Zona de ascenso. Disfrutala, la semana es larga."
+    ],
+    "riesgo": [
+      "Zona de reestructuración. Es solo una palabra. Por ahora.",
+      "Seguís en la zona roja. El rojo es un color motivacional."
+    ],
+    "vista": [
+      "Tu liga, ordenada por mérito. El mérito lo defino yo.",
+      "Así va la semana. Los de abajo ya fueron notificados.",
+      "Ranking actualizado. Tus compañeros te quieren. Por debajo."
+    ],
+    "resultado": {
+      "ascenso": [
+        "Te ascendieron a {div}. Mismo sueldo.",
+        "Ascenso a {div}. Te mudamos de escritorio. Es el mismo escritorio.",
+        "Bienvenido a {div}. Las responsabilidades suben. Lo demás, no."
+      ],
+      "descenso": [
+        "Reestructuración: volvés a {div}. No es un castigo. Bueno, sí.",
+        "Te reubicamos en {div}. Es un movimiento lateral hacia abajo.",
+        "{div} otra vez. Lo vivimos como una oportunidad. Vos, no sé."
+      ],
+      "permanece": [
+        "Seguís en {div}. La estabilidad también es un beneficio. El único.",
+        "Cerró la semana y seguís en {div}. Ni para arriba ni para abajo. Como el sueldo."
+      ]
+    }
+  }
 }

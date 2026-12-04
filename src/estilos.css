@@ -223,7 +223,7 @@ button:focus-visible { outline: 3px solid var(--R); outline-offset: 2px; }
 .tablero { --celda: 50px; --gap: 6px; --esq: 30px; display: grid; grid-template-columns: var(--esq) repeat(var(--n), var(--celda)); gap: var(--gap); align-items: center; justify-items: center; }
 .esquina { width: var(--esq); height: calc(var(--esq) * 1.08); align-self: end; margin-bottom: 1px; --mx: 0px; --my: 0px; }
 .esquina svg { width: 100%; height: 100%; display: block; }
-.esquina .mini-ojos { transform: translate(var(--mx), var(--my)); transition: transform .3s cubic-bezier(.3,1.4,.5,1); }
+.esquina .mini-ojos { transform: translate(calc(var(--mx) * 2.2), calc(var(--my) * 2.2)); transition: transform .3s cubic-bezier(.3,1.4,.5,1); }
 .esquina.salta { animation: pop .4s cubic-bezier(.3,1.4,.5,1); }
 .cab { display: flex; align-items: center; gap: 4px; }
 .cab-hora { flex-direction: column; padding-bottom: 2px; }
@@ -314,10 +314,14 @@ button:focus-visible { outline: 3px solid var(--R); outline-offset: 2px; }
 .anuncio-recompensa { margin: 0; text-align: center; font-size: 14px; font-weight: 800; color: #C9CBE0; }
 
 /* ---------- Bienvenida (estilo splash) ---------- */
-.bienvenida { position: fixed; inset: 0; z-index: 100; background: var(--maia); display: flex; align-items: center; justify-content: center; transition: opacity .4s ease, transform .4s ease; }
+.bienvenida { position: fixed; inset: 0; z-index: 100; background: #FFC83D; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 34px; transition: opacity .4s ease, transform .4s ease; }
 .bienvenida.sale { opacity: 0; transform: scale(1.04); pointer-events: none; }
-.bienvenida-cara { width: 176px; animation: pop .6s cubic-bezier(.3,1.4,.5,1) both; }
+.bienvenida-cara { width: 188px; animation: pop .6s cubic-bezier(.3,1.4,.5,1) both; }
 .bienvenida-cara svg { width: 100%; height: auto; display: block; }
 .bienvenida-cara .maia-parpado { animation: parpadeo 1.6s .5s 1 both; }
+.bienvenida-carga { display: flex; gap: 10px; }
+.bienvenida-carga i { width: 11px; height: 11px; border-radius: 6px; background: var(--tinta); opacity: .25; animation: carga 1.05s ease-in-out infinite; }
+.bienvenida-carga i:nth-child(2) { animation-delay: .17s; } .bienvenida-carga i:nth-child(3) { animation-delay: .34s; }
+@keyframes carga { 0%, 70%, 100% { opacity: .25; transform: none; } 35% { opacity: 1; transform: translateY(-4px); } }
 .bienvenida-logo small { font-size: .45em; }
 .bienvenida-logo { position: absolute; left: 0; right: 0; bottom: calc(var(--seguro-aba) + 56px); text-align: center; font-size: 40px; font-weight: 900; letter-spacing: .01em; color: var(--tinta); animation: sube .5s .25s ease-out both; }

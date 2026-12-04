@@ -138,6 +138,9 @@ export function rachaDias() {
   while (set.has(claveDia(f))) { n++; f = diaAnterior(f); }
   return n;
 }
+// Días distintos con presente (logro Empleado del mes) y primer día jugado (fecha de ingreso).
+export function diasPresentes() { return (estado.dias || []).length; }
+export function primerDia() { return (estado.dias || []).slice().sort()[0] || null; }
 export function mejorRacha() { return Math.max(estado.mejorRacha || 0, rachaDias()); }
 
 // Cinco semanas (lunes a domingo) que terminan en la semana actual

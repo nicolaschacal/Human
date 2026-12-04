@@ -146,6 +146,8 @@ const SONIDOS = {
     campana(f, 0.02, 0.42, 0.075);
     tono({ f: f * 1.5, t: 0.05, dur: 0.12, vol: 0.02, tipo: 'sine' });
   },
+  // Logro desbloqueado: arpegio brillante (C–E–G–C) + destello
+  logro: () => { [N.C6, N.E6, N.G6, N.C7].forEach((f, k) => campana(f, k * 0.075, 0.42, 0.06)); ruido({ t: 0.22, dur: 0.35, vol: 0.025, f1: 3500, f2: 7000 }); },
   selloVacio: () => tono({ f: 240, f2: 150, dur: 0.09, vol: 0.05, tipo: 'triangle' }),
   // Marcas del legajo: marca nueva (zumbido de error + golpe de sello) y marca borrada (sube alegre)
   marca: () => {

@@ -87,6 +87,13 @@ export function maia(estado = 'feliz', clase = '', tam = 160) {
   </svg>`;
 }
 
+// MAIA de cuerpo entero para avatares (credencial del Legajo): ancho tam, alto proporcional.
+export function maiaCuerpo(estado = 'feliz', tam = 80, auricular = false) {
+  const vb = auricular ? '-19 0 238 238' : '0 0 200 238';
+  const alto = Math.round(tam * 238 / (auricular ? 238 : 200));
+  return `<svg class="maia-av" viewBox="${vb}" width="${tam}" height="${alto}" aria-hidden="true" style="display:block;overflow:visible">${maiaDibujo(estado, { cuerpo: true, auricular })}</svg>`;
+}
+
 // MAIA en miniatura (solo la cabeza) para la esquina del tablero y los avisos.
 // Los ojos se pueden desplazar (mirar hacia la casilla tocada) con --mx / --my.
 export function maiaMini(estado = 'sospechosa') {
@@ -139,6 +146,8 @@ export const ICONO = {
   vibra: svg('<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M3 9v6M21 9v6"/>', 'stroke-width="2.2"'),
   globo: svg('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>', 'stroke-width="2.2"'),
   soporte: svg('<path d="M4 6h16v10H8l-4 4z"/>', 'stroke-width="2.2"'),
+  nube: svg('<path d="M7 18h10a4 4 0 0 0 .5-8 6 6 0 0 0-11.4 1.6A3.3 3.3 0 0 0 7 18z"/><path d="M12 11v5M9.8 13.2 12 11l2.2 2.2"/>', 'stroke-width="2.2"'),
+  lapiz: svg('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>', 'stroke-width="2.2"'),
   chevron: svg('<path d="M9 5l7 7-7 7"/>', 'stroke-width="2.6"')
 };
 

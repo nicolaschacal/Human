@@ -10,8 +10,12 @@ import { obtenerLiga, registrarPuntos, calcularPuntos, formatoCierre, marcarResu
 import {
   estrellasDe, registrarVictoria, tutorialVisto, marcarTutorial, inicioVisto, marcarInicio, memoVisto, marcarMemo,
   mundoDesbloqueado, nivelDesbloqueado, siguientePendiente, sumarKPI, kpiTotal,
-  registrarDia, rachaDias, mejorRacha, calendarioAsistencia, presenteHoy
+  registrarDia, rachaDias, mejorRacha, calendarioAsistencia, presenteHoy, primerDia
 } from './progreso.js';
+import { AVATARES, MARCOS, avatarHTML, marcoPorId } from './avatares.js';
+import { perfil, numeroLegajo, guardarCredencial, notarDivision, registrarPartida, NOMBRE_MAX } from './perfil.js';
+import { estadoLogros, revisarLogros, iconoLogro } from './logros.js';
+import { estadoCuenta, iniciarSesion, eliminarCuenta } from './cuenta.js';
 import { sonar, iniciarSonido } from './sonido.js';
 import { vibrar } from './haptica.js';
 import { ajuste, cambiarAjuste } from './ajustes.js';
@@ -60,6 +64,7 @@ export function iniciarUI(datos, app) {
   // Primer arranque: bienvenida → pantalla de título (y de ahí al onboarding).
   // Los siguientes: bienvenida amarilla → directo al mapa (pestaña Agendas).
   finBienvenida = performance.now() + DUR_BIENVENIDA();
+  revisarLogros(mundos()); // primera vez: línea base (no festeja lo ya ganado)
   // (si cerró la app en medio del onboarding, retoma el onboarding sin pasar por el título)
   if (!inicioVisto()) pantallaInicio();
   else if (!tutorialVisto()) pantallaOnboarding();
@@ -280,6 +285,7 @@ function abrirAjustes() {
         ${tarjeta('vibracion', ICONO.vibra, 'Vibración')}
       </div>
       <div class="ajustes-filas">
+        ${fila('guardar', ICONO.nube, 'Guardar progreso', (estadoCuenta().vinculada ? '' : '<span class="ajuste-insignia">Sin guardar</span>') + chev)}
         ${fila('idioma', ICONO.globo, 'Idioma', '<span class="ajuste-valor">Español</span>')}
         ${fila('como', ICONO.reglas, 'Cómo se juega', chev)}
         ${fila('soporte', ICONO.soporte, 'Soporte', chev, 'mailto:support@chaccal.com')}
@@ -299,6 +305,55 @@ function abrirAjustes() {
   }));
   m.capa.querySelector('.idioma').addEventListener('click', () => aviso('Por ahora, solo español. Lo decidió el algoritmo.'));
   m.capa.querySelector('.como').addEventListener('click', () => { m.cerrar(); setTimeout(abrirReglas, 220); });
+  m.capa.querySelector('.guardar').addEventListener('click', () => { m.cerrar(); setTimeout(abrirGuardar, 220); });
+}
+
+// ---------- Guardar progreso (cuenta) ----------
+const LOGO_APPLE = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M16.4 12.7c0-2.4 2-3.5 2-3.6-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9s-1.8-.8-3-.8c-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.6s-2.5-1-2.5-3.7zM14.2 5.6c.6-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.4z"/></svg>';
+const LOGO_GOOGLE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.6 12.2c0-.7-.1-1.3-.2-1.9H12v3.7h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3z" fill="#4285F4"/><path d="M12 22c2.7 0 5-.9 6.6-2.5l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22z" fill="#34A853"/><path d="M6.4 13.9a6 6 0 0 1 0-3.8V7.5H3.1a10 10 0 0 0 0 9z" fill="#FBBC05"/><path d="M12 6c1.5 0 2.8.5 3.8 1.5l2.8-2.8A10 10 0 0 0 3.1 7.5l3.3 2.6C7.2 7.8 9.4 6 12 6z" fill="#EA4335"/></svg>';
+function abrirGuardar() {
+  const c = estadoCuenta();
+  const m = abrirModal(`
+    <div class="guardar-hoja">
+      <div class="guardar-maia pop">${maia('sospechosa', 'flota', 112)}</div>
+      <h2>Guardar progreso</h2>
+      <p>${c.vinculada ? `Tu legajo está guardado con ${c.proveedor === 'apple' ? 'Apple' : 'Google'}. Lo vigilamos de cerca.` : 'Si cambiás de teléfono, tu legajo viene con vos.<br>Todo. Absolutamente todo.'}</p>
+      <button class="boton boton-apple" data-prov="apple">${LOGO_APPLE}Continuar con Apple</button>
+      <button class="boton boton-google" data-prov="google">${LOGO_GOOGLE}Continuar con Google</button>
+      <button class="guardar-eliminar">Eliminar cuenta</button>
+      <p class="guardar-nota">Borra tu legajo de nuestros servidores. No hay vuelta atrás.</p>
+    </div>`, 'modal-guardar', { hoja: true });
+  m.capa.querySelectorAll('[data-prov]').forEach(b => b.addEventListener('click', async () => {
+    b.disabled = true;
+    const r = await iniciarSesion(b.dataset.prov);
+    b.disabled = false;
+    if (r.ok) { sonar('ascenso'); vibrar('exito'); m.cerrar(); aviso('Legajo guardado. Ahora te seguimos a todos lados.'); return; }
+    if (r.motivo === 'cancelado') return;
+    vibrar('tap');
+    aviso(r.motivo === 'no-disponible' ? 'Disponible en la app. Acá todavía confiamos en tu memoria.' : 'No pudimos guardar. Probá de nuevo.');
+  }));
+  m.capa.querySelector('.guardar-eliminar').addEventListener('click', () => { m.cerrar(); setTimeout(confirmarEliminar, 220); });
+}
+
+function confirmarEliminar() {
+  const m = abrirModal(`
+    <div class="hoja-centro eliminar-hoja">
+      <div class="pop">${maia('decepcionada', '', 96)}</div>
+      <h2>¿Eliminar tu cuenta?</h2>
+      <p class="texto">Se borra todo: agendas, sellos, liga, logros y tu credencial. Volvés a tu primer día. No hay vuelta atrás.</p>
+      <div class="botones">
+        <button class="boton boton-peligro si">ELIMINAR TODO</button>
+        <button class="boton boton-fantasma no">CANCELAR</button>
+      </div>
+    </div>`, 'modal-eliminar');
+  m.capa.querySelector('.no').addEventListener('click', m.cerrar);
+  m.capa.querySelector('.si').addEventListener('click', async () => {
+    vibrar('error');
+    sonar('error');
+    await eliminarCuenta();
+    // Arranca de cero, como la primera vez (sin parámetros de depuración)
+    setTimeout(() => { location.href = location.pathname; }, 250);
+  });
 }
 
 // ---------- Legajo (marcas) ----------
@@ -1028,6 +1083,7 @@ function pantallaJuego(mi, ni) {
     const est = sellosGanados(p);
     if (!estrellasDe(nivel.id)) recienAprobada = nivel.id;
     registrarVictoria(nivel.id, est);
+    registrarPartida({ pistas: p.pistas || 0 });
     const seg = Math.round((Date.now() - inicio) / 1000);
     const puntos = calcularPuntos({ tamano: p.n, sellos: est, seg, fallos: p.fallos || 0, pistas: p.pistas || 0 });
     sumarKPI(puntos.total);
@@ -1134,6 +1190,7 @@ function pantallaVictoria({ mi, est = 3, puntos, registro, linea, nuevoDia, seg 
     contarNumero(v('.stat-t'), precision, 800, { demora: t0 + 120, formato: n => n + '%', tic: false }),
     contarNumero(v('.stat-r'), seg, 800, { demora: t0 + 240, formato: mmss, tic: false })
   ]).then(() => { const b = el.querySelector('.fichar'); if (b && b.isConnected) b.classList.add('late'); });
+  despues(T_STATS + 1300, () => festejarLogros());
   const alRanking = () => pantallaRanking({ registro, ganados: puntos.total, mi });
   // Primera agenda del día: antes del ranking pasa por el registro de asistencia.
   el.querySelector('.fichar').addEventListener('click', () => {
@@ -1219,11 +1276,12 @@ function pantallaRanking({ registro = null, ganados = 0, mi = 0 }) {
   limpiezas.push(() => { vivo = false; });
 
   const fmt = n => n.toLocaleString('es-AR');
+  const yo = perfil();
   const zonaDe = (puesto, zonas, total) => zonas.ascenso && puesto <= zonas.ascenso ? 'ascenso' : zonas.reestructuracion && puesto > total - zonas.reestructuracion ? 'riesgo' : '';
   const filaHTML = (j, puesto, zonas, total) => `<li class="rk-fila ${j.esVos ? 'vos' : ''} ${zonaDe(puesto, zonas, total)}" data-id="${esc(j.id)}" style="--n:${puesto % 14}">
       <span class="rk-puesto">${puesto}</span>
-      <span class="rk-avatar" style="--c:${j.color}">${esc(j.esVos ? 'VOS' : j.iniciales)}</span>
-      <span class="rk-nombre">${esc(j.nombre)}</span>
+      ${j.esVos ? avatarHTML(yo.avatar, 34, { marco: yo.marco, clase: 'rk-av' }) : `<span class="rk-avatar" style="--c:${j.color}">${esc(j.iniciales)}</span>`}
+      <span class="rk-nombre">${esc(j.esVos ? yo.nombre : j.nombre)}${j.esVos ? '<small class="rk-vos">VOS</small>' : ''}</span>
       <span class="rk-puntos">${fmt(j.puntos)}</span>
     </li>`;
   const SEP = {
@@ -1268,6 +1326,8 @@ function pantallaRanking({ registro = null, ganados = 0, mi = 0 }) {
     const liga = res ? res.liga : await obtenerLiga();
     if (!vivo) return;
     const div = liga.division;
+    notarDivision(div.nivel);
+    festejarLogros();
     const total = liga.jugadores.length;
     const zonas = liga.zonas;
     el.querySelector('.rk-div').innerHTML = insigniaDivision(div.nivel, 18);
@@ -1436,13 +1496,71 @@ function pantallaRacha({ alSeguir = null, celebrar = false } = {}) {
   }
 }
 
-// ---------- LEGAJO (perfil simple) ----------
+// ---------- LEGAJO (credencial de empleado) ----------
+// Credencial con clip, foto (avatar + marco), N° de legajo, nombre (lápiz → Editar credencial),
+// liga, fecha de ingreso y código de barras; 2×2 de datos y los logros (6 a la vista, VER TODOS → hoja).
+const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+function fechaCorta(f) { return `${f.getDate()} ${MESES[f.getMonth()]} ${f.getFullYear()}`; }
+function fechaIngreso() {
+  const k = primerDia();
+  if (k) { const [a, m, d] = k.split('-').map(Number); return fechaCorta(new Date(a, m - 1, d)); }
+  return fechaCorta(new Date(perfil().creado || Date.now()));
+}
+// Código de barras determinístico a partir del número de legajo
+function codigoBarras(num) {
+  let h = 2166136261, x = 0, barras = '';
+  for (const ch of 'HUMAIA-' + num) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  const azarB = () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; };
+  while (x < 300) {
+    const w = 1 + Math.floor(azarB() * 3);
+    barras += `<rect x="${x}" width="${w}" height="22"/>`;
+    x += w + 1 + Math.floor(azarB() * 3);
+  }
+  return `<svg class="cred-barras" viewBox="0 0 ${x} 22" preserveAspectRatio="none" aria-hidden="true">${barras}</svg>`;
+}
+
+function logroHTML(l, k = 0) {
+  return `<div class="logro ${l.ok ? 'ok' : 'bloq'} pop" style="--c:${l.color};--del:${300 + k * 60}ms">
+      <span class="logro-ico">${iconoLogro(l.ico, l.ok ? '#FFF' : '#B8BACB')}</span>
+      <b>${esc(l.nombre)}</b>
+      ${l.ok ? '' : `<small>${l.actual}/${l.meta}</small>`}
+    </div>`;
+}
+
+// Toast de logro desbloqueado (con sonido y háptico); si hay varios, salen en fila.
+let colaLogros = [], mostrandoLogro = false;
+function festejarLogros() {
+  const nuevos = revisarLogros(mundos());
+  if (!nuevos.length) return;
+  colaLogros.push(...nuevos);
+  if (!mostrandoLogro) siguienteLogro();
+}
+function siguienteLogro() {
+  const l = colaLogros.shift();
+  if (!l) { mostrandoLogro = false; return; }
+  mostrandoLogro = true;
+  const t = document.createElement('div');
+  t.className = 'logro-toast';
+  t.setAttribute('role', 'status');
+  const chispas = Array.from({ length: 8 }, (_, k) => `<i style="--a:${k * 45}deg"></i>`).join('');
+  t.innerHTML = `<span class="logro-toast-ico" style="--c:${l.color}">${iconoLogro(l.ico)}<span class="racha-chispas" aria-hidden="true">${chispas}</span></span>
+    <div><span class="logro-toast-rot">¡LOGRO DESBLOQUEADO!</span><b>${esc(l.nombre)}</b><small>${esc(l.desc)}</small></div>`;
+  document.body.appendChild(t);
+  requestAnimationFrame(() => requestAnimationFrame(() => t.classList.add('visible')));
+  setTimeout(() => { sonar('logro'); vibrar('exito'); reiniciarClase(t.querySelector('.logro-toast-ico'), 'estalla'); }, 180);
+  setTimeout(() => { t.classList.remove('visible'); setTimeout(() => { t.remove(); siguienteLogro(); }, 420); }, 3400);
+}
+
 function pantallaPerfil() {
   const ms = mundos();
   let sellos = 0, hechas = 0;
   ms.forEach(m => m.niveles.forEach(nv => { const e = estrellasDe(nv.id); sellos += e; if (e) hechas++; }));
+  const yo = perfil();
+  const logros = estadoLogros(ms);
+  const ganados = logros.filter(l => l.ok).length;
+  const vista = logros.slice().sort((a, b) => (b.ok - a.ok) || (a.ok ? 0 : b.actual / b.meta - a.actual / a.meta)).slice(0, 6);
   const dato = (clase, ico, valor, rotulo, k) => `
-    <div class="perfil-dato ${clase} pop" style="--del:${200 + k * 80}ms">
+    <div class="perfil-dato ${clase} pop" style="--del:${180 + k * 60}ms">
       <span class="perfil-ico">${ico}</span>
       <b>${valor}</b><span>${rotulo}</span>
     </div>`;
@@ -1451,13 +1569,18 @@ function pantallaPerfil() {
       <span class="etiqueta">RECURSOS HUMANOS · EXPEDIENTE</span>
       <h1>Tu legajo</h1>
     </header>
-    <section class="perfil-division sube" style="--del:100ms">
-      <span class="perfil-insignia"></span>
-      <div>
-        <span class="etiqueta">DIVISIÓN</span>
-        <b class="perfil-div-nombre">…</b>
-        <span class="perfil-div-sub"></span>
+    <section class="credencial sube" style="--del:80ms" aria-label="Credencial de empleado">
+      <span class="cred-clip" aria-hidden="true"><i></i></span>
+      <div class="cred-fila">
+        <span class="cred-foto">${avatarHTML(yo.avatar, 92, { marco: yo.marco })}</span>
+        <div class="cred-datos">
+          <span class="cred-num">LEGAJO N° ${numeroLegajo()}</span>
+          <div class="cred-nombre"><b>${esc(yo.nombre)}</b><button class="cred-editar" aria-label="Editar credencial">${ICONO.lapiz}</button></div>
+          <span class="cred-liga">Liga …</span>
+          <span class="cred-ingreso">Ingreso: ${fechaIngreso()}</span>
+        </div>
       </div>
+      ${codigoBarras(numeroLegajo())}
     </section>
     <section class="perfil-datos">
       ${dato('d-sellos', ICONO.estrella, sellos, 'sellos', 0)}
@@ -1465,17 +1588,114 @@ function pantallaPerfil() {
       ${dato('d-racha', ICONO.check, mejorRacha(), 'mejor racha', 2)}
       ${dato('d-kpi', ICONO.rayo, kpiTotal().toLocaleString('es-AR'), 'productividad', 3)}
     </section>
-    <section class="tarjeta-gris asistencia sube" style="--del:300ms">
-      <div class="asistencia-cab"><span>REGISTRO DE ASISTENCIA</span><span>5 semanas</span></div>
-      ${calendarioHTML(calendarioAsistencia(), 350)}
-    </section>`, 'perfil', { pestana: 'legajo' });
+    <div class="logros-cab sube" style="--del:260ms"><span>LOGROS · ${ganados} DE ${logros.length}</span><button class="ver-todos">VER TODOS</button></div>
+    <section class="logros-grilla" aria-label="Logros">${vista.map(logroHTML).join('')}</section>`, 'perfil', { pestana: 'legajo' });
   let vivo = true;
   limpiezas.push(() => { vivo = false; });
+  el.querySelector('.cred-editar').addEventListener('click', abrirEditarCredencial);
+  el.querySelector('.ver-todos').addEventListener('click', abrirLogros);
   obtenerLiga().then(liga => {
     if (!vivo) return;
-    const i = liga.jugadores.findIndex(j => j.esVos);
-    el.querySelector('.perfil-insignia').innerHTML = insigniaDivision(liga.division.nivel, 52);
-    el.querySelector('.perfil-div-nombre').textContent = `Liga ${liga.division.nombre}`;
-    el.querySelector('.perfil-div-sub').textContent = `${i + 1}° de ${liga.jugadores.length} · cierre en ${formatoCierre(liga.semana.cierre - Date.now())}`;
+    notarDivision(liga.division.nivel);
+    el.querySelector('.cred-liga').textContent = `Liga ${liga.division.nombre}`;
+    festejarLogros();
   }).catch(() => {});
+}
+
+function abrirLogros() {
+  const logros = estadoLogros(mundos());
+  const ganados = logros.filter(l => l.ok).length;
+  abrirModal(`
+    <div class="logros-hoja">
+      <div class="logros-hoja-cab"><h2>Logros</h2><span>${ganados} de ${logros.length}</span></div>
+      <ul class="logros-lista">
+        ${logros.map((l, k) => `<li class="logro-fila ${l.ok ? 'ok' : 'bloq'} sube" style="--c:${l.color};--del:${60 + k * 35}ms">
+          <span class="logro-ico">${iconoLogro(l.ico, l.ok ? '#FFF' : '#B8BACB')}</span>
+          <div><b>${esc(l.nombre)}</b><span>${esc(l.desc)}</span>
+            ${l.ok ? '' : `<span class="logro-barra"><i style="--p:${(100 * l.actual / l.meta).toFixed(1)}%"></i></span>`}</div>
+          <span class="logro-estado">${l.ok ? ICONO.check : `${l.actual}/${l.meta}`}</span>
+        </li>`).join('')}
+      </ul>
+    </div>`, 'modal-logros', { hoja: true });
+}
+
+// ---------- Editar credencial (lápiz) ----------
+// Nombre (máx. 16), pestañas Foto / Marco, grilla 4×2 y GUARDAR. Los marcos se ganan con la liga.
+function abrirEditarCredencial() {
+  const yo = perfil();
+  let avatar = yo.avatar, marco = yo.marco, pestana = 'foto';
+  const m = abrirModal(`
+    <div class="editar-cred">
+      <div class="editar-cab"><h2>Editar credencial</h2><button class="boton-cerrar" aria-label="Cerrar">${ICONO.cerrar}</button></div>
+      <div class="editar-fila">
+        <span class="editar-vista"></span>
+        <label class="editar-nombre"><span>NOMBRE</span>
+          <span class="campo"><input type="text" maxlength="${NOMBRE_MAX}" value="${esc(yo.nombre)}" autocomplete="off" autocapitalize="words" spellcheck="false" aria-label="Nombre">${ICONO.lapiz}</span>
+        </label>
+      </div>
+      <div class="segmentado" role="tablist" style="--i:0">
+        <span class="seg-pastilla" aria-hidden="true"></span>
+        <button role="tab" data-p="foto" aria-selected="true">Foto</button>
+        <button role="tab" data-p="marco" aria-selected="false">Marco</button>
+      </div>
+      <div class="editar-grilla" role="listbox"></div>
+      <p class="editar-nota">Los marcos se desbloquean con cada ascenso de liga.</p>
+      <button class="boton boton-primario guardar-cred">GUARDAR</button>
+    </div>`, 'modal-editar', { hoja: true });
+  const c = m.capa;
+  const input = c.querySelector('input');
+  const divMax = perfil().divisionMax || 0;
+  const pintarVista = () => { c.querySelector('.editar-vista').innerHTML = avatarHTML(avatar, 76, { marco }); };
+  const pintarGrilla = (animar = true) => {
+    const g = c.querySelector('.editar-grilla');
+    if (pestana === 'foto') {
+      g.innerHTML = AVATARES.map((a, k) => `<button class="editar-op ${a.id === avatar ? 'sel' : ''} ${animar ? 'pop' : ''}" style="--del:${k * 30}ms" data-av="${a.id}" role="option" aria-selected="${a.id === avatar}" aria-label="${a.nombre}">
+          ${avatarHTML(a.id, 72)}<span class="editar-check" aria-hidden="true">${ICONO.check}</span></button>`).join('');
+    } else {
+      g.innerHTML = MARCOS.map((mc, k) => {
+        const libre = mc.division <= divMax;
+        return `<button class="editar-op marco-op ${mc.id === marco ? 'sel' : ''} ${libre ? '' : 'bloq'} ${animar ? 'pop' : ''}" style="--del:${k * 30}ms" data-marco="${mc.id}" role="option" aria-selected="${mc.id === marco}" aria-label="${mc.nombre}${libre ? '' : ' (bloqueado)'}">
+          ${libre ? avatarHTML(avatar, 72, { marco: mc.id }) : `<span class="av av-bloq" style="--t:72px">${ICONO.candado}</span>`}
+          <small>${mc.nombre}</small><span class="editar-check" aria-hidden="true">${ICONO.check}</span></button>`;
+      }).join('');
+    }
+  };
+  pintarVista(); pintarGrilla(false);
+  c.querySelectorAll('[role="tab"]').forEach((b, i) => b.addEventListener('click', () => {
+    if (b.dataset.p === pestana) return;
+    pestana = b.dataset.p;
+    sonar('pestana'); vibrar('tap');
+    c.querySelector('.segmentado').style.setProperty('--i', i);
+    c.querySelectorAll('[role="tab"]').forEach(x => x.setAttribute('aria-selected', String(x === b)));
+    pintarGrilla();
+  }));
+  c.querySelector('.editar-grilla').addEventListener('click', ev => {
+    const b = ev.target.closest('.editar-op');
+    if (!b) return;
+    if (b.classList.contains('bloq')) {
+      const mc = marcoPorId(b.dataset.marco);
+      reiniciarClase(b, 'sacude'); sonar('selloVacio'); vibrar('error');
+      aviso(`Se desbloquea al llegar a Liga ${mc.nombre}. Seguí rindiendo.`);
+      return;
+    }
+    if (b.dataset.av) avatar = b.dataset.av; else marco = b.dataset.marco;
+    sonar('colocar', b.dataset.av ? 'R' : 'P'); vibrar('tap');
+    c.querySelectorAll('.editar-op').forEach(x => { const s2 = x === b; x.classList.toggle('sel', s2); x.setAttribute('aria-selected', String(s2)); });
+    pintarVista();
+    reiniciarClase(c.querySelector('.editar-vista'), 'salta');
+  });
+  // El input no debe arrastrar la hoja
+  input.addEventListener('pointerdown', ev => ev.stopPropagation());
+  input.addEventListener('keydown', ev => { if (ev.key === 'Enter') input.blur(); });
+  c.querySelector('.boton-cerrar').addEventListener('click', m.cerrar);
+  c.querySelector('.guardar-cred').addEventListener('click', () => {
+    guardarCredencial({ nombre: input.value, avatar, marco });
+    sonar('sello'); vibrar('exito');
+    m.cerrar();
+    if (pestanaActual === 'legajo') setTimeout(() => {
+      pantallaPerfil();
+      const f = raiz.querySelector('.pantalla:not(.saliendo) .cred-foto');
+      if (f) reiniciarClase(f, 'salta');
+    }, 120);
+  });
 }

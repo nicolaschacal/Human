@@ -184,10 +184,10 @@ Liga = { semana: { id: "2026-W49", cierre: <ms epoch> },
 Diseño aprobado tal cual (canvas "Navegación simple"): **arriba, ajustes y legajo; abajo, cuatro pestañas. Nada más.**
 
 - **Encabezado del mapa**: engranaje (abre la hoja de Ajustes) a la izquierda; legajo con los 3 puntos (grises; cada marca, roja) a la derecha.
-- **Barra inferior fija** (`.barra-nav`): **Agendas** (el mapa, por defecto) · **Liga** (insignia amarilla con tu puesto, p. ej. "15°") · **Asistencia** (racha; insignia verde con los días) · **Legajo** (perfil: división, sellos, agendas aprobadas, mejor racha, productividad y registro de asistencia). Pestaña activa: píldora niebla que se desliza y texto tinta; el ícono rebota. Respeta `env(safe-area-inset-bottom)`.
+- **Barra inferior fija** (`.barra-nav`): **Agendas** (el mapa, por defecto) · **Liga** (insignia amarilla con tu puesto, p. ej. "15°") · **Asistencia** (racha; insignia verde con los días) · **Legajo** (credencial de empleado, datos y logros; ver §13). Pestaña activa: píldora niebla que se desliza y texto tinta; el ícono rebota. Respeta `env(safe-area-inset-bottom)`.
 - Se ve en mapa, liga, asistencia y legajo; se oculta (se desliza hacia abajo) en inicio, onboarding, juego, victoria, asistencia tras la victoria y la tabla animada.
 - **Mapa = versión A**: carrusel horizontal infinito, tarjeta del piso, calendario y la línea de MAIA debajo, todo encima de la barra.
-- **Ajustes** (hoja inferior con asa; cierra tocando el fondo o deslizando hacia abajo): MAIA + "Ajustes" + "Cambiá lo que quieras. Nosotros también."; interruptores **Música / Sonidos / Vibración** (`localStorage` `human.ajustes.v1`; música apagada por defecto); filas Idioma (Español, fijo por ahora), Cómo se juega (abre las reglas), Soporte (`mailto:support@chaccal.com`); enlaces Privacidad y Términos (`chaccal.com/privacidad`, `chaccal.com/terminos`, pestaña nueva); "HUMAIA Inc. · versión 0.9".
+- **Ajustes** (hoja inferior con asa; cierra tocando el fondo o deslizando hacia abajo): MAIA + "Ajustes" + "Cambiá lo que quieras. Nosotros también."; interruptores **Música / Sonidos / Vibración** (`localStorage` `human.ajustes.v1`; música apagada por defecto); fila **Guardar progreso** (insignia roja "Sin guardar" mientras no haya cuenta vinculada; abre la hoja de §13), filas Idioma (Español, fijo por ahora), Cómo se juega (abre las reglas), Soporte (`mailto:support@chaccal.com`); enlaces Privacidad y Términos (`chaccal.com/privacidad`, `chaccal.com/terminos`, pestaña nueva); "HUMAIA Inc. · versión 0.9".
 - **Textos**: la victoria cierra con **FICHAR**; la tabla con **SIGUIENTE** y debajo **VOLVER AL MAPA**.
 
 ## 11. Movimiento ("juice")
@@ -208,3 +208,50 @@ Regla: todo anima solo `transform` y `opacity` (GPU, 60 fps), con resortes corto
 - `src/js/sonido.js`: sintetizador WebAudio, sin archivos. El `AudioContext` se crea/reanuda en el primer gesto (requisito de iOS) y se suspende con la app en segundo plano. Respeta **Sonidos**; **Música** enciende un pad ambiental sintetizado muy suave (apagado por defecto).
 - Sonidos: `tap`, `boton`, `pestana`, `hojaAbre`/`hojaCierra`, `interruptor`, `colocar` (altura según actividad: Trabajo C5, Reunión E5, Pausa G5), `vaciar`, `fija`, `linea` (dos notas que suben), `error` (zumbido grave suave), `pista` (destellos), `nivel` (arpegio alegre), `tic` (contadores, limitado a uno cada 55 ms), `sube` (whoosh + ding), `ascenso` (fanfarria corta), `sello`, `selloDing` (un ding por sello de la victoria, sube de altura), `selloVacio`, `racha`, `marca`, `borraMarca`.
 - `src/js/haptica.js`: `vibrar('tap'|'medio'|'exito'|'error'|'sello')`. Usa `window.Capacitor.Plugins.Haptics` si existe (impact / notification) y si no `navigator.vibrate` (tap 8 ms, éxito [12,40,12], error [30,30,30]). Respeta **Vibración**.
+
+## 13. Legajo, credencial, logros y cuenta (v7, dic 2026)
+
+Diseño aprobado tal cual (canvas "Legajo y ajustes").
+
+### Pestaña Legajo
+- Encabezado "RECURSOS HUMANOS · EXPEDIENTE / Tu legajo".
+- **Credencial** con clip arriba: foto (avatar + marco), "LEGAJO N° 00xxxx" (número al azar generado una sola vez, `human.perfil.v1`), nombre + lápiz (abre *Editar credencial*), chip de liga ("Liga Junior", de `obtenerLiga()`), "Ingreso: <primer día con presente>" (o la fecha de creación del perfil) y un código de barras determinístico a partir del número.
+- 2×2: sellos, agendas, mejor racha, productividad.
+- **Logros · x de 12** + VER TODOS (hoja con los 12, descripción y barra de progreso). En la pestaña se ven 6: primero los ganados (color) y después los bloqueados más cercanos (gris, con "actual/meta").
+- El registro de asistencia ya no está acá: vive en la pestaña Asistencia.
+
+### Logros (`src/js/logros.js`)
+Se calculan con el progreso guardado; `revisarLogros()` devuelve los recién desbloqueados (la primera vez solo toma la línea base, para no festejar lo ya ganado). Al desbloquear: toast "¡LOGRO DESBLOQUEADO!" arriba, con estallido de chispas, sonido `logro` y háptico de éxito (se revisa en la victoria, en la Liga y al abrir el Legajo).
+
+| Logro | Condición |
+|---|---|
+| Primer fichaje | 1 agenda aprobada |
+| Cero errores | 1 agenda con 3 sellos |
+| Semana completa | una fila (semana) entera del calendario de un piso |
+| Ascenso | llegar a Junior o más (división máxima, `perfil.divisionMax`) |
+| Jefe vencido | aprobar una agenda `evento: "jefe"` |
+| Empleado del mes | 30 días distintos con presente |
+| Racha de 7 | mejor racha ≥ 7 |
+| 100 sellos | 100 sellos |
+| Piso completo | todas las agendas de un piso |
+| Sin pistas | aprobar una agenda sin pista |
+| Madrugador | aprobar una agenda antes de las 9 |
+| Horas extra | aprobar una agenda a partir de las 22 |
+
+Los tres últimos son hitos de partida que guarda `perfil.registrarPartida()` al aprobar.
+
+### Editar credencial (hoja)
+Vista previa + NOMBRE (máx. 16; vacío = "Empleado"), pestañas **Foto / Marco** (píldora deslizante), grilla 4×2 con anillo verde y check en la elegida, nota "Los marcos se desbloquean con cada ascenso de liga." y GUARDAR. **Fotos** (`src/js/avatares.js`, arte de cuerpo entero portado del canvas): MAIA, MAIA sospechosa, Don Puntual (reloj), Doña Pausa (cafetera), Lic. Sinergia (impresora), Don Bidón, Sra. Archivo, MAIA con auricular. **Marcos**: uno por división (Sin marco, Junior verde, Semi Senior violeta, Senior durazno, Gerente tinta, Director dorado, Directorio doble); los no alcanzados se ven grises con candado y, al tocarlos, tiemblan. La fila "Vos" de la Liga muestra la foto con su marco y el nombre (+ etiqueta VOS).
+
+### Guardar progreso y eliminar cuenta (`src/js/cuenta.js`)
+Hoja desde Ajustes: MAIA sospechosa, "Si cambiás de teléfono, tu legajo viene con vos. Todo. Absolutamente todo.", **Continuar con Apple** (negro) y **Continuar con Google** (blanco con la G). Hoy, en la web, responden "Disponible en la app" (stub: `API_BASE = null`). Abajo **Eliminar cuenta** (rojo) → confirmación → borra todas las claves `human.*` de `localStorage` y recarga: arranca como la primera vez (pantalla de título). Apple exige ofrecer la eliminación si hay inicio de sesión.
+
+En la app (Capacitor) se enchufan `SignInWithApple` (`@capacitor-community/apple-sign-in`) y `GoogleAuth` (`@codetrix-studio/capacitor-google-auth`); `iniciarSesion(proveedor)` ya obtiene el `idToken` y llama al servidor.
+
+**Endpoints previstos (REST):**
+- `POST /api/v1/cuenta/vincular` `{ proveedor: "apple"|"google", idToken, progreso: { "human.progreso.v1": "...", ... } }` → `{ token, progreso }`. El servidor valida el token con Apple/Google, crea o recupera la cuenta, fusiona el progreso (por agenda, el mejor resultado; días de asistencia: unión; KPI y liga: los del servidor) y devuelve el fusionado más un token de sesión. El token anónimo de dispositivo de §9 pasa a apuntar a la cuenta.
+- `GET /api/v1/cuenta/progreso` (Bearer) → progreso guardado (restaurar en un teléfono nuevo).
+- `PUT /api/v1/cuenta/progreso` (Bearer) `{ progreso, version }` → `{ version }` (sincronización; conflicto 409 → el cliente pide y fusiona).
+- `PUT /api/v1/cuenta/credencial` (Bearer) `{ nombre, avatar, marco }` → `204` (el nombre se modera; el marco se valida contra la división máxima).
+- `DELETE /api/v1/cuenta` (Bearer) → `204`: borra cuenta, progreso, credencial y lo saca de la liga (grupos de la semana: queda como bot anónimo hasta el cierre). Revoca el token de Apple (`/auth/revoke`) cuando corresponda.
+

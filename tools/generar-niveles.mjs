@@ -475,14 +475,16 @@ function nivelTutorial(N, rng, objetivo, conCupo, ctx) {
 
 // Exigencias segun la dificultad buscada (f de 0 a 1), el mundo y el tamano del tablero.
 function exigencias(id, N, f) {
-  const cad0 = [0, 0.4, 0.3, 0.2, 0.12][id] ?? 0.08;
+  const adv = id >= 6;
+  if (adv) f = Math.max(f, 0.5);
+  const cad0 = adv ? 0 : [0, 0.4, 0.3, 0.2, 0.12][id] ?? 0.08;
   const minCad = f < cad0 ? 0 : 1 + Math.floor(((f - cad0) / (1 - cad0)) * (1 + Math.min(4, N - 4)) * 0.75);
   return {
-    minCupo: N <= 5 ? Math.min(N - 1, 2 + Math.floor(f * 4)) : Math.min(6, 2 + Math.floor(f * 5)),
+    minCupo: adv ? Math.min(7, 4 + Math.floor(f * 3)) : N <= 5 ? Math.min(N - 1, 2 + Math.floor(f * 4)) : Math.min(6, 2 + Math.floor(f * 5)),
     minCad,
     maxTriv: 0.76 - 0.01 * (Math.min(id, 6) - 1) - 0.2 * f,
     maxSandw: f < 0.15 ? 3 : f < 0.5 ? 2 : 1,
-    maxG: 0.34 - 0.16 * f,
+    maxG: adv ? 0.24 - 0.1 * f : 0.34 - 0.16 * f,
   };
 }
 
@@ -492,18 +494,27 @@ function exigencias(id, N, f) {
 //  cols: largo de la semana en el mapa calendario (tema del piso, no depende del tablero).
 const NIVELES_POR_MUNDO = 30;
 const TAM_MIN = 5;           // no hay tableros mas chicos que 5×5
-const TAM_MAX = 9;           // tablero mas grande que existe por ahora (subir a 10 cuando la UI lo banque)
+const TAM_MAX = 9;           // tablero mas grande que usamos (GAPS ya trae 10, pero 10x10 no se genera en tiempo razonable)
+// Los pisos son MESES: largo como el calendario real, semanas siempre lunes a domingo (7 columnas).
+// adv: dificultad avanzada (desde junio): pocas dadas, mucho cupo y cadena, serrucho sin respiros faciles.
 const MUNDOS = [
-  { id: 1, nombre: 'Inducción', sub: 'Lunes a viernes. Como corresponde.', tam: [5, 6], cols: 5 },
-  { id: 2, nombre: 'Sábados de desarrollo personal', sub: 'Ahora la semana tiene seis días.', tam: [5, 7], cols: 6 },
-  { id: 3, nombre: 'Abolimos el fin de semana', sub: 'El domingo también se abolió.', tam: [5, 7], cols: 7 },
-  { id: 4, nombre: 'Sprint continuo', sub: 'Después del domingo, lunes. Sin nada raro.', tam: [6, 8], cols: 7 },
-  { id: 5, nombre: 'Jornada completa', sub: 'De 9 a 17. Voluntariamente.', tam: [6, 9], cols: 7 },
+  { id: 1, nombre: 'Inducción', sub: 'Lunes a viernes. Como corresponde.', tam: [5, 6], cols: 7, total: 31 },
+  { id: 2, nombre: 'Sábados de desarrollo personal', sub: 'Ahora la semana tiene seis días.', tam: [5, 7], cols: 7, total: 28 },
+  { id: 3, nombre: 'Abolimos el fin de semana', sub: 'El domingo también se abolió.', tam: [5, 7], cols: 7, total: 31 },
+  { id: 4, nombre: 'Sprint continuo', sub: 'Después del domingo, lunes. Sin nada raro.', tam: [6, 8], cols: 7, total: 30 },
+  { id: 5, nombre: 'Jornada completa', sub: 'De 9 a 17. Voluntariamente.', tam: [6, 9], cols: 7, total: 31 },
+  { id: 6, nombre: 'Cierre fiscal', sub: 'Los números cierran. Vos no.', tam: [6, 9], cols: 7, total: 30, adv: true },
+  { id: 7, nombre: 'Auditoría', sub: 'Todo lo que hiciste quedó registrado.', tam: [7, 9], cols: 7, total: 31, adv: true },
+  { id: 8, nombre: 'Reestructuración', sub: 'Tu puesto cambió de nombre. Y de piso.', tam: [7, 9], cols: 7, total: 31, adv: true },
+  { id: 9, nombre: 'Semana de la cultura organizacional', sub: 'La asistencia es voluntaria. Y obligatoria.', tam: [7, 9], cols: 7, total: 30, adv: true },
+  { id: 10, nombre: 'Evaluación anual', sub: 'Cumpliste las expectativas. Las de otro.', tam: [7, 9], cols: 7, total: 31, adv: true },
+  { id: 11, nombre: 'Planificación del año próximo', sub: 'Lo mismo, con más entusiasmo.', tam: [7, 9], cols: 7, total: 30, adv: true },
+  { id: 12, nombre: 'Fiesta de fin de año obligatoria', sub: 'Brindis a las 18. Presentismo a las 18:01.', tam: [7, 9], cols: 7, total: 31, adv: true },
 ];
 const SUB_RELLENO = ['Otro piso. Mismo sueldo.', 'El ascensor no para acá. Subí por la escalera.', 'Piso nuevo, políticas nuevas, vos igual.'];
 function configMundo(id) {
   const fila = MUNDOS.find((m) => m.id === id);
-  if (fila) return { total: NIVELES_POR_MUNDO, ...fila };
+  if (fila) return { ...fila };
   const lo = Math.min(TAM_MAX - 2, 6 + Math.floor((id - 6) / 3));
   return { id, nombre: `Piso ${id}`, sub: SUB_RELLENO[id % SUB_RELLENO.length], tam: [lo, TAM_MAX], cols: 7, total: NIVELES_POR_MUNDO };
 }
@@ -540,14 +551,15 @@ function planNivel(cfg, k) {
   const t = d / (cols - 1), fw = semanas > 1 ? w / (semanas - 1) : 0;
   const rng = mulberry32(semilla(`plan-${id}-${k}`));
   const valle = 0.01 + 0.42 * fw, pico = Math.min(1, 0.55 + 0.45 * fw);
-  const c = clamp(valle + (pico - valle) * t + (rng() - 0.5) * 0.02, 0, 1);
+  let c = clamp(valle + (pico - valle) * t + (rng() - 0.5) * 0.02, 0, 1);
+  if (cfg.adv) c = 0.35 + 0.65 * c; // avanzado: el lunes ya no es un respiro
   if (k === jefeDe(cfg)) return { N: Math.min(TAM_MAX, hi + 1), q: c, evento: 'jefe' };
   const span = hi - lo + 1;
   const base = 0.6 * t + 0.4 * fw;
   const N0 = lo + clamp(Math.floor((base + (rng() - 0.5) * 0.4) * span), 0, span - 1);
   const r = rng();
-  if (t <= 0.5 && r < 0.13 && N0 < hi) return { N: hi, q: clamp(c - 0.3, 0, 1), evento: 'sorpresa' };
-  if (t > 0.5 && d < cols - 1 && r > 0.87 && N0 > lo) return { N: lo, q: c * 0.6, evento: 'respiro' };
+  if (t <= 0.5 && r < 0.13 && N0 < hi) return { N: hi, q: clamp(c - (cfg.adv ? 0.12 : 0.3), 0, 1), evento: 'sorpresa' };
+  if (t > 0.5 && d < cols - 1 && r > 0.87 && N0 > lo) return { N: lo, q: cfg.adv ? c * 0.85 : c * 0.6, evento: 'respiro' };
   // si salio mas grande (o chico) de lo esperado, compensa un poco con la deduccion
   const esperado = lo + base * (span - 1);
   return { N: N0, q: clamp(c - 0.12 * (N0 - esperado), 0, 1), evento: '' };
@@ -652,7 +664,7 @@ function generarMundo(cfg, usadas) {
 }
 
 // Uso: node tools/generar-niveles.mjs [cantidad de pisos]   (por defecto los 5 de la tabla)
-const CANT = +process.argv[2] || MUNDOS.length;
+const CANT = +process.argv[2] || MUNDOS.length; // 12 meses
 const t0 = Date.now();
 const usadas = new Set();
 const datos = { version: 2, mundos: Array.from({ length: CANT }, (_, i) => generarMundo(configMundo(i + 1), usadas)) };

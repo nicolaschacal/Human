@@ -9,9 +9,12 @@ import { mostrarAnuncio } from './anuncios.js';
 import { obtenerLiga, registrarPuntos, calcularPuntos, formatoCierre, marcarResultadoVisto, nombreDivision, DIVISIONES } from './ranking.js';
 import {
   estrellasDe, registrarVictoria, tutorialVisto, marcarTutorial, memoVisto, marcarMemo,
-  mundoDesbloqueado, nivelDesbloqueado, siguientePendiente, sumarKPI,
+  mundoDesbloqueado, nivelDesbloqueado, siguientePendiente, sumarKPI, kpiTotal,
   registrarDia, rachaDias, mejorRacha, calendarioAsistencia, presenteHoy
 } from './progreso.js';
+import { sonar, iniciarSonido } from './sonido.js';
+import { vibrar } from './haptica.js';
+import { ajuste, cambiarAjuste } from './ajustes.js';
 import {
   info, suscribirLegajo, sumarLlamado, reeducar, sumarOportunidad, legajoLleno, formatoCuenta, MAX_OPORTUNIDADES
 } from './legajo.js';
@@ -44,6 +47,16 @@ const movimientoReducido = () => window.matchMedia && matchMedia('(prefers-reduc
 export function iniciarUI(datos, app) {
   D = datos;
   raiz = app;
+  iniciarSonido();
+  crearNav();
+  // Respuesta al tocar cualquier botón: clic suave + háptico liviano (las casillas y pestañas tienen el suyo).
+  document.addEventListener('pointerdown', ev => {
+    const b = ev.target.closest('button, a[href]');
+    if (!b || b.disabled || b.matches('.celda, .cal-dia, .nav-tab, [data-sin-sonido]')) return;
+    sonar('boton');
+    vibrar('tap');
+  }, true);
+  document.addEventListener('touchstart', () => {}, { passive: true }); // iOS: habilita :active
   pantallaInicio();
   bienvenida();
   suscribirLegajo((_, recuperadas) => {
@@ -51,14 +64,115 @@ export function iniciarUI(datos, app) {
   });
 }
 
-function montar(html, clase) {
+// ---------- Barra inferior (4 pestañas) ----------
+const PESTANAS = [
+  { id: 'agendas', txt: 'Agendas', ico: 'calendario', ir: () => pantallaMapa(pisoVisto == null ? undefined : pisoVisto) },
+  { id: 'liga', txt: 'Liga', ico: 'trofeo', ir: () => pantallaRanking({}) },
+  { id: 'asistencia', txt: 'Asistencia', ico: 'asistencia', ir: () => pantallaRacha() },
+  { id: 'legajo', txt: 'Legajo', ico: 'perfil', ir: () => pantallaPerfil() }
+];
+let nav = null, pestanaActual = null;
+
+function crearNav() {
+  nav = document.createElement('nav');
+  nav.className = 'barra-nav oculta';
+  nav.setAttribute('aria-label', 'Secciones');
+  nav.innerHTML = '<span class="nav-pastilla" aria-hidden="true"></span>' + PESTANAS.map(p => `
+    <button class="nav-tab" data-tab="${p.id}">
+      <span class="nav-ico">${ICONO[p.ico]}</span><span class="nav-txt">${p.txt}</span>
+      ${p.id === 'liga' ? '<span class="nav-insignia amarilla" hidden></span>' : p.id === 'asistencia' ? '<span class="nav-insignia verde" hidden></span>' : ''}
+    </button>`).join('');
+  raiz.appendChild(nav);
+  nav.addEventListener('click', ev => {
+    const b = ev.target.closest('.nav-tab');
+    if (!b) return;
+    const p = PESTANAS.find(x => x.id === b.dataset.tab);
+    vibrar('tap');
+    if (p.id === pestanaActual) { reiniciarClase(b.querySelector('.nav-ico'), 'rebota'); return; }
+    sonar('pestana');
+    p.ir();
+  });
+}
+
+function reiniciarClase(nodo, clase) {
+  if (!nodo) return;
+  nodo.classList.remove(clase); void nodo.offsetWidth; nodo.classList.add(clase);
+}
+
+function marcarNav(id) {
+  nav.classList.toggle('oculta', !id);
+  nav.inert = !id;
+  document.body.dataset.nav = id ? '1' : '';
+  if (!id) { pestanaActual = null; return; }
+  const i = PESTANAS.findIndex(p => p.id === id);
+  nav.style.setProperty('--activa', i);
+  nav.querySelectorAll('.nav-tab').forEach((b, k) => {
+    const activa = k === i;
+    if (activa && !b.classList.contains('activa')) reiniciarClase(b.querySelector('.nav-ico'), 'rebota');
+    b.classList.toggle('activa', activa);
+    if (activa) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+  });
+  pestanaActual = id;
+  actualizarInsignias();
+}
+
+function ponerInsignia(nodo, texto) {
+  if (!nodo) return;
+  const antes = nodo.textContent;
+  nodo.hidden = !texto;
+  if (texto && antes !== texto) {
+    nodo.textContent = texto;
+    if (antes) reiniciarClase(nodo, 'salta');
+  }
+}
+async function actualizarInsignias() {
+  const r = rachaDias();
+  ponerInsignia(nav.querySelector('.nav-insignia.verde'), r > 0 ? String(r) : '');
+  try {
+    const liga = await obtenerLiga();
+    const i = liga.jugadores.findIndex(j => j.esVos);
+    ponerInsignia(nav.querySelector('.nav-insignia.amarilla'), i >= 0 ? `${i + 1}°` : '');
+  } catch (e) { /* sin liga: sin insignia */ }
+}
+
+// Monta una pantalla con transición suave: la anterior sale (fundido/deslizamiento) y la nueva entra.
+// Entre pestañas se desliza hacia el lado de la pestaña elegida.
+let indicePrevio = -1;
+function montar(html, clase, { pestana = null } = {}) {
   limpiezas.forEach(fn => { try { fn(); } catch (e) { /* nada */ } });
   limpiezas = [];
   document.querySelectorAll('.capa').forEach(c => c.remove());
-  raiz.innerHTML = `<main class="pantalla ${clase}">${html}</main>`;
+  const viejo = raiz.querySelector('.pantalla:not(.saliendo)');
+  const idx = pestana ? PESTANAS.findIndex(p => p.id === pestana) : -1;
+  let entra = 'entra', sale = 'sale';
+  if (idx >= 0 && indicePrevio >= 0 && idx !== indicePrevio) {
+    entra = idx > indicePrevio ? 'entra-der' : 'entra-izq';
+    sale = idx > indicePrevio ? 'sale-izq' : 'sale-der';
+  }
+  const main = document.createElement('main');
+  main.className = `pantalla ${clase}${pestana ? ' con-nav' : ''}`;
+  main.innerHTML = html;
+  raiz.insertBefore(main, nav);
+  if (viejo) {
+    if (movimientoReducido()) viejo.remove();
+    else {
+      viejo.classList.add('saliendo', sale);
+      viejo.inert = true;
+      viejo.setAttribute('aria-hidden', 'true');
+      setTimeout(() => viejo.remove(), 300);
+      main.classList.add(entra);
+      main.addEventListener('animationend', function fin(e) {
+        if (e.target !== main) return;
+        main.classList.remove(entra);
+        main.removeEventListener('animationend', fin);
+      });
+    }
+  }
   window.scrollTo(0, 0);
   document.body.dataset.pantalla = clase.split(' ')[0];
-  return raiz.firstElementChild;
+  marcarNav(pestana);
+  indicePrevio = idx;
+  return main;
 }
 
 // ---------- Aviso flotante ----------
@@ -75,45 +189,145 @@ function aviso(texto) {
 }
 
 // ---------- Modal (hoja inferior) ----------
-function abrirModal(html, clase = '') {
+// hoja: true → asa para arrastrar, cierra al tocar el fondo o al deslizar hacia abajo.
+function abrirModal(html, clase = '', { hoja = false } = {}) {
   const capa = document.createElement('div');
   capa.className = 'capa capa-modal';
   capa.setAttribute('role', 'dialog');
   capa.setAttribute('aria-modal', 'true');
-  capa.innerHTML = `<div class="modal ${clase}">${html}</div>`;
+  capa.innerHTML = `<div class="modal ${clase}">${hoja ? '<div class="hoja-asa" aria-hidden="true"></div>' : ''}${html}</div>`;
   document.body.appendChild(capa);
   requestAnimationFrame(() => capa.classList.add('visible'));
+  sonar('hojaAbre');
   const extras = [];
-  const cerrarModal = () => {
-    extras.forEach(fn => fn());
-    capa.classList.remove('visible');
-    setTimeout(() => capa.remove(), 260);
-  };
+  let cerrada = false;
   const caja = capa.querySelector('.modal');
+  const cerrarModal = () => {
+    if (cerrada) return;
+    cerrada = true;
+    extras.forEach(fn => fn());
+    caja.style.transition = '';
+    caja.style.transform = '';
+    capa.classList.remove('visible');
+    sonar('hojaCierra');
+    setTimeout(() => capa.remove(), 300);
+  };
   caja.tabIndex = -1;
   setTimeout(() => caja.focus({ preventScroll: true }), 60);
+  if (hoja) {
+    capa.addEventListener('click', ev => { if (ev.target === capa) cerrarModal(); });
+    // Deslizar hacia abajo para cerrar (sigue al dedo; suelta con resorte si no llega al umbral)
+    let y0 = null, dy = 0, arrastra = false, id = null;
+    const mover = ev => {
+      if (y0 === null || ev.pointerId !== id) return;
+      dy = Math.max(0, ev.clientY - y0);
+      if (!arrastra && dy > 8) { arrastra = true; caja.style.transition = 'none'; }
+      if (arrastra) caja.style.transform = `translateY(${dy}px)`;
+    };
+    const soltar = ev => {
+      if (y0 === null || ev.pointerId !== id) return;
+      y0 = null;
+      if (!arrastra) return;
+      arrastra = false;
+      if (dy > 90) { cerrarModal(); return; }
+      caja.style.transition = '';
+      caja.style.transform = '';
+    };
+    caja.addEventListener('pointerdown', ev => {
+      if (caja.scrollTop > 0) return;
+      y0 = ev.clientY; dy = 0; id = ev.pointerId;
+    });
+    // Si un arrastre terminó, el clic que lo sigue no debe activar botones
+    caja.addEventListener('click', ev => { if (dy > 8) { ev.stopPropagation(); ev.preventDefault(); dy = 0; } }, true);
+    window.addEventListener('pointermove', mover);
+    window.addEventListener('pointerup', soltar);
+    window.addEventListener('pointercancel', soltar);
+    extras.push(() => {
+      window.removeEventListener('pointermove', mover);
+      window.removeEventListener('pointerup', soltar);
+      window.removeEventListener('pointercancel', soltar);
+    });
+  }
   return { capa, cerrar: cerrarModal, alCerrar: fn => extras.push(fn) };
 }
 
+// ---------- Ajustes (hoja del engranaje) ----------
+const VERSION = '0.9';
+function abrirAjustes() {
+  const tarjeta = (clave, ico, txt) => `
+    <button class="ajuste-tarjeta" role="switch" aria-checked="${ajuste(clave)}" data-ajuste="${clave}" data-sin-sonido>
+      ${ico}<span>${txt}</span><span class="interruptor" aria-hidden="true"><i></i></span>
+    </button>`;
+  const fila = (clase, ico, txt, der, href) => href
+    ? `<a class="ajuste-fila ${clase}" href="${href}"><span class="ajuste-ico">${ico}</span><b>${txt}</b>${der}</a>`
+    : `<button class="ajuste-fila ${clase}"><span class="ajuste-ico">${ico}</span><b>${txt}</b>${der}</button>`;
+  const chev = `<span class="ajuste-chev">${ICONO.chevron}</span>`;
+  const m = abrirModal(`
+    <div class="ajustes">
+      <div class="ajustes-cab">
+        <span class="ajustes-maia">${maiaMini('feliz')}</span>
+        <div><h2>Ajustes</h2><p>Cambiá lo que quieras. Nosotros también.</p></div>
+      </div>
+      <div class="ajustes-interruptores">
+        ${tarjeta('musica', ICONO.musica, 'Música')}
+        ${tarjeta('sonidos', ICONO.altavoz, 'Sonidos')}
+        ${tarjeta('vibracion', ICONO.vibra, 'Vibración')}
+      </div>
+      <div class="ajustes-filas">
+        ${fila('idioma', ICONO.globo, 'Idioma', '<span class="ajuste-valor">Español</span>')}
+        ${fila('como', ICONO.reglas, 'Cómo se juega', chev)}
+        ${fila('soporte', ICONO.soporte, 'Soporte', chev, 'mailto:support@chaccal.com')}
+      </div>
+      <div class="ajustes-legales">
+        <a href="https://chaccal.com/privacidad" target="_blank" rel="noopener">Privacidad</a>
+        <a href="https://chaccal.com/terminos" target="_blank" rel="noopener">Términos</a>
+      </div>
+      <p class="ajustes-version">HUMAIA Inc. · versión ${VERSION}</p>
+    </div>`, 'modal-ajustes', { hoja: true });
+  m.capa.querySelectorAll('[data-ajuste]').forEach(b => b.addEventListener('click', () => {
+    const clave = b.dataset.ajuste;
+    const v = cambiarAjuste(clave, !ajuste(clave));
+    b.setAttribute('aria-checked', String(v));
+    sonar('interruptor', v);
+    if (clave === 'vibracion' && v) vibrar('medio');
+  }));
+  m.capa.querySelector('.idioma').addEventListener('click', () => aviso('Por ahora, solo español. Lo decidió el algoritmo.'));
+  m.capa.querySelector('.como').addEventListener('click', () => { m.cerrar(); setTimeout(abrirReglas, 220); });
+}
+
 // ---------- Legajo (3 oportunidades) ----------
+// Puntos rojos = vidas que quedan. Perder una: el punto salta, tiembla y se apaga. Recuperar: se vuelve a llenar con rebote.
 function puntosLegajo(i) {
   let h = '';
-  for (let k = 0; k < MAX_OPORTUNIDADES; k++) h += `<span class="punto-legajo ${k < i.llamados ? 'usado' : ''}"></span>`;
+  for (let k = 0; k < MAX_OPORTUNIDADES; k++) h += `<span class="punto-legajo ${k < i.vidas ? 'vida' : ''}"></span>`;
   return h;
 }
 function enlazarLegajo(el) {
   const pintar = (i) => {
     el.querySelectorAll('[data-legajo]').forEach(w => {
       const pts = w.querySelector('.legajo-puntos');
-      if (pts && pts.dataset.n !== String(i.llamados)) {
-        const antes = pts.dataset.n;
-        pts.innerHTML = puntosLegajo(i);
-        pts.dataset.n = i.llamados;
-        if (antes !== undefined && +antes < i.llamados) { w.classList.remove('sacude'); void w.offsetWidth; w.classList.add('sacude'); }
+      if (pts && pts.dataset.v !== String(i.vidas)) {
+        const antes = pts.dataset.v === undefined ? null : +pts.dataset.v;
+        pts.dataset.v = i.vidas;
+        if (antes === null) pts.innerHTML = puntosLegajo(i);
+        else {
+          const puntos = [...pts.children];
+          puntos.forEach((d, k) => d.classList.toggle('vida', k < i.vidas));
+          if (i.vidas < antes) {
+            for (let k = i.vidas; k < antes; k++) reiniciarClase(puntos[k], 'pierde');
+            reiniciarClase(w, 'sacude');
+            setTimeout(() => sonar('vidaMenos'), 180);
+          } else if (i.vidas > antes) {
+            for (let k = antes; k < i.vidas; k++) { puntos[k].style.setProperty('--del', (k - antes) * 120 + 'ms'); reiniciarClase(puntos[k], 'gana'); }
+            reiniciarClase(w, 'festeja');
+            sonar('vidaMas');
+            vibrar('exito');
+          }
+        }
       }
       const t = w.querySelector('.legajo-texto');
       if (t) t.textContent = i.vidas >= MAX_OPORTUNIDADES ? '' : formatoCuenta(i.ms);
-      w.setAttribute('aria-label', `Legajo: ${i.llamados} llamados de atención de ${MAX_OPORTUNIDADES}`);
+      w.setAttribute('aria-label', `Legajo: ${i.vidas} de ${MAX_OPORTUNIDADES} vidas`);
     });
   };
   pintar(info());
@@ -352,13 +566,14 @@ function abrirReglas() {
 // ---------- MAPA (un piso por página, deslizando de costado) ----------
 // Cada piso es una página del carrusel (scroll-snap horizontal). Solo se pinta el contenido
 // de la página visible y sus vecinas, así que agregar pisos no encarece el mapa.
-let pisoVisto = null; // piso que estaba mirando el jugador (para volver del ranking)
+let pisoVisto = null; // piso que estaba mirando el jugador (para volver desde otras pestañas)
+let recienAprobada = null; // agenda recién aprobada por primera vez: al volver al mapa se "sella"
 
 function pantallaMapa(pisoInicial) {
   const ms = mundos();
   const sig = siguientePendiente(ms);
-  const totalSellos = ms.reduce((s, m) => s + m.niveles.reduce((a, nv) => a + estrellasDe(nv.id), 0), 0);
-  const racha = rachaDias();
+  const sellar = recienAprobada;
+  recienAprobada = null;
   const F = Object.assign({}, FRASES_MAPA, D.frases.mapa || {});
   const fraseMapa = (col, cols, n) => {
     const lista = col === 0 ? F.lunes : col === cols - 1 ? F.cierre : col >= 5 ? F.finde : F.general;
@@ -375,10 +590,11 @@ function pantallaMapa(pisoInicial) {
       const est = estrellasDe(nv.id);
       const actual = sig.mi === mi && sig.ni === ni && ab;
       if (actual) { actualCol = ni % cols; actualN = nv.n; }
-      const clase = actual ? 'actual' : est ? 'hecho' : ab ? 'abierto' : 'bloqueado';
+      const sella = sellar === nv.id && est > 0 && !actual;
+      const clase = (actual ? 'actual' : est ? 'hecho' : ab ? 'abierto' : 'bloqueado') + (sella ? ' sellando' : '') + (actual && sellar ? ' llega' : '');
       // El tamaño del tablero es sorpresa: las hechas muestran sus sellos y el resto solo el número.
-      const pie = est && !actual ? `<span class="cal-sellos" aria-hidden="true">${ESTRELLA_MINI.repeat(est)}</span>` : '';
-      return `<button class="cal-dia ${clase}" data-mundo="${mi}" data-nivel="${ni}" aria-label="Agenda ${nv.n}${est ? ', ' + est + ' sellos' : ''}${ab ? '' : ', bloqueada'}"><b>${nv.n}</b>${pie}</button>`;
+      const pie = est && !actual ? `<span class="cal-sellos" aria-hidden="true">${Array.from({ length: est }, (_, k) => `<i style="--s:${k}">${ESTRELLA_MINI}</i>`).join('')}</span>` : '';
+      return `<button class="cal-dia ${clase}" style="--k:${ni}" data-mundo="${mi}" data-nivel="${ni}" aria-label="Agenda ${nv.n}${est ? ', ' + est + ' sellos' : ''}${ab ? '' : ', bloqueada'}"><b>${nv.n}</b>${pie}</button>`;
     }).join('');
     // Línea de MAIA: la agenda actual si está en este piso; si no, la primera pendiente del piso.
     let linea;
@@ -406,7 +622,7 @@ function pantallaMapa(pisoInicial) {
         ${DIAS_CAL.slice(0, cols).map(d => `<span class="cal-cabeza">${d}</span>`).join('')}
         ${celdas}
       </div>
-      <div class="cal-maia">${maia(abierto ? 'hablando' : 'sospechosa', 'flota', 60)}<p class="burbuja cal-burbuja">${esc(linea)}</p></div>`;
+      <div class="cal-maia">${maia(abierto ? 'hablando' : 'sospechosa', 'flota', 50)}<p class="burbuja cal-burbuja">${esc(linea)}</p></div>`;
   }
 
   const muchos = ms.length > 12;
@@ -419,10 +635,7 @@ function pantallaMapa(pisoInicial) {
   const posDe = i => bucle ? i + 1 : i;
   const el = montar(`
     <header class="mapa-barra">
-      <div class="mapa-izq">
-        <button class="pastilla pastilla-racha" aria-label="${racha} días sin faltar"><span class="punto-racha">${ICONO.check}</span>${racha}</button>
-        <button class="pastilla pastilla-sellos" aria-label="${totalSellos} sellos. Ver la tabla de productividad">${ICONO.estrella}${totalSellos}</button>
-      </div>
+      <button class="boton-ajustes" aria-label="Ajustes">${ICONO.engranaje}</button>
       ${widgetLegajo()}
     </header>
     <nav class="mapa-nav" aria-label="Pisos">
@@ -433,7 +646,7 @@ function pantallaMapa(pisoInicial) {
     <div class="mapa-pisos">${Array.from({ length: posiciones }, (_, pos) => {
       const mi = real(pos), clon = bucle && (pos === 0 || pos === posiciones - 1);
       return `<section class="mundo piso-pagina ${mundoDesbloqueado(ms, mi) ? '' : 'cerrado'}" data-i="${mi}" ${clon ? 'data-clon="1" aria-hidden="true"' : `aria-label="Piso ${mi + 1}"`}></section>`;
-    }).join('')}</div>`, 'mapa');
+    }).join('')}</div>`, 'mapa', { pestana: 'agendas' });
   enlazarLegajo(el);
 
   const carril = el.querySelector('.mapa-pisos');
@@ -442,12 +655,22 @@ function pantallaMapa(pisoInicial) {
   const prev = el.querySelector('.nav-prev'), next = el.querySelector('.nav-sig');
   let actual = -1; // posición en el carril (no el índice del piso)
 
-  function pintarPagina(pos) {
+  function pintarPagina(pos, entrada = false) {
     const pg = paginas[pos];
     if (!pg || pg.dataset.lista) return;
     const mi = real(pos);
     pg.innerHTML = paginaPiso(ms[mi], mi);
     pg.dataset.lista = '1';
+    // Entrada: las casillas aparecen escalonadas (solo la página que se ve al abrir el mapa)
+    if (entrada && !movimientoReducido()) {
+      const cal = pg.querySelector('.cal');
+      cal.classList.add('entra');
+      setTimeout(() => cal.classList.remove('entra'), 1100);
+    }
+    if (pg.querySelector('.cal-dia.sellando')) {
+      setTimeout(() => { if (pg.isConnected) { sonar('sello'); vibrar('sello'); } }, 520);
+      setTimeout(() => pg.querySelectorAll('.sellando, .llega').forEach(c => c.classList.remove('sellando', 'llega')), 2000);
+    }
     const obj = pg.querySelector('.cal-dia.actual');
     if (obj && obj.offsetTop > pg.clientHeight * 0.6) pg.scrollTop = obj.offsetTop - pg.clientHeight * 0.45;
   }
@@ -482,17 +705,33 @@ function pantallaMapa(pisoInicial) {
   }
 
   let pendiente = false, tAsienta = null;
+  // Paralaje al deslizar: la tarjeta del piso y la línea de MAIA se quedan un poco atrás del calendario.
+  const reducido = movimientoReducido();
+  function paralaje() {
+    if (reducido) return;
+    const W = ancho(), x = carril.scrollLeft;
+    for (let k = actual - 1; k <= actual + 1; k++) {
+      const pg = paginas[k];
+      if (!pg || !pg.dataset.lista) continue;
+      const o = (k * W - x) / W;
+      const quieto = Math.abs(o) < 0.001;
+      const tarjeta = pg.querySelector('.mundo-tarjeta'), linea = pg.querySelector('.cal-maia');
+      if (tarjeta) { tarjeta.style.transform = quieto ? '' : `translate3d(${(-o * W * 0.32).toFixed(1)}px,0,0) scale(${(1 - Math.min(1, Math.abs(o)) * 0.06).toFixed(3)})`; tarjeta.style.opacity = quieto ? '' : (1 - Math.min(1, Math.abs(o)) * 0.5).toFixed(2); }
+      if (linea) linea.style.transform = quieto ? '' : `translate3d(${(-o * W * 0.18).toFixed(1)}px,0,0)`;
+    }
+  }
   carril.addEventListener('scroll', () => {
     clearTimeout(tAsienta);
     tAsienta = setTimeout(enderezar, 140); // respaldo donde no hay 'scrollend'
     if (pendiente) return;
     pendiente = true;
-    requestAnimationFrame(() => { pendiente = false; marcar(Math.round(carril.scrollLeft / ancho())); });
+    requestAnimationFrame(() => { pendiente = false; marcar(Math.round(carril.scrollLeft / ancho())); paralaje(); });
   }, { passive: true });
   carril.addEventListener('scrollend', () => { clearTimeout(tAsienta); enderezar(); });
   limpiezas.push(() => clearTimeout(tAsienta));
 
   const inicial = Number.isInteger(pisoInicial) ? pisoInicial : sig.mi;
+  pintarPagina(posDe(inicial), true);
   marcar(posDe(inicial));
   carril.scrollLeft = posDe(inicial) * ancho();
 
@@ -500,12 +739,13 @@ function pantallaMapa(pisoInicial) {
   next.addEventListener('click', () => ir(actual + 1));
   puntos.forEach(p => p.addEventListener('click', () => ir(posDe(+p.dataset.ir))));
 
-  el.querySelector('.pastilla-racha').addEventListener('click', () => pantallaRacha(() => pantallaMapa(real(actual))));
-  el.querySelector('.pastilla-sellos').addEventListener('click', () => { const v = real(actual); pantallaRanking({ mi: v, alVolver: () => pantallaMapa(v) }); });
+  el.querySelector('.boton-ajustes').addEventListener('click', abrirAjustes);
   carril.addEventListener('click', ev => {
     const nodo = ev.target.closest('.cal-dia');
     if (nodo) {
-      if (nodo.classList.contains('bloqueado')) { nodo.classList.remove('niega'); void nodo.offsetWidth; nodo.classList.add('niega'); return; }
+      if (nodo.classList.contains('bloqueado')) { reiniciarClase(nodo, 'niega'); sonar('vaciar'); vibrar('error'); return; }
+      sonar('tap');
+      vibrar('tap');
       entrarANivel(+nodo.dataset.mundo, +nodo.dataset.nivel);
       return;
     }
@@ -655,9 +895,11 @@ function pantallaJuego(mi, ni) {
     if (bloqueado) return;
     tab.mirar(r, c);
     const v = ciclar(p, r, c);
-    if (v === null) { tab.efecto(r, c, 'toc', 320); return; }
+    if (v === null) { tab.efecto(r, c, 'toc', 320); sonar('vaciar'); return; }
     tab.actualizarCelda(r, c);
     tab.actualizarCupos();
+    if (v) { tab.efecto(r, c, 'pone', 340); sonar('colocar', v); } else sonar('vaciar');
+    vibrar('tap');
     const k = clave(r, c);
     if (v) programar(r, c);
     else { clearTimeout(timers.get(k)); timers.delete(k); tab.apagar(r, c); }
@@ -674,11 +916,18 @@ function pantallaJuego(mi, ni) {
       tab.actualizarCupos();
       tab.maiaReacciona('feliz', 1100);
       actualizarProgreso();
-      if (completa(p)) ganar();
+      if (completa(p)) { ganar(); return; }
+      // Día u hora completos: barrido de brillo por la fila/columna y campanita de dos notas
+      const lista = x => x.estado === 'dada' || x.estado === 'fija';
+      const filaOk = p.celdas[r].every(lista), colOk = p.celdas.every(f => lista(f[c]));
+      if (filaOk || colOk) { tab.barrido(r, c, filaOk, colOk); sonar('linea'); vibrar('medio'); }
+      else sonar('fija');
       return;
     }
     tab.pintarError(r, c, vMal);
     tab.efecto(r, c, 'error', 760);
+    sonar('error');
+    vibrar('error');
     tab.maiaReacciona('decepcionada', 1800);
     setTimeout(() => { tab.actualizarCelda(r, c); tab.actualizarCupos(); }, 760);
     const quedan = sumarLlamado();
@@ -723,6 +972,7 @@ function pantallaJuego(mi, ni) {
     tab.actualizarCelda(paso.r, paso.c);
     tab.actualizarCupos();
     tab.efecto(paso.r, paso.c, 'pista', 2600);
+    sonar('pista');
     tab.mirar(paso.r, paso.c);
     tab.maiaReacciona('hablando', 2200);
     actualizarProgreso();
@@ -761,6 +1011,7 @@ function pantallaJuego(mi, ni) {
     bloqueado = true;
     limpiarTimers();
     const est = sellosGanados(p);
+    if (!estrellasDe(nivel.id)) recienAprobada = nivel.id;
     registrarVictoria(nivel.id, est);
     const seg = Math.round((Date.now() - inicio) / 1000);
     const puntos = calcularPuntos({ tamano: p.n, sellos: est, seg, fallos: p.fallos || 0, pistas: p.pistas || 0 });
@@ -775,9 +1026,13 @@ function pantallaJuego(mi, ni) {
     const fallos = p.fallos || 0;
     const precision = aciertos + fallos ? Math.round(100 * aciertos / (aciertos + fallos)) : 100;
     tab.ganar();
+    sonar('nivel');
+    vibrar('exito');
     const linea = azar((D.frases.victoria && D.frases.victoria[String(est)]) || []);
     decir(linea, 'feliz');
-    setTimeout(() => pantallaVictoria({ mi, ni, est, puntos, registro, linea, nuevoDia, seg, precision, fallos }), 900);
+    // La ola recorre el tablero en diagonal antes de pasar a la victoria
+    const ola = movimientoReducido() ? 400 : Math.min(1700, 2 * (p.n - 1) * 45 + 900);
+    setTimeout(() => pantallaVictoria({ mi, ni, est, puntos, registro, linea, nuevoDia, seg, precision, fallos }), ola);
   }
 
   el.querySelector('.salir').addEventListener('click', () => pantallaMapa());
@@ -798,48 +1053,62 @@ function pantallaJuego(mi, ni) {
 
 // ---------- VICTORIA (estilo "lección completa") ----------
 const mmss = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-function contarNumero(nodo, hasta, ms, pre = '', suf = '') {
-  if (movimientoReducido()) { nodo.textContent = pre + hasta + suf; return; }
-  const t0 = performance.now() + 600;
-  const paso = (t) => {
-    if (!nodo.isConnected) return;
-    const k = Math.max(0, Math.min(1, (t - t0) / ms)), e = 1 - Math.pow(1 - k, 3);
-    nodo.textContent = pre + Math.round(hasta * e) + suf;
-    if (k < 1) requestAnimationFrame(paso);
-  };
-  requestAnimationFrame(paso);
+// Cuenta de 0 a "hasta" con tic suave en cada cambio. Devuelve una promesa que se cumple al terminar.
+function contarNumero(nodo, hasta, ms, { demora = 0, formato = String, tic = true } = {}) {
+  return new Promise(res => {
+    if (movimientoReducido()) { nodo.textContent = formato(hasta); res(); return; }
+    nodo.textContent = formato(0);
+    const t0 = performance.now() + demora;
+    let ultimo = null;
+    const paso = (t) => {
+      if (!nodo.isConnected) return res();
+      const k = Math.max(0, Math.min(1, (t - t0) / ms)), e = 1 - Math.pow(1 - k, 3);
+      const v = Math.round(hasta * e);
+      if (v !== ultimo) { nodo.textContent = formato(v); if (tic && ultimo !== null) sonar('tic'); ultimo = v; }
+      if (k < 1) requestAnimationFrame(paso);
+      else { reiniciarClase(nodo, 'remata'); res(); }
+    };
+    requestAnimationFrame(paso);
+  });
 }
 
-function pantallaVictoria({ mi, est, puntos, registro, linea, nuevoDia, seg = 0, precision = 100, fallos = 0 }) {
-  const destellos = [[4, 14, 28, 0], [84, 6, 20, 300], [90, 56, 30, 650], [0, 62, 18, 900], [74, 84, 14, 450]]
+function pantallaVictoria({ mi, puntos, registro, linea, nuevoDia, seg = 0, precision = 100 }) {
+  const destellos = [[4, 14, 28, 500], [84, 6, 20, 700], [90, 56, 30, 900], [0, 62, 18, 1100], [74, 84, 14, 800]]
     .map(([x, y, t, del]) => `<i class="destello" style="left:${x}%;top:${y}%;width:${t}px;--del:${del}ms">${ICONO.destello}</i>`).join('');
-  const tarjeta = (clase, rotulo, icono, valor, del) => `
-    <div class="stat ${clase} sube" style="--del:${del}ms">
+  const tarjeta = (clase, rotulo, icono, valor, k) => `
+    <div class="stat ${clase}" style="--k:${k}">
       <span class="stat-cab">${rotulo}</span>
       <span class="stat-caja">${icono}<b class="stat-valor">${valor}</b></span>
     </div>`;
   const el = montar(`
     <div class="victoria-centro">
-      <div class="victoria-maia pop">${maia('feliz', 'flota', 168)}${destellos}</div>
-      <h1 class="titulo-grande sube" style="--del:200ms">¡Agenda aprobada!</h1>
-      <p class="victoria-linea sube" style="--del:300ms">${esc(linea)}</p>
-      <div class="sellos sellos-chicos" aria-label="${est} de 3 sellos">${[0, 1, 2].map(k => `<span class="estampa" style="--del:${450 + k * 150}ms">${sello(k < est, 38)}</span>`).join('')}</div>
+      <div class="victoria-maia"><div class="victoria-salto">${maia('feliz', 'flota', 180)}</div>${destellos}</div>
+      <div class="victoria-textos">
+        <h1 class="titulo-grande sube" style="--del:420ms">¡Agenda aprobada!</h1>
+        <p class="victoria-linea sube" style="--del:520ms">${esc(linea)}</p>
+      </div>
       <section class="stats-fila" aria-label="Resumen de la agenda">
-        ${tarjeta('stat-maia', 'PRODUCTIVIDAD', ICONO.rayo, '+' + puntos.total, 700)}
-        ${tarjeta('stat-t', 'PRECISIÓN', ICONO.diana, precision + '%', 820)}
-        ${tarjeta('stat-r', 'TIEMPO', ICONO.reloj, mmss(seg), 940)}
+        ${tarjeta('stat-maia', 'PRODUCTIVIDAD', ICONO.estrella, '+' + puntos.total, 0)}
+        ${tarjeta('stat-t', 'PRECISIÓN', '', precision + '%', 1)}
+        ${tarjeta('stat-r', 'TIEMPO', '', mmss(seg), 2)}
       </section>
-      <p class="victoria-nota sube" style="--del:1050ms">${fallos === 0 ? 'Sin errores. Sospechoso.' : fallos === 1 ? '1 error. Quedó en tu legajo.' : `${fallos} errores. Quedaron en tu legajo.`}</p>
     </div>
-    <div class="botones sube" style="--del:1200ms">
-      <button class="boton boton-primario reportar">REPORTAR PRODUCTIVIDAD</button>
+    <div class="botones sube" style="--del:1000ms">
+      <button class="boton boton-primario fichar">FICHAR</button>
     </div>`, 'victoria');
   confeti(el);
-  contarNumero(el.querySelector('.stat-maia .stat-valor'), puntos.total, 900, '+');
-  contarNumero(el.querySelector('.stat-t .stat-valor'), precision, 900, '', '%');
+  setTimeout(() => { if (el.isConnected) { sonar('sello'); vibrar('medio'); } }, 330); // MAIA aterriza
+  const v = sel => el.querySelector(sel + ' .stat-valor');
+  Promise.all([
+    contarNumero(v('.stat-maia'), puntos.total, 900, { demora: 750, formato: n => '+' + n }),
+    contarNumero(v('.stat-t'), precision, 800, { demora: 870, formato: n => n + '%', tic: false }),
+    contarNumero(v('.stat-r'), seg, 800, { demora: 990, formato: mmss, tic: false })
+  ]).then(() => { const b = el.querySelector('.fichar'); if (b && b.isConnected) b.classList.add('late'); });
   const alRanking = () => pantallaRanking({ registro, ganados: puntos.total, mi });
   // Primera agenda del día: antes del ranking pasa por el registro de asistencia.
-  el.querySelector('.reportar').addEventListener('click', () => { if (nuevoDia) pantallaRacha(alRanking); else alRanking(); });
+  el.querySelector('.fichar').addEventListener('click', () => {
+    if (nuevoDia) pantallaRacha({ alSeguir: alRanking, celebrar: true }); else alRanking();
+  });
 }
 
 // ---------- RANKING (Tabla de productividad: una liga semanal por jugador) ----------
@@ -887,35 +1156,31 @@ function modalResultadoLiga(res) {
   });
 }
 
-// registro: promesa de registrarPuntos (viene de una victoria → anima). Sin registro: vista desde el mapa.
-function pantallaRanking({ registro = null, ganados = 0, mi = 0, alVolver }) {
+// registro: promesa de registrarPuntos (viene de una victoria → anima). Sin registro: pestaña Liga.
+function grupoDe(semanaId) { // número de grupo estable por semana (simulado, para el encabezado)
+  let h = 7;
+  for (const ch of String(semanaId)) h = (h * 31 + ch.charCodeAt(0)) % 997;
+  return 100 + h % 400;
+}
+function pantallaRanking({ registro = null, ganados = 0, mi = 0 }) {
   const animar = !!registro;
   const ms = mundos();
   const sig = siguientePendiente(ms);
   const haySiguiente = animar && nivelDesbloqueado(ms, sig.mi, sig.ni) && !estrellasDe(ms[sig.mi].niveles[sig.ni].id);
   const alMapa = () => pantallaMapa(animar ? sig.mi : mi);
-  const salir = alVolver || alMapa;
   const el = montar(`
-    <header class="rk-barra">
-      <button class="boton-icono volver" aria-label="${animar ? 'Volver al mapa' : 'Volver'}">${ICONO.cerrar}</button>
-      <div class="rk-titulos">
-        <span class="etiqueta">LIGA SEMANAL</span>
-        <h1>Tabla de productividad</h1>
-      </div>
+    <header class="rk-cab">
+      <span class="etiqueta rk-etiqueta"><span class="rk-div"></span><span class="rk-liga">LIGA SEMANAL</span></span>
+      <h1>Tabla de productividad</h1>
+      <p class="rk-cierre-txt">Cierre de semana en …</p>
     </header>
-    <div class="rk-escalera" aria-hidden="true"></div>
-    <div class="rk-cierre"><span class="rk-div"></span><span class="rk-cierre-txt">Cierre de semana en …</span></div>
-    <div class="maia-fila rk-maia">${maia('hablando', 'flota', 56)}<div class="burbuja" aria-live="polite">…</div></div>
-    ${animar ? `<div class="rk-ganado"><span>PUNTOS DE ESTA AGENDA</span><b class="rk-ganado-num">+0</b></div>` : ''}
     <ol class="rk-lista" aria-label="Tabla de productividad"></ol>
-    ${animar ? `<div class="botones rk-botones">
-      ${haySiguiente ? `<button class="boton boton-primario siguiente">SIGUIENTE AGENDA</button>` : ''}
+    ${animar ? `<div class="botones rk-botones sube" style="--del:300ms">
+      ${haySiguiente ? `<button class="boton boton-primario siguiente">SIGUIENTE</button>` : ''}
       <button class="boton ${haySiguiente ? 'boton-fantasma' : 'boton-primario'} al-mapa">VOLVER AL MAPA</button>
-    </div>` : ''}`, 'ranking');
+    </div>` : ''}`, 'ranking' + (animar ? '' : ' rk-pestana'), { pestana: animar ? null : 'liga' });
   const lista = el.querySelector('.rk-lista');
-  const burbuja = el.querySelector('.rk-maia .burbuja');
   const cierre = el.querySelector('.rk-cierre-txt');
-  el.querySelector('.volver').addEventListener('click', salir);
   const bMapa = el.querySelector('.al-mapa');
   if (bMapa) bMapa.addEventListener('click', alMapa);
   const bSig = el.querySelector('.siguiente');
@@ -925,9 +1190,9 @@ function pantallaRanking({ registro = null, ganados = 0, mi = 0, alVolver }) {
 
   const fmt = n => n.toLocaleString('es-AR');
   const zonaDe = (puesto, zonas, total) => zonas.ascenso && puesto <= zonas.ascenso ? 'ascenso' : zonas.reestructuracion && puesto > total - zonas.reestructuracion ? 'riesgo' : '';
-  const filaHTML = (j, puesto, zonas, total) => `<li class="rk-fila ${j.esVos ? 'vos' : ''} ${zonaDe(puesto, zonas, total)}" data-id="${esc(j.id)}">
+  const filaHTML = (j, puesto, zonas, total) => `<li class="rk-fila ${j.esVos ? 'vos' : ''} ${zonaDe(puesto, zonas, total)}" data-id="${esc(j.id)}" style="--n:${puesto % 14}">
       <span class="rk-puesto">${puesto}</span>
-      <span class="rk-avatar" style="--c:${j.color}">${esc(j.iniciales)}</span>
+      <span class="rk-avatar" style="--c:${j.color}">${esc(j.esVos ? 'VOS' : j.iniciales)}</span>
       <span class="rk-nombre">${esc(j.nombre)}</span>
       <span class="rk-puntos">${fmt(j.puntos)}</span>
     </li>`;
@@ -956,10 +1221,12 @@ function pantallaRanking({ registro = null, ganados = 0, mi = 0, alVolver }) {
   const contar = (nodo, desde, hasta, ms, pre = '') => new Promise(res => {
     if (movimientoReducido() || ms <= 0) { nodo.textContent = pre + fmt(hasta); res(); return; }
     const t0 = performance.now();
+    let ultimo = null;
     const paso = (t) => {
       if (!vivo) return res();
       const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3);
-      nodo.textContent = pre + fmt(Math.round(desde + (hasta - desde) * e));
+      const v = Math.round(desde + (hasta - desde) * e);
+      if (v !== ultimo) { nodo.textContent = pre + fmt(v); if (ultimo !== null) sonar('tic'); ultimo = v; }
       if (k < 1) requestAnimationFrame(paso); else res();
     };
     requestAnimationFrame(paso);
@@ -971,19 +1238,21 @@ function pantallaRanking({ registro = null, ganados = 0, mi = 0, alVolver }) {
     const liga = res ? res.liga : await obtenerLiga();
     if (!vivo) return;
     const div = liga.division;
-    el.querySelector('.rk-escalera').innerHTML = DIVISIONES.map((d, k) =>
-      `<span class="rk-peldano ${k === div.nivel ? 'actual' : k < div.nivel ? 'pasado' : ''}" title="${esc(d.nombre)}">${insigniaDivision(k, k === div.nivel ? 30 : 22)}</span>`).join('');
+    const total = liga.jugadores.length;
+    const zonas = liga.zonas;
     el.querySelector('.rk-div').innerHTML = insigniaDivision(div.nivel, 18);
-    const pintarCierre = () => { cierre.textContent = `Liga ${div.nombre} · Cierre de semana en ${formatoCierre(liga.semana.cierre - Date.now())}`; };
+    el.querySelector('.rk-liga').textContent = `LIGA ${div.nombre.toUpperCase()} · GRUPO ${grupoDe(liga.semana.id)}`;
+    const pintarCierre = () => { cierre.textContent = `Cierre de semana en ${formatoCierre(liga.semana.cierre - Date.now())} · ${total} compañeros`; };
     pintarCierre();
     const iv = setInterval(pintarCierre, 30000);
     limpiezas.push(() => clearInterval(iv));
-    const total = liga.jugadores.length;
-    const zonas = liga.zonas;
 
     if (!res) {
       pintar(liga.jugadores, zonas);
-      burbuja.textContent = fraseRanking(null, null, zonas, total);
+      if (!movimientoReducido()) {
+        lista.classList.add('entra');
+        setTimeout(() => lista.classList.remove('entra'), 900);
+      }
       centrar(lista.querySelector('.rk-fila.vos'), false);
       if (liga.resultadoAnterior) await modalResultadoLiga(liga.resultadoAnterior);
       return;
@@ -994,26 +1263,28 @@ function pantallaRanking({ registro = null, ganados = 0, mi = 0, alVolver }) {
     const previo = otros.slice();
     previo.splice(res.antes.puesto - 1, 0, { ...vos, puntos: res.antes.puntos });
     pintar(previo, zonas);
-    burbuja.textContent = 'Calculando tu aporte a la empresa…';
     centrar(lista.querySelector('.rk-fila.vos'), false);
     if (liga.resultadoAnterior) { await modalResultadoLiga(liga.resultadoAnterior); if (!vivo) return; }
 
     await espera(450);
     const filaVos = lista.querySelector('.rk-fila.vos');
+    // "+N" que salta de la fila y los puntos que suben con tic
+    const mas = document.createElement('span');
+    mas.className = 'rk-mas';
+    mas.textContent = '+' + fmt(ganados);
+    filaVos.appendChild(mas);
     filaVos.classList.add('suma');
-    await Promise.all([
-      contar(el.querySelector('.rk-ganado-num'), 0, ganados, 900, '+'),
-      contar(filaVos.querySelector('.rk-puntos'), res.antes.puntos, res.despues.puntos, 900)
-    ]);
+    await contar(filaVos.querySelector('.rk-puntos'), res.antes.puntos, res.despues.puntos, 1000);
     if (!vivo) return;
-    await espera(250);
+    await espera(200);
 
-    // FLIP: medir, reordenar, invertir y soltar.
+    // FLIP: medir, reordenar, invertir y soltar (Web Animations: solo transform).
     const antesY = new Map([...lista.querySelectorAll('.rk-fila')].map(f => [f.dataset.id, f.getBoundingClientRect().top]));
     const nodos = new Map([...lista.querySelectorAll('.rk-fila')].map(f => [f.dataset.id, f]));
     const sep = {
       ascenso: lista.querySelector('.rk-zona.ascenso'), corte: lista.querySelector('.rk-corte'), riesgo: lista.querySelector('.rk-zona.riesgo')
     };
+    const scrollAntes = lista.scrollTop;
     lista.innerHTML = '';
     liga.jugadores.forEach((j, k) => {
       if (k === 0 && sep.ascenso) lista.appendChild(sep.ascenso);
@@ -1025,27 +1296,45 @@ function pantallaRanking({ registro = null, ganados = 0, mi = 0, alVolver }) {
       lista.appendChild(f);
       if (sep.corte && k === zonas.ascenso - 1) lista.appendChild(sep.corte);
     });
+    lista.scrollTop = scrollAntes;
+    const subio = res.antes.puesto > res.despues.puesto;
     const mover = res.antes.puesto !== res.despues.puesto && !movimientoReducido();
     if (mover) {
+      const DUR = 1500, curva = 'cubic-bezier(.45,0,.2,1)';
+      filaVos.classList.add('viaja');
       nodos.forEach((f, id) => {
         const dy = antesY.get(id) - f.getBoundingClientRect().top;
-        if (dy) { f.style.transition = 'none'; f.style.transform = `translateY(${dy}px)`; }
+        if (f === filaVos) {
+          // Se levanta (escala + sombra), viaja a su puesto nuevo y se apoya con rebote
+          f.animate([
+            { transform: `translateY(${dy}px) scale(1)`, offset: 0 },
+            { transform: `translateY(${dy}px) scale(1.05)`, offset: 0.16 },
+            { transform: 'translateY(0) scale(1.05)', offset: 0.82, easing: 'cubic-bezier(.3,1.6,.5,1)' },
+            { transform: 'none', offset: 1 }
+          ], { duration: DUR, easing: 'linear' });
+        } else if (dy) {
+          f.animate([
+            { transform: `translateY(${dy}px)`, offset: 0 },
+            { transform: `translateY(${dy}px)`, offset: 0.2, easing: curva },
+            { transform: 'none', offset: 0.85 },
+            { transform: 'none', offset: 1 }
+          ], { duration: DUR });
+        }
       });
-      void lista.offsetHeight;
-      filaVos.classList.add('viaja');
-      nodos.forEach(f => {
-        if (!f.style.transform) return;
-        f.style.transition = f === filaVos ? 'transform 1.1s cubic-bezier(.45,0,.2,1)' : 'transform .9s cubic-bezier(.45,0,.2,1) .1s';
-        f.style.transform = '';
-      });
-      centrar(filaVos, true);
-      await espera(1150);
+      setTimeout(() => { if (vivo) { centrar(filaVos, true); if (subio) sonar('sube'); } }, DUR * 0.2);
+      await espera(DUR);
       filaVos.classList.remove('viaja');
     } else centrar(filaVos, false);
     if (!vivo) return;
     filaVos.classList.remove('suma');
-    burbuja.textContent = fraseRanking(res.antes, res.despues, zonas, total);
-    burbuja.classList.add('entra');
+    // Entró a la zona de ascenso: destello verde en la zona + fanfarria
+    if (zonas.ascenso && res.despues.puesto <= zonas.ascenso && res.antes.puesto > zonas.ascenso) {
+      lista.classList.add('zona-flash');
+      sonar('ascenso');
+      vibrar('exito');
+      setTimeout(() => lista.classList.remove('zona-flash'), 1600);
+    } else if (!mover) reiniciarClase(filaVos, 'late-fila');
+    aviso(fraseRanking(res.antes, res.despues, zonas, total));
   })();
 }
 
@@ -1056,41 +1345,107 @@ function confeti(contenedor) {
   caja.className = 'confeti';
   caja.setAttribute('aria-hidden', 'true');
   let h = '';
-  for (let k = 0; k < 36; k++) {
-    const x = Math.random() * 100, dx = (Math.random() - .5) * 120, rot = (Math.random() * 720 - 360) | 0;
-    const d = 1.8 + Math.random() * 1.4, del = Math.random() * .5, w = 8 + Math.random() * 8;
+  for (let k = 0; k < 42; k++) {
+    const x = Math.random() * 100, dx = (Math.random() - .5) * 140, rot = (Math.random() * 900 - 450) | 0;
+    const d = 1.9 + Math.random() * 1.5, del = 0.25 + Math.random() * .6, w = 7 + Math.random() * 8;
     h += `<i style="left:${x.toFixed(1)}%;--dx:${dx.toFixed(0)}px;--rot:${rot}deg;width:${w.toFixed(0)}px;background:${colores[k % 4]};animation-duration:${d.toFixed(2)}s;animation-delay:${del.toFixed(2)}s"></i>`;
   }
   caja.innerHTML = h;
-  contenedor.appendChild(caja);
-  setTimeout(() => caja.remove(), 3800);
+  contenedor.prepend(caja); // detrás de MAIA, las tarjetas y el botón
+  setTimeout(() => caja.remove(), 4200);
 }
 
-// ---------- RACHA (registro de asistencia) ----------
-function pantallaRacha(alSeguir) {
+// ---------- ASISTENCIA (racha: "días sin faltar") ----------
+// Pestaña Asistencia, o paso intermedio tras la primera agenda del día (celebrar: el número sube con estallido).
+function calendarioHTML(celdas, del = 200) {
+  return `
+    <div class="asistencia-grilla">
+      ${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map(l => `<b>${l}</b>`).join('')}
+      ${celdas.map((c, k) => `<span class="dia dia-${c.estado} pop" style="--del:${del + k * 14}ms">${c.dia}</span>`).join('')}
+    </div>
+    <div class="asistencia-ley">
+      <span><i class="ley-presente"></i>Presente</span><span><i class="ley-hoy"></i>Hoy</span><span><i class="ley-ausente"></i>Ausente</span>
+    </div>`;
+}
+
+function pantallaRacha({ alSeguir = null, celebrar = false } = {}) {
   const dias = rachaDias();
-  const celdas = calendarioAsistencia();
+  const desde = celebrar ? Math.max(0, dias - 1) : dias;
+  const chispas = Array.from({ length: 10 }, (_, k) => `<i style="--a:${k * 36}deg"></i>`).join('');
   const el = montar(`
     <div class="racha-cabeza">
-      <div class="pop">${maia(presenteHoy() ? 'feliz' : 'sospechosa', 'flota', 112)}</div>
-      <div class="sube" style="--del:150ms">
-        <span class="racha-num">${dias}</span>
+      <div class="pop">${maia(presenteHoy() ? 'feliz' : 'sospechosa', 'flota', 104)}</div>
+      <div class="racha-datos sube" style="--del:150ms">
+        <div class="racha-fila">
+          <span class="racha-insignia">${ICONO.check}<span class="racha-chispas" aria-hidden="true">${chispas}</span></span>
+          <span class="racha-num">${desde}</span>
+        </div>
         <span class="racha-txt">${dias === 1 ? 'día sin faltar' : 'días sin faltar'}</span>
         <span class="racha-mejor">Tu mejor marca: ${mejorRacha()} ${mejorRacha() === 1 ? 'día' : 'días'}</span>
       </div>
     </div>
     <section class="tarjeta-gris asistencia sube" style="--del:250ms">
       <div class="asistencia-cab"><span>REGISTRO DE ASISTENCIA</span><span>5 semanas</span></div>
-      <div class="asistencia-grilla">
-        ${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map(l => `<b>${l}</b>`).join('')}
-        ${celdas.map((c, k) => `<span class="dia dia-${c.estado} pop" style="--del:${200 + k * 18}ms">${c.dia}</span>`).join('')}
-      </div>
-      <div class="asistencia-ley">
-        <span><i class="ley-presente"></i>Presente</span><span><i class="ley-hoy"></i>Hoy</span><span><i class="ley-ausente"></i>Ausente</span>
-      </div>
+      ${calendarioHTML(calendarioAsistencia())}
     </section>
     <p class="lema sube" style="--del:500ms"><span class="verde">Disciplina</span> hoy. <span class="violeta">Más disciplina</span> mañana.</p>
     <div class="espaciador"></div>
-    <div class="botones sube" style="--del:700ms"><button class="boton boton-primario seguir">SEGUIR TRABAJANDO</button></div>`, 'racha');
-  el.querySelector('.seguir').addEventListener('click', alSeguir);
+    ${alSeguir ? '<div class="botones sube" style="--del:700ms"><button class="boton boton-primario seguir">SEGUIR TRABAJANDO</button></div>' : ''}`,
+  'racha', { pestana: alSeguir ? null : 'asistencia' });
+  if (alSeguir) el.querySelector('.seguir').addEventListener('click', alSeguir);
+  if (celebrar && dias > desde) {
+    const t = setTimeout(() => {
+      const num = el.querySelector('.racha-num');
+      num.textContent = dias;
+      reiniciarClase(num, 'remata');
+      reiniciarClase(el.querySelector('.racha-insignia'), 'estalla');
+      sonar('racha');
+      vibrar('exito');
+    }, movimientoReducido() ? 0 : 750);
+    limpiezas.push(() => clearTimeout(t));
+  }
+}
+
+// ---------- LEGAJO (perfil simple) ----------
+function pantallaPerfil() {
+  const ms = mundos();
+  let sellos = 0, hechas = 0;
+  ms.forEach(m => m.niveles.forEach(nv => { const e = estrellasDe(nv.id); sellos += e; if (e) hechas++; }));
+  const dato = (clase, ico, valor, rotulo, k) => `
+    <div class="perfil-dato ${clase} pop" style="--del:${200 + k * 80}ms">
+      <span class="perfil-ico">${ico}</span>
+      <b>${valor}</b><span>${rotulo}</span>
+    </div>`;
+  const el = montar(`
+    <header class="perfil-cab sube">
+      <span class="etiqueta">RECURSOS HUMANOS · EXPEDIENTE</span>
+      <h1>Tu legajo</h1>
+    </header>
+    <section class="perfil-division sube" style="--del:100ms">
+      <span class="perfil-insignia"></span>
+      <div>
+        <span class="etiqueta">DIVISIÓN</span>
+        <b class="perfil-div-nombre">…</b>
+        <span class="perfil-div-sub"></span>
+      </div>
+    </section>
+    <section class="perfil-datos">
+      ${dato('d-sellos', ICONO.estrella, sellos, 'sellos', 0)}
+      ${dato('d-agendas', ICONO.calendario, hechas, hechas === 1 ? 'agenda' : 'agendas', 1)}
+      ${dato('d-racha', ICONO.check, mejorRacha(), 'mejor racha', 2)}
+      ${dato('d-kpi', ICONO.rayo, kpiTotal().toLocaleString('es-AR'), 'productividad', 3)}
+    </section>
+    <section class="tarjeta-gris asistencia sube" style="--del:300ms">
+      <div class="asistencia-cab"><span>REGISTRO DE ASISTENCIA</span><span>5 semanas</span></div>
+      ${calendarioHTML(calendarioAsistencia(), 350)}
+    </section>`, 'perfil', { pestana: 'legajo' });
+  let vivo = true;
+  limpiezas.push(() => { vivo = false; });
+  obtenerLiga().then(liga => {
+    if (!vivo) return;
+    const i = liga.jugadores.findIndex(j => j.esVos);
+    el.querySelector('.perfil-insignia').innerHTML = insigniaDivision(liga.division.nivel, 52);
+    el.querySelector('.perfil-div-nombre').textContent = `Liga ${liga.division.nombre}`;
+    el.querySelector('.perfil-div-sub').textContent = `${i + 1}° de ${liga.jugadores.length} · cierre en ${formatoCierre(liga.semana.cierre - Date.now())}`;
+  }).catch(() => {});
 }

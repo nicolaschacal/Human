@@ -21,5 +21,7 @@ Diseño completo: [`docs/DISENO.md`](docs/DISENO.md).
 
 Estilo "Tinta y papel": interfaz blanca y azul tinta (#1E2140), tipografía Nunito, y el color reservado para el tablero
 (Trabajo #1FB59A, Reunión #8B6CF6, Pausa #FF8A5B) y para MAIA (#FFC83D). Pantallas: inicio, onboarding de 6 pasos,
-mapa (pisos deslizables de costado), juego (Reiniciar / Pista / +1 Vida), victoria estilo "lección completa" (productividad, precisión, tiempo),
+barra inferior con 4 pestañas (Agendas, Liga, Asistencia, Legajo) y hoja de Ajustes, mapa (pisos deslizables de costado), juego (Reiniciar / Pista / +1 Vida), victoria estilo "lección completa" (productividad, precisión, tiempo),
 Tabla de productividad: una liga semanal con divisiones de Pasante a Directorio (`src/js/ranking.js`, simulada en local; contrato de servidor en DISENO.md §9) y racha ("días sin faltar"). Desde 8×8 las fichas van solo con color (la Reunión conserva un punto).
+
+Sonido sintetizado (WebAudio, `src/js/sonido.js`), hápticos (`src/js/haptica.js`) y ajustes persistentes (`src/js/ajustes.js`). Navegación, movimiento y sonidos: DISENO.md §10–12.

@@ -107,6 +107,11 @@ export function crearTablero(envoltura, p, mundo, onToque) {
   function actualizarCupos() {
     const { filas, cols } = conteoReuniones(p);
     const pinta = (nodo, tiene, cupo) => {
+      const antes = nodo.classList.contains('completo');
+      if (tiene === cupo && !antes && nodo.dataset.pintado) {
+        nodo.classList.remove('salta'); void nodo.offsetWidth; nodo.classList.add('salta');
+      }
+      nodo.dataset.pintado = '1';
       nodo.classList.toggle('completo', tiene === cupo);
       nodo.classList.toggle('excedido', tiene > cupo);
       nodo.title = `Cupo de Reuniones: ${tiene} de ${cupo}`;
@@ -134,6 +139,17 @@ export function crearTablero(envoltura, p, mundo, onToque) {
     setTimeout(() => b.classList.remove(clase), ms);
   }
 
+  // Brillo que recorre un día (fila) y/o una hora (columna) completos, desde la casilla recién fijada
+  function barrido(r, c, fila, col) {
+    const marcar = (b, dist) => {
+      b.style.setProperty('--sd', dist * 45 + 'ms');
+      b.classList.remove('destella'); void b.offsetWidth; b.classList.add('destella');
+      setTimeout(() => b.classList.remove('destella'), 700 + dist * 45);
+    };
+    if (fila) for (let k = 0; k < n; k++) marcar(celdas[r][k], Math.abs(k - c));
+    if (col) for (let k = 0; k < n; k++) if (!fila || k !== r) marcar(celdas[k][c], Math.abs(k - r));
+  }
+
   function ganar() { el.classList.add('ganado'); maiaBase('feliz'); }
 
   // Tamaño de casilla: todo el ancho disponible, sin pasarse del alto libre
@@ -154,6 +170,6 @@ export function crearTablero(envoltura, p, mundo, onToque) {
   actualizarTodo();
   return {
     el, celdas, actualizarCelda, actualizarCupos, actualizarTodo, titilar, apagar, efecto, ajustar,
-    pintarError, ganar, maiaReacciona, maiaBase, mirar
+    pintarError, ganar, maiaReacciona, maiaBase, mirar, barrido
   };
 }

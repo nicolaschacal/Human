@@ -286,7 +286,7 @@
       "Sumaste, pero los demás también. Se llama mercado."
     ],
     "ascenso": [
-      "Entraste a candidatos a ascenso. Nadie asciende, pero la zona existe.",
+      "Entraste a candidatos a ascenso. Si cerrás la semana acá, subís de división. El sueldo, no.",
       "Zona de ascenso. Disfrutala, la semana es larga."
     ],
     "riesgo": [
@@ -294,9 +294,25 @@
       "Seguís en la zona roja. El rojo es un color motivacional."
     ],
     "vista": [
-      "Tu piso, ordenado por mérito. El mérito lo defino yo.",
+      "Tu liga, ordenada por mérito. El mérito lo defino yo.",
       "Así va la semana. Los de abajo ya fueron notificados.",
       "Ranking actualizado. Tus compañeros te quieren. Por debajo."
-    ]
+    ],
+    "resultado": {
+      "ascenso": [
+        "Te ascendieron a {div}. Mismo sueldo.",
+        "Ascenso a {div}. Te mudamos de escritorio. Es el mismo escritorio.",
+        "Bienvenido a {div}. Las responsabilidades suben. Lo demás, no."
+      ],
+      "descenso": [
+        "Reestructuración: volvés a {div}. No es un castigo. Bueno, sí.",
+        "Te reubicamos en {div}. Es un movimiento lateral hacia abajo.",
+        "{div} otra vez. Lo vivimos como una oportunidad. Vos, no sé."
+      ],
+      "permanece": [
+        "Seguís en {div}. La estabilidad también es un beneficio. El único.",
+        "Cerró la semana y seguís en {div}. Ni para arriba ni para abajo. Como el sueldo."
+      ]
+    }
   }
 }

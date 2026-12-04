@@ -1,12 +1,12 @@
 // Pantallas: inicio, onboarding, mapa, juego, victoria y racha (+ modales).
-import { maia, maiaMini, maiaCara, ficha, logotipo, ICONO, sello } from './arte.js';
+import { maia, maiaMini, maiaCara, ficha, logotipo, ICONO, sello, insigniaDivision } from './arte.js';
 import {
   crearPartida, ciclar, cerrar, completa, sellosGanados,
   siguientePaso, aplicarPaso, pendientes, vaciarPendientes, azar, NOMBRE
 } from './juego.js';
 import { crearTablero, etiquetas } from './tablero.js';
 import { mostrarAnuncio } from './anuncios.js';
-import { obtenerTabla, registrarPuntos, calcularPuntos, formatoCierre } from './ranking.js';
+import { obtenerLiga, registrarPuntos, calcularPuntos, formatoCierre, marcarResultadoVisto, nombreDivision, DIVISIONES } from './ranking.js';
 import {
   estrellasDe, registrarVictoria, tutorialVisto, marcarTutorial, memoVisto, marcarMemo,
   mundoDesbloqueado, nivelDesbloqueado, siguientePendiente, sumarKPI,
@@ -410,6 +410,13 @@ function pantallaMapa(pisoInicial) {
   }
 
   const muchos = ms.length > 12;
+  const n = ms.length;
+  // Carrusel infinito: [clon del último] piso 1 … piso N [clon del primero]. Al asentarse en un
+  // clon se salta (sin animación) a la página real equivalente, así el giro no se nota.
+  const bucle = n > 1;
+  const posiciones = bucle ? n + 2 : n;
+  const real = pos => bucle ? (pos - 1 + n) % n : pos;
+  const posDe = i => bucle ? i + 1 : i;
   const el = montar(`
     <header class="mapa-barra">
       <div class="mapa-izq">
@@ -423,57 +430,78 @@ function pantallaMapa(pisoInicial) {
       <div class="mapa-puntos">${muchos ? '<span class="mapa-cuenta"></span>' : ms.map((m, i) => `<button class="mapa-punto" data-ir="${i}" aria-label="Piso ${i + 1}: ${esc(m.nombre)}"></button>`).join('')}</div>
       <button class="boton-icono nav-sig" aria-label="Piso siguiente">${ICONO.atras}</button>
     </nav>
-    <div class="mapa-pisos">${ms.map((m, mi) => `<section class="mundo piso-pagina ${mundoDesbloqueado(ms, mi) ? '' : 'cerrado'}" data-i="${mi}" aria-label="Piso ${mi + 1}"></section>`).join('')}</div>`, 'mapa');
+    <div class="mapa-pisos">${Array.from({ length: posiciones }, (_, pos) => {
+      const mi = real(pos), clon = bucle && (pos === 0 || pos === posiciones - 1);
+      return `<section class="mundo piso-pagina ${mundoDesbloqueado(ms, mi) ? '' : 'cerrado'}" data-i="${mi}" ${clon ? 'data-clon="1" aria-hidden="true"' : `aria-label="Piso ${mi + 1}"`}></section>`;
+    }).join('')}</div>`, 'mapa');
   enlazarLegajo(el);
 
   const carril = el.querySelector('.mapa-pisos');
   const paginas = [...carril.children];
   const puntos = [...el.querySelectorAll('.mapa-punto')];
   const prev = el.querySelector('.nav-prev'), next = el.querySelector('.nav-sig');
-  let actual = -1;
+  let actual = -1; // posición en el carril (no el índice del piso)
 
-  function pintarPagina(i) {
-    const pg = paginas[i];
+  function pintarPagina(pos) {
+    const pg = paginas[pos];
     if (!pg || pg.dataset.lista) return;
-    pg.innerHTML = paginaPiso(ms[i], i);
+    const mi = real(pos);
+    pg.innerHTML = paginaPiso(ms[mi], mi);
     pg.dataset.lista = '1';
     const obj = pg.querySelector('.cal-dia.actual');
     if (obj && obj.offsetTop > pg.clientHeight * 0.6) pg.scrollTop = obj.offsetTop - pg.clientHeight * 0.45;
   }
-  function marcar(i) {
-    if (i === actual) return;
-    actual = i;
+  function marcar(pos) {
+    if (pos === actual) return;
+    actual = pos;
+    const i = real(pos);
     pisoVisto = i;
-    for (let k = i - 1; k <= i + 1; k++) pintarPagina(k);
+    for (let k = pos - 1; k <= pos + 1; k++) pintarPagina(k);
     puntos.forEach((p, k) => { p.classList.toggle('activo', k === i); p.setAttribute('aria-current', k === i ? 'true' : 'false'); });
     const cuenta = el.querySelector('.mapa-cuenta');
-    if (cuenta) cuenta.textContent = `PISO ${i + 1} / ${ms.length}`;
-    prev.disabled = i === 0;
-    next.disabled = i === ms.length - 1;
+    if (cuenta) cuenta.textContent = `PISO ${i + 1} / ${n}`;
+    prev.disabled = !bucle;
+    next.disabled = !bucle;
   }
-  const ir = (i, suave = true) => {
-    i = Math.max(0, Math.min(ms.length - 1, i));
-    pintarPagina(i);
-    carril.scrollTo({ left: i * carril.clientWidth, behavior: suave && !movimientoReducido() ? 'smooth' : 'auto' });
+  const ancho = () => Math.max(1, carril.clientWidth);
+  const ir = (pos, suave = true) => {
+    pos = Math.max(0, Math.min(posiciones - 1, pos));
+    pintarPagina(pos);
+    carril.scrollTo({ left: pos * ancho(), behavior: suave && !movimientoReducido() ? 'smooth' : 'auto' });
   };
+  // Si quedó parado en un clon, saltar a la página real (misma posición vertical).
+  function enderezar() {
+    if (!bucle) return;
+    const pos = Math.round(carril.scrollLeft / ancho());
+    if (pos !== 0 && pos !== posiciones - 1) return;
+    const destino = posDe(real(pos));
+    pintarPagina(destino);
+    paginas[destino].scrollTop = paginas[pos].scrollTop;
+    carril.scrollLeft = destino * ancho();
+    marcar(destino);
+  }
 
-  let pendiente = false;
+  let pendiente = false, tAsienta = null;
   carril.addEventListener('scroll', () => {
+    clearTimeout(tAsienta);
+    tAsienta = setTimeout(enderezar, 140); // respaldo donde no hay 'scrollend'
     if (pendiente) return;
     pendiente = true;
-    requestAnimationFrame(() => { pendiente = false; marcar(Math.round(carril.scrollLeft / Math.max(1, carril.clientWidth))); });
+    requestAnimationFrame(() => { pendiente = false; marcar(Math.round(carril.scrollLeft / ancho())); });
   }, { passive: true });
+  carril.addEventListener('scrollend', () => { clearTimeout(tAsienta); enderezar(); });
+  limpiezas.push(() => clearTimeout(tAsienta));
 
   const inicial = Number.isInteger(pisoInicial) ? pisoInicial : sig.mi;
-  marcar(inicial);
-  carril.scrollLeft = inicial * carril.clientWidth;
+  marcar(posDe(inicial));
+  carril.scrollLeft = posDe(inicial) * ancho();
 
   prev.addEventListener('click', () => ir(actual - 1));
   next.addEventListener('click', () => ir(actual + 1));
-  puntos.forEach(p => p.addEventListener('click', () => ir(+p.dataset.ir)));
+  puntos.forEach(p => p.addEventListener('click', () => ir(posDe(+p.dataset.ir))));
 
-  el.querySelector('.pastilla-racha').addEventListener('click', () => pantallaRacha(() => pantallaMapa(actual)));
-  el.querySelector('.pastilla-sellos').addEventListener('click', () => pantallaRanking({ mi: actual, alVolver: () => pantallaMapa(actual) }));
+  el.querySelector('.pastilla-racha').addEventListener('click', () => pantallaRacha(() => pantallaMapa(real(actual))));
+  el.querySelector('.pastilla-sellos').addEventListener('click', () => { const v = real(actual); pantallaRanking({ mi: v, alVolver: () => pantallaMapa(v) }); });
   carril.addEventListener('click', ev => {
     const nodo = ev.target.closest('.cal-dia');
     if (nodo) {
@@ -485,7 +513,7 @@ function pantallaMapa(pisoInicial) {
     if (memo) mostrarMemo(ms[+memo.dataset.memo]);
   });
   // Si cambia el ancho (rotación), quedarse en el mismo piso.
-  const ro = new ResizeObserver(() => { carril.scrollLeft = actual * carril.clientWidth; });
+  const ro = new ResizeObserver(() => { carril.scrollLeft = actual * ancho(); });
   ro.observe(carril);
   limpiezas.push(() => ro.disconnect());
 }
@@ -740,10 +768,16 @@ function pantallaJuego(mi, ni) {
     // Se registra ya (aunque el jugador no abra el ranking); la pantalla del ranking espera la respuesta.
     const registro = registrarPuntos(nivel.id, puntos.total).catch(e => { console.warn('Ranking no disponible', e); return null; });
     const nuevoDia = registrarDia();
+    // Precisión: casillas resueltas a mano (sin dadas ni pistas) contra errores.
+    let aciertos = 0;
+    for (let r = 0; r < p.n; r++) for (let c = 0; c < p.n; c++) if (p.celdas[r][c].estado !== 'dada') aciertos++;
+    aciertos = Math.max(0, aciertos - (p.pistas || 0));
+    const fallos = p.fallos || 0;
+    const precision = aciertos + fallos ? Math.round(100 * aciertos / (aciertos + fallos)) : 100;
     tab.ganar();
     const linea = azar((D.frases.victoria && D.frases.victoria[String(est)]) || []);
     decir(linea, 'feliz');
-    setTimeout(() => pantallaVictoria({ mi, ni, est, puntos, registro, linea, nuevoDia }), 900);
+    setTimeout(() => pantallaVictoria({ mi, ni, est, puntos, registro, linea, nuevoDia, seg, precision, fallos }), 900);
   }
 
   el.querySelector('.salir').addEventListener('click', () => pantallaMapa());
@@ -762,87 +796,155 @@ function pantallaJuego(mi, ni) {
   window.__human = { partida: () => p, confirmar, toque, ganar };
 }
 
-// ---------- VICTORIA ----------
-function pantallaVictoria({ mi, ni, est, puntos, registro, linea, nuevoDia }) {
-  const filas = puntos.lineas.map((l, k) => `
-    <div class="desglose-fila sube" style="--del:${900 + k * 90}ms"><span>${esc(l.texto)}</span><b class="${l.valor < 0 ? 'resta' : l.valor > 0 ? 'suma' : ''}">${l.valor > 0 ? '+' : l.valor < 0 ? '−' : ''}${Math.abs(l.valor)}</b></div>`).join('');
-  const el = montar(`
-    <div class="victoria-centro">
-      <div class="pop">${maia('feliz', 'flota', 120)}</div>
-      <h1 class="titulo-grande sube" style="--del:200ms">¡Agenda aprobada!</h1>
-      <div class="sellos">${[0, 1, 2].map(k => `<span class="estampa" style="--del:${450 + k * 150}ms">${sello(k < est, 62)}</span>`).join('')}</div>
-      <section class="desglose" aria-label="Puntos de productividad">
-        ${filas}
-        <div class="desglose-total sube" style="--del:${900 + puntos.lineas.length * 90}ms"><span>PUNTOS DE PRODUCTIVIDAD</span><b>+${puntos.total}</b></div>
-      </section>
-      <div class="cita sube" style="--del:1400ms">“${esc(linea)}”</div>
-    </div>
-    <div class="botones sube" style="--del:1500ms">
-      <button class="boton boton-primario ranking">${ICONO.ranking}VER RANKING</button>
-      <button class="boton boton-secundario mapa">VER MAPA</button>
-    </div>`, 'victoria');
-  confeti(el);
-  const alMapa = () => pantallaMapa(mi);
-  const seguir = () => { if (nuevoDia) pantallaRacha(alMapa); else alMapa(); };
-  el.querySelector('.ranking').addEventListener('click', () => pantallaRanking({ mi, registro, ganados: puntos.total, alVolver: seguir }));
-  el.querySelector('.mapa').addEventListener('click', seguir);
+// ---------- VICTORIA (estilo "lección completa") ----------
+const mmss = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+function contarNumero(nodo, hasta, ms, pre = '', suf = '') {
+  if (movimientoReducido()) { nodo.textContent = pre + hasta + suf; return; }
+  const t0 = performance.now() + 600;
+  const paso = (t) => {
+    if (!nodo.isConnected) return;
+    const k = Math.max(0, Math.min(1, (t - t0) / ms)), e = 1 - Math.pow(1 - k, 3);
+    nodo.textContent = pre + Math.round(hasta * e) + suf;
+    if (k < 1) requestAnimationFrame(paso);
+  };
+  requestAnimationFrame(paso);
 }
 
-// ---------- RANKING (Tabla de productividad del piso) ----------
+function pantallaVictoria({ mi, est, puntos, registro, linea, nuevoDia, seg = 0, precision = 100, fallos = 0 }) {
+  const destellos = [[4, 14, 28, 0], [84, 6, 20, 300], [90, 56, 30, 650], [0, 62, 18, 900], [74, 84, 14, 450]]
+    .map(([x, y, t, del]) => `<i class="destello" style="left:${x}%;top:${y}%;width:${t}px;--del:${del}ms">${ICONO.destello}</i>`).join('');
+  const tarjeta = (clase, rotulo, icono, valor, del) => `
+    <div class="stat ${clase} sube" style="--del:${del}ms">
+      <span class="stat-cab">${rotulo}</span>
+      <span class="stat-caja">${icono}<b class="stat-valor">${valor}</b></span>
+    </div>`;
+  const el = montar(`
+    <div class="victoria-centro">
+      <div class="victoria-maia pop">${maia('feliz', 'flota', 168)}${destellos}</div>
+      <h1 class="titulo-grande sube" style="--del:200ms">¡Agenda aprobada!</h1>
+      <p class="victoria-linea sube" style="--del:300ms">${esc(linea)}</p>
+      <div class="sellos sellos-chicos" aria-label="${est} de 3 sellos">${[0, 1, 2].map(k => `<span class="estampa" style="--del:${450 + k * 150}ms">${sello(k < est, 38)}</span>`).join('')}</div>
+      <section class="stats-fila" aria-label="Resumen de la agenda">
+        ${tarjeta('stat-maia', 'PRODUCTIVIDAD', ICONO.rayo, '+' + puntos.total, 700)}
+        ${tarjeta('stat-t', 'PRECISIÓN', ICONO.diana, precision + '%', 820)}
+        ${tarjeta('stat-r', 'TIEMPO', ICONO.reloj, mmss(seg), 940)}
+      </section>
+      <p class="victoria-nota sube" style="--del:1050ms">${fallos === 0 ? 'Sin errores. Sospechoso.' : fallos === 1 ? '1 error. Quedó en tu legajo.' : `${fallos} errores. Quedaron en tu legajo.`}</p>
+    </div>
+    <div class="botones sube" style="--del:1200ms">
+      <button class="boton boton-primario reportar">REPORTAR PRODUCTIVIDAD</button>
+    </div>`, 'victoria');
+  confeti(el);
+  contarNumero(el.querySelector('.stat-maia .stat-valor'), puntos.total, 900, '+');
+  contarNumero(el.querySelector('.stat-t .stat-valor'), precision, 900, '', '%');
+  const alRanking = () => pantallaRanking({ registro, ganados: puntos.total, mi });
+  // Primera agenda del día: antes del ranking pasa por el registro de asistencia.
+  el.querySelector('.reportar').addEventListener('click', () => { if (nuevoDia) pantallaRacha(alRanking); else alRanking(); });
+}
+
+// ---------- RANKING (Tabla de productividad: una liga semanal por jugador) ----------
+function frasesRanking() {
+  return Object.assign({
+    sube: ['Subiste {n} {puestos}. No te acostumbres.'], igual: ['Mismo puesto. La constancia también se evalúa.'],
+    ascenso: ['Zona de ascenso. Si cerrás la semana acá, subís de división. El sueldo, no.'],
+    riesgo: ['Zona de reestructuración. Es solo una palabra. Por ahora.'],
+    vista: ['Tu liga, ordenada por mérito. El mérito lo defino yo.'],
+    resultado: {
+      ascenso: ['Te ascendieron a {div}. Mismo sueldo.'],
+      descenso: ['Reestructuración: volvés a {div}. No es un castigo. Bueno, sí.'],
+      permanece: ['Seguís en {div}. La estabilidad también es un beneficio. El único.']
+    }
+  }, D.frases.ranking || {});
+}
 function fraseRanking(antes, despues, zonas, total) {
-  const R = Object.assign({ sube: ['Subiste {n} puestos. No te acostumbres.'], igual: ['Mismo puesto. La constancia también se evalúa.'], ascenso: ['Zona de ascenso. Nadie asciende, pero la zona existe.'], riesgo: ['Zona de reestructuración. Es solo una palabra. Por ahora.'], vista: ['Tu piso, ordenado por mérito. El mérito lo defino yo.'] }, D.frases.ranking || {});
+  const R = frasesRanking();
   if (!antes) return azar(R.vista);
   const n = antes.puesto - despues.puesto;
   let lista;
-  if (despues.puesto > total - zonas.reestructuracion) lista = R.riesgo;
-  else if (despues.puesto <= zonas.ascenso && antes.puesto > zonas.ascenso) lista = R.ascenso;
+  if (zonas.reestructuracion && despues.puesto > total - zonas.reestructuracion) lista = R.riesgo;
+  else if (zonas.ascenso && despues.puesto <= zonas.ascenso && antes.puesto > zonas.ascenso) lista = R.ascenso;
   else lista = n > 0 ? R.sube : R.igual;
   return azar(lista).replace('{n}', n).replace('{puestos}', n === 1 ? 'puesto' : 'puestos');
 }
 
-function pantallaRanking({ mi, registro = null, ganados = 0, alVolver }) {
-  const m = mundos()[mi];
+// Aviso único del cierre de la semana anterior (ascenso / reestructuración / permanencia).
+function modalResultadoLiga(res) {
+  return new Promise(resolver => {
+    const R = frasesRanking().resultado || {};
+    const lista = R[res.tipo] || ['{div}.'];
+    const nivel = Math.max(0, DIVISIONES.findIndex(x => x.id === res.a));
+    const titulo = res.tipo === 'ascenso' ? '¡Ascenso!' : res.tipo === 'descenso' ? 'Reestructuración' : 'Cierre de semana';
+    const md = abrirModal(`
+      <div class="hoja-centro liga-resultado">
+        <div class="liga-resultado-arte">${maia(res.tipo === 'descenso' ? 'decepcionada' : 'feliz', '', 96)}<span class="pop" style="--del:250ms">${insigniaDivision(nivel, 64)}</span></div>
+        <p class="etiqueta">TERMINASTE ${res.puesto}° · LIGA ${esc(nombreDivision(res.de).toUpperCase())}</p>
+        <h2 class="liga-resultado-titulo">${titulo}</h2>
+        <p class="memo-texto">${esc(azar(lista).replace('{div}', nombreDivision(res.a)))}</p>
+        <button class="boton boton-primario ok">ENTENDIDO</button>
+      </div>`);
+    marcarResultadoVisto();
+    md.capa.querySelector('.ok').addEventListener('click', () => { md.cerrar(); resolver(); });
+  });
+}
+
+// registro: promesa de registrarPuntos (viene de una victoria → anima). Sin registro: vista desde el mapa.
+function pantallaRanking({ registro = null, ganados = 0, mi = 0, alVolver }) {
   const animar = !!registro;
+  const ms = mundos();
+  const sig = siguientePendiente(ms);
+  const haySiguiente = animar && nivelDesbloqueado(ms, sig.mi, sig.ni) && !estrellasDe(ms[sig.mi].niveles[sig.ni].id);
+  const alMapa = () => pantallaMapa(animar ? sig.mi : mi);
+  const salir = alVolver || alMapa;
   const el = montar(`
     <header class="rk-barra">
-      <button class="boton-icono volver" aria-label="Volver">${animar ? ICONO.cerrar : ICONO.atras}</button>
+      <button class="boton-icono volver" aria-label="${animar ? 'Volver al mapa' : 'Volver'}">${ICONO.cerrar}</button>
       <div class="rk-titulos">
-        <span class="etiqueta">PISO ${mi + 1} · ${esc(m.nombre.toUpperCase())}</span>
+        <span class="etiqueta">LIGA SEMANAL</span>
         <h1>Tabla de productividad</h1>
       </div>
     </header>
-    <div class="rk-cierre"><span class="rk-reloj">${ICONO.reloj}</span><span class="rk-cierre-txt">Cierre de semana en …</span></div>
+    <div class="rk-escalera" aria-hidden="true"></div>
+    <div class="rk-cierre"><span class="rk-div"></span><span class="rk-cierre-txt">Cierre de semana en …</span></div>
     <div class="maia-fila rk-maia">${maia('hablando', 'flota', 56)}<div class="burbuja" aria-live="polite">…</div></div>
     ${animar ? `<div class="rk-ganado"><span>PUNTOS DE ESTA AGENDA</span><b class="rk-ganado-num">+0</b></div>` : ''}
     <ol class="rk-lista" aria-label="Tabla de productividad"></ol>
-    <div class="botones"><button class="boton boton-primario seguir">${animar ? 'CONTINUAR' : 'VOLVER AL MAPA'}</button></div>`, 'ranking');
+    ${animar ? `<div class="botones rk-botones">
+      ${haySiguiente ? `<button class="boton boton-primario siguiente">SIGUIENTE AGENDA</button>` : ''}
+      <button class="boton ${haySiguiente ? 'boton-fantasma' : 'boton-primario'} al-mapa">VOLVER AL MAPA</button>
+    </div>` : ''}`, 'ranking');
   const lista = el.querySelector('.rk-lista');
   const burbuja = el.querySelector('.rk-maia .burbuja');
   const cierre = el.querySelector('.rk-cierre-txt');
-  el.querySelector('.volver').addEventListener('click', alVolver);
-  el.querySelector('.seguir').addEventListener('click', alVolver);
+  el.querySelector('.volver').addEventListener('click', salir);
+  const bMapa = el.querySelector('.al-mapa');
+  if (bMapa) bMapa.addEventListener('click', alMapa);
+  const bSig = el.querySelector('.siguiente');
+  if (bSig) bSig.addEventListener('click', () => entrarANivel(sig.mi, sig.ni));
   let vivo = true;
   limpiezas.push(() => { vivo = false; });
 
   const fmt = n => n.toLocaleString('es-AR');
-  const filaHTML = (j, puesto, zonas, total) => {
-    const zona = puesto <= zonas.ascenso ? 'ascenso' : puesto > total - zonas.reestructuracion ? 'riesgo' : '';
-    return `<li class="rk-fila ${j.esVos ? 'vos' : ''} ${zona}" data-id="${esc(j.id)}">
+  const zonaDe = (puesto, zonas, total) => zonas.ascenso && puesto <= zonas.ascenso ? 'ascenso' : zonas.reestructuracion && puesto > total - zonas.reestructuracion ? 'riesgo' : '';
+  const filaHTML = (j, puesto, zonas, total) => `<li class="rk-fila ${j.esVos ? 'vos' : ''} ${zonaDe(puesto, zonas, total)}" data-id="${esc(j.id)}">
       <span class="rk-puesto">${puesto}</span>
       <span class="rk-avatar" style="--c:${j.color}">${esc(j.iniciales)}</span>
       <span class="rk-nombre">${esc(j.nombre)}</span>
       <span class="rk-puntos">${fmt(j.puntos)}</span>
     </li>`;
+  const SEP = {
+    ascenso: `<li class="rk-zona ascenso" aria-hidden="true">${ICONO.sube}CANDIDATOS A ASCENSO</li>`,
+    corte: '<li class="rk-corte" aria-hidden="true"></li>',
+    riesgo: `<li class="rk-zona riesgo" aria-hidden="true">${ICONO.baja}ZONA DE REESTRUCTURACIÓN</li>`
   };
   // Pinta la tabla con separadores de zona en sus lugares fijos (después del 5° y antes de los 5 últimos).
   function pintar(jugadores, zonas) {
     const total = jugadores.length;
     let h = '';
     jugadores.forEach((j, k) => {
-      if (k === 0) h += `<li class="rk-zona ascenso" aria-hidden="true">${ICONO.sube}CANDIDATOS A ASCENSO</li>`;
-      if (k === total - zonas.reestructuracion) h += `<li class="rk-zona riesgo" aria-hidden="true">${ICONO.baja}ZONA DE REESTRUCTURACIÓN</li>`;
+      if (k === 0 && zonas.ascenso) h += SEP.ascenso;
+      if (zonas.reestructuracion && k === total - zonas.reestructuracion) h += SEP.riesgo;
       h += filaHTML(j, k + 1, zonas, total);
-      if (k === zonas.ascenso - 1) h += '<li class="rk-corte" aria-hidden="true"></li>';
+      if (zonas.ascenso && k === zonas.ascenso - 1) h += SEP.corte;
     });
     lista.innerHTML = h;
   }
@@ -866,30 +968,35 @@ function pantallaRanking({ mi, registro = null, ganados = 0, alVolver }) {
 
   (async () => {
     const res = animar ? await registro : null;
-    const tabla = res ? res.tabla : await obtenerTabla(m.id);
+    const liga = res ? res.liga : await obtenerLiga();
     if (!vivo) return;
-    const pintarCierre = () => { cierre.textContent = `Cierre de semana en ${formatoCierre(tabla.semana.cierre - Date.now())}`; };
+    const div = liga.division;
+    el.querySelector('.rk-escalera').innerHTML = DIVISIONES.map((d, k) =>
+      `<span class="rk-peldano ${k === div.nivel ? 'actual' : k < div.nivel ? 'pasado' : ''}" title="${esc(d.nombre)}">${insigniaDivision(k, k === div.nivel ? 30 : 22)}</span>`).join('');
+    el.querySelector('.rk-div').innerHTML = insigniaDivision(div.nivel, 18);
+    const pintarCierre = () => { cierre.textContent = `Liga ${div.nombre} · Cierre de semana en ${formatoCierre(liga.semana.cierre - Date.now())}`; };
     pintarCierre();
     const iv = setInterval(pintarCierre, 30000);
     limpiezas.push(() => clearInterval(iv));
-    const total = tabla.jugadores.length;
+    const total = liga.jugadores.length;
+    const zonas = liga.zonas;
 
     if (!res) {
-      const g = el.querySelector('.rk-ganado-num');
-      if (g) g.textContent = '+' + fmt(ganados);
-      pintar(tabla.jugadores, tabla.zonas);
-      burbuja.textContent = fraseRanking(null, null, tabla.zonas, total);
+      pintar(liga.jugadores, zonas);
+      burbuja.textContent = fraseRanking(null, null, zonas, total);
       centrar(lista.querySelector('.rk-fila.vos'), false);
+      if (liga.resultadoAnterior) await modalResultadoLiga(liga.resultadoAnterior);
       return;
     }
     // Orden de antes: el mismo de ahora, con el jugador en su puesto anterior y con sus puntos anteriores.
-    const vos = tabla.jugadores.find(j => j.esVos);
-    const otros = tabla.jugadores.filter(j => !j.esVos);
+    const vos = liga.jugadores.find(j => j.esVos);
+    const otros = liga.jugadores.filter(j => !j.esVos);
     const previo = otros.slice();
     previo.splice(res.antes.puesto - 1, 0, { ...vos, puntos: res.antes.puntos });
-    pintar(previo, tabla.zonas);
+    pintar(previo, zonas);
     burbuja.textContent = 'Calculando tu aporte a la empresa…';
     centrar(lista.querySelector('.rk-fila.vos'), false);
+    if (liga.resultadoAnterior) { await modalResultadoLiga(liga.resultadoAnterior); if (!vivo) return; }
 
     await espera(450);
     const filaVos = lista.querySelector('.rk-fila.vos');
@@ -904,17 +1011,19 @@ function pantallaRanking({ mi, registro = null, ganados = 0, alVolver }) {
     // FLIP: medir, reordenar, invertir y soltar.
     const antesY = new Map([...lista.querySelectorAll('.rk-fila')].map(f => [f.dataset.id, f.getBoundingClientRect().top]));
     const nodos = new Map([...lista.querySelectorAll('.rk-fila')].map(f => [f.dataset.id, f]));
-    const sep = [...lista.querySelectorAll('.rk-zona, .rk-corte')];
+    const sep = {
+      ascenso: lista.querySelector('.rk-zona.ascenso'), corte: lista.querySelector('.rk-corte'), riesgo: lista.querySelector('.rk-zona.riesgo')
+    };
     lista.innerHTML = '';
-    tabla.jugadores.forEach((j, k) => {
-      if (k === 0) lista.appendChild(sep[0]);
-      if (k === total - tabla.zonas.reestructuracion) lista.appendChild(sep.find(s => s.classList.contains('riesgo')));
+    liga.jugadores.forEach((j, k) => {
+      if (k === 0 && sep.ascenso) lista.appendChild(sep.ascenso);
+      if (sep.riesgo && k === total - zonas.reestructuracion) lista.appendChild(sep.riesgo);
       const f = nodos.get(j.id);
-      const zona = k + 1 <= tabla.zonas.ascenso ? 'ascenso' : k + 1 > total - tabla.zonas.reestructuracion ? 'riesgo' : '';
+      const zona = zonaDe(k + 1, zonas, total);
       f.classList.remove('ascenso', 'riesgo'); if (zona) f.classList.add(zona);
       f.querySelector('.rk-puesto').textContent = k + 1;
       lista.appendChild(f);
-      if (k === tabla.zonas.ascenso - 1) lista.appendChild(sep.find(s => s.classList.contains('rk-corte')));
+      if (sep.corte && k === zonas.ascenso - 1) lista.appendChild(sep.corte);
     });
     const mover = res.antes.puesto !== res.despues.puesto && !movimientoReducido();
     if (mover) {
@@ -935,7 +1044,7 @@ function pantallaRanking({ mi, registro = null, ganados = 0, alVolver }) {
     } else centrar(filaVos, false);
     if (!vivo) return;
     filaVos.classList.remove('suma');
-    burbuja.textContent = fraseRanking(res.antes, res.despues, tabla.zonas, total);
+    burbuja.textContent = fraseRanking(res.antes, res.despues, zonas, total);
     burbuja.classList.add('entra');
   })();
 }

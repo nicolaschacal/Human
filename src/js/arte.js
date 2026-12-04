@@ -122,8 +122,24 @@ export const ICONO = {
   reloj: svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>', 'stroke-width="2.4"'),
   sube: svg('<path d="M6 14l6-6 6 6"/>', 'stroke-width="3"'),
   baja: svg('<path d="M6 10l6 6 6-6"/>', 'stroke-width="3"'),
+  rayo: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2.5L5 13.2h6l-1.2 8.3 8.7-11h-6.1z" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>',
+  diana: svg('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.2"/><circle cx="12" cy="12" r=".6" fill="currentColor"/>', 'stroke-width="2.4"'),
+  destello: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5c.7 5.4 2.3 7.6 9.5 10.5-7.2 2.9-8.8 5.1-9.5 10.5-.7-5.4-2.3-7.6-9.5-10.5C9.7 9.1 11.3 6.9 12 1.5z" fill="currentColor"/></svg>',
   reglas: svg('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17.5v.01"/>', 'stroke-width="2.2"')
 };
+
+// Insignia de división de la liga (escudo con el número de la división, 1 = Pasante).
+const COLOR_DIVISION = ['#8A8EA8', '#1FB59A', '#8B6CF6', '#FF8A5B', '#1E2140', '#F0AE1F', '#FFC83D'];
+const SOMBRA_DIVISION = ['#6B7090', '#14917A', '#6A4BD8', '#E2683A', '#0B0D24', '#C99410', '#E2A91F'];
+export function insigniaDivision(nivel, tam = 28, clase = '') {
+  const c = COLOR_DIVISION[nivel] || COLOR_DIVISION[0], s = SOMBRA_DIVISION[nivel] || SOMBRA_DIVISION[0];
+  const txt = nivel === 6 ? '#1E2140' : '#FFFFFF';
+  return `<svg class="insignia-div ${clase}" viewBox="0 0 32 36" width="${tam}" height="${Math.round(tam * 36 / 32)}" aria-hidden="true">
+    <path d="M16 2l12 4.2v11.3c0 7.6-5.2 13.2-12 16.5C9.2 30.7 4 25.1 4 17.5V6.2z" fill="${s}"/>
+    <path d="M16 2l12 4.2v10.3c0 7.6-5.2 13.2-12 16.5C9.2 29.7 4 24.1 4 16.5V6.2z" fill="${c}"/>
+    <text x="16" y="22.5" text-anchor="middle" font-family="Nunito, system-ui, sans-serif" font-size="15" font-weight="900" fill="${txt}">${nivel + 1}</text>
+  </svg>`;
+}
 
 // Estrella / sello de aprobación (victoria)
 export function sello(lleno, tam = 70, clase = '') {

@@ -68,7 +68,7 @@ Dificultad (dic 2026): el generador arma las dadas evitando casillas "sandwich" 
 
 - Un tablero N×N tiene N días desde el lunes (más de 7: "…Dom, Lun, Mar") y N horas desde las 9.
 - **Mapa calendario**: cada piso es un calendario, una agenda por día y una semana por fila (el largo de la semana es tema del piso, no depende del tablero). Las casillas muestran solo el número de agenda (las hechas, sus sellos): **el tamaño del tablero es sorpresa** y tampoco se muestra el rango del piso.
-- **Mapa horizontal (v5)**: cada piso es una página de ancho completo (tarjeta + calendario + línea de MAIA) y se pasa de piso deslizando de costado (scroll-snap). Indicador de puntos y flechas bajo el encabezado; abre en el piso de la agenda actual. Solo se pinta la página visible y sus vecinas, así que sumar pisos no encarece el mapa (con más de 12 pisos los puntos pasan a "PISO n / N"). Encabezado: racha y estrella (sellos) a la izquierda — la estrella abre la Tabla de productividad —, legajo a la derecha.
+- **Mapa horizontal (v5)**: cada piso es una página de ancho completo (tarjeta + calendario + línea de MAIA) y se pasa de piso deslizando de costado (scroll-snap). Indicador de puntos y flechas bajo el encabezado; abre en el piso de la agenda actual. **Carrusel infinito**: después del último piso sigue el primero (y antes del primero, el último): hay un clon de cada extremo y, al asentarse el scroll en un clon, se salta sin animación a la página real. Solo se pinta la página visible y sus vecinas, así que sumar pisos no encarece el mapa (con más de 12 pisos los puntos pasan a "PISO n / N"). Encabezado: racha y estrella (sellos) a la izquierda — la estrella abre la Tabla de productividad —, legajo a la derecha.
 - **Serrucho por semana**: el lunes es un respiro, sube hasta el último día de la fila, y el valle y el pico de cada semana quedan un poco más arriba que los de la anterior. El tamaño es parte del serrucho (los primeros días tienden a tableros chicos, el último al más grande del rango) pero con azar sembrado: a veces un tablero grande temprano (**sorpresa**, con deducción más suave), a veces uno chico tarde (**respiro**), y una vez por piso un **jefe** un tamaño por encima del rango al cierre del "mes" (último día de la 4ª semana). Tope actual: 9×9 (`TAM_MAX`).
 - Tamaño mínimo: 5×5 (no hay 4×4). Piso 1: el nivel 1 es un 5×5 tutorial sin cupo y el 2 un 5×5 que ya usa cupo.
 - **Escala**: `planNivel(piso, posición)` y `generarNivel(piso, posición, intento)` son funciones puras (semilla FNV de "piso-nivel"); agregar pisos es agregar filas a la tabla `MUNDOS` del generador (los pisos sin fila usan `configMundo()` por defecto). `node tools/generar-niveles.mjs 7` genera 7 pisos. Los ids "m-n" se conservan, así que el progreso guardado sigue valiendo.
@@ -143,30 +143,37 @@ Referencia de estilo: `referencias/estilo-ilustracion.jpg`. Fábrica alegre, rob
 
 ## 9. Tabla de productividad (liga semanal)
 
-Ranking por piso al estilo ligas (Duolingo/Dream Blast), dentro de la ficción.
+Liga semanal al estilo Duolingo, dentro de la ficción. **Una sola liga por jugador**, sin importar en qué piso juegue (no hay tablas por piso).
 
-- Cada piso tiene su **Tabla de productividad** ("Piso 1 · Inducción") de **30 compañeros**. Los puntos son **puntos de productividad** (KPI). Período: una **semana laboral** (lunes 00:00 → lunes 00:00 local), con "Cierre de semana en 3 d 4 h".
-- Zonas: **5 primeros** = "Candidatos a ascenso" (verde); **5 últimos** = "Zona de reestructuración" (rojo). La fila del jugador va en amarillo MAIA.
-- **Puntos por agenda** (`calcularPuntos` en `src/js/ranking.js`, pura): base por tamaño (5×5 100, 6×6 150, 7×7 220, 8×8 300, 9×9 400) + 10 % de la base por sello + hasta 50 % por tiempo (completo si se termina en ≤ 3 s por casilla, baja a 0 en el doble) − 10 % por error − 20 % por pista. Mínimo: 10 % de la base. La victoria muestra el desglose.
-- **Flujo**: victoria (desglose) → VER RANKING → la tabla aparece con el jugador en su puesto anterior, cuenta los puntos y la fila sube a su puesto nuevo (animación FLIP) con una línea de MAIA ("Subiste 4 puestos. No te acostumbres.") → CONTINUAR (racha si es el primer día) → mapa. Desde el mapa, la estrella abre la tabla del piso que se está mirando, sin animación.
+- **Tabla de productividad** de **30 compañeros**. Los puntos son **puntos de productividad** (KPI). Período: una **semana laboral** (lunes 00:00 → lunes 00:00 local). Encabezado: escalera de divisiones (insignias 1–7) y "Liga Junior · Cierre de semana en 2 d 3 h".
+- **Divisiones** (de abajo hacia arriba): Pasante → Junior → Semi Senior → Senior → Gerente → Director → Directorio. Todos empiezan en Pasante.
+- Zonas: **5 primeros** = "Candidatos a ascenso" (verde) → la semana siguiente suben una división; **5 últimos** = "Zona de reestructuración" (rojo) → bajan una. Pasante no tiene zona de reestructuración y Directorio no tiene zona de ascenso. Quien no sumó puntos en la semana no se evalúa (ni sube ni baja). La fila del jugador va en amarillo MAIA con el mismo halo que la agenda actual del mapa (pseudo-elemento que anima solo `transform` y `opacity`, 2 s ease-in-out; estático con movimiento reducido).
+- **Cierre de semana**: al abrir la tabla después del cambio de semana, un aviso único de MAIA con la insignia nueva ("Te ascendieron a Junior. Mismo sueldo.", "Reestructuración: volvés a Pasante…", "Seguís en Senior…"). Frases en `frases.json → ranking.resultado.{ascenso,descenso,permanece}` con `{div}`.
+- **Puntos por agenda** (`calcularPuntos` en `src/js/ranking.js`, pura): base por tamaño (5×5 100, 6×6 150, 7×7 220, 8×8 300, 9×9 400) + 10 % de la base por sello + hasta 50 % por tiempo (completo si se termina en ≤ 3 s por casilla, baja a 0 en el doble) − 10 % por error − 20 % por pista. Mínimo: 10 % de la base.
+- **Victoria** (estilo "lección completa" de Duolingo): MAIA grande con destellos, "¡Agenda aprobada!", la línea de MAIA, los sellos y **tres tarjetas**: PRODUCTIVIDAD (puntos, amarillo), PRECISIÓN (% de casillas resueltas a mano sin error, verde) y TIEMPO (m:ss, violeta). Un solo botón: **REPORTAR PRODUCTIVIDAD**.
+- **Flujo**: victoria → REPORTAR PRODUCTIVIDAD → (registro de asistencia/racha si es la primera agenda del día) → tabla: aparece con el jugador en su puesto anterior, cuenta los puntos y la fila sube a su puesto nuevo (animación FLIP) con una línea de MAIA → **SIGUIENTE AGENDA** (entra directo a la próxima pendiente) o **VOLVER AL MAPA** (botón fantasma). Desde el mapa, la estrella abre la tabla sin animación y solo con la X para volver.
 
 ### Servicio (`src/js/ranking.js`)
 
-La UI solo llama a dos funciones asíncronas; hoy las implementa un **simulacro local** (29 compañeros determinísticos por semana y piso, guardados en `localStorage` como `human.ranking.v1`, cuyos puntos crecen a distinto ritmo durante la semana). Para pasar a servidor se reemplaza el cuerpo de estas funciones por `fetch` y nada más cambia.
+La UI solo llama a estas funciones; hoy las implementa un **simulacro local** (29 compañeros determinísticos por semana y división, guardados en `localStorage` como `human.liga.v2`, cuyos puntos crecen a distinto ritmo durante la semana; al cambiar la semana calcula ascenso/descenso). La clave vieja por piso (`human.ranking.v1`) se migra una vez: los puntos de la semana en curso se suman a la liga y la clave se borra. Para pasar a servidor se reemplaza el cuerpo de estas funciones por `fetch` y nada más cambia.
 
 ```
-obtenerTabla(pisoId)             → Tabla
-registrarPuntos(nivelId, puntos) → { antes: {puesto, puntos}, despues: {puesto, puntos}, tabla: Tabla }
+obtenerLiga()                    → Liga
+registrarPuntos(nivelId, puntos) → { antes: {puesto, puntos}, despues: {puesto, puntos}, liga: Liga }
+marcarResultadoVisto()           → void
 
-Tabla = { pisoId, semana: { id: "2026-W49", cierre: <ms epoch> },
-          zonas: { ascenso: 5, reestructuracion: 5 },
-          jugadores: [{ id, nombre, iniciales, color, puntos, esVos }] }   // ordenados, 1° primero
+Liga = { semana: { id: "2026-W49", cierre: <ms epoch> },
+         division: { id: "junior", nombre: "Junior", nivel: 1, total: 7 },
+         zonas: { ascenso: 5, reestructuracion: 5 },          // 0 en los extremos
+         jugadores: [{ id, nombre, iniciales, color, puntos, esVos }],   // ordenados, 1° primero
+         resultadoAnterior: null | { semana, puesto, tipo: "ascenso"|"descenso"|"permanece", de, a } }
 ```
 
 ### Contrato de API previsto (REST)
 
-- `GET /api/v1/ligas/{pisoId}/actual` → `Tabla`. El servidor asigna al jugador a un grupo de 30 de su piso al primer pedido de la semana (grupos llenados por orden de llegada, mezclando jugadores reales y, si faltan, bots).
-- `POST /api/v1/partidas` con `{ nivelId, desglose: {tamano, sellos, seg, fallos, pistas}, puntos, idPartida }` → `{ antes, despues, tabla }`. El servidor **recalcula** los puntos con `calcularPuntos(desglose)` (no confía en `puntos`), aplica topes razonables (tiempo mínimo por casilla) y usa `idPartida` (UUID del cliente) como clave de idempotencia.
+- `GET /api/v1/liga/actual` → `Liga`. El servidor asigna al jugador a un grupo de 30 **de su división** al primer pedido de la semana (grupos llenados por orden de llegada, mezclando jugadores reales y, si faltan, bots). Incluye `resultadoAnterior` mientras no se haya marcado como visto.
+- `POST /api/v1/liga/puntos` con `{ nivelId, desglose: {tamano, sellos, seg, fallos, pistas}, puntos, idPartida }` → `{ antes, despues, liga }`. El servidor **recalcula** los puntos con `calcularPuntos(desglose)` (no confía en `puntos`), aplica topes razonables (tiempo mínimo por casilla) y usa `idPartida` (UUID del cliente) como clave de idempotencia.
+- `POST /api/v1/liga/resultado-anterior/visto` → `204`. Apaga el aviso de cierre de semana.
 - Autenticación: token anónimo de dispositivo (`Authorization: Bearer …`), migrable a cuenta.
-- Cierre semanal (job del servidor): asciende top 5 / reestructura últimos 5 (cambia de "división" dentro del piso; a definir), archiva la semana y arranca grupos nuevos. `GET /api/v1/ligas/resultado-anterior` para mostrar el resultado al volver.
+- Cierre semanal (job del servidor, lunes 00:00 por zona horaria del grupo): por cada grupo, top 5 sube una división y últimos 5 bajan una (con los topes de Pasante y Directorio; sin puntos = sin cambio), guarda `resultadoAnterior`, archiva la semana y arranca grupos nuevos.
 - Sin red: el cliente guarda las partidas en una cola y las envía después; la tabla muestra el último estado conocido.

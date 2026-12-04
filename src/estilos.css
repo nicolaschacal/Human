@@ -796,3 +796,12 @@ button:focus-visible { outline: 3px solid var(--R); outline-offset: 2px; }
 .odo-col { display: inline-block; height: var(--h); overflow: hidden; -webkit-mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent); mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent); }
 .odo-tira { display: flex; flex-direction: column; will-change: transform; }
 .odo-tira i { display: block; height: var(--h); font-style: normal; text-align: center; }
+
+/* Pantallas bajas (Safari con barras, teléfonos chicos): se gana alto para que el tablero use todo el ancho */
+@media (max-height: 760px) {
+  .info-slot { min-height: 50px; }
+  .juego-maia { min-height: 50px; }
+  .juego-maia .maia-grande { width: 50px; height: 50px; }
+  .juego-barra { height: 36px; }
+  .juego-maia .burbuja { font-size: 14px; padding: 8px 11px; min-height: 40px; }
+}

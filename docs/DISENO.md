@@ -49,6 +49,7 @@ Dificultad (dic 2026): el generador arma las dadas evitando casillas "sandwich" 
   - si es incorrecta: se pone roja, tiembla, se vacía y el jugador recibe un **llamado de atención**.
 - **Legajo persistente (v2):** los 3 llamados de atención NO se reinician entre agendas; se arrastran. Formas de recuperarlos: ver el video "Programa de Reeducación Laboral" (anuncio simulado, devuelve las 3) o la prescripción: se recupera 1 cada 30 minutos (mostrar cuenta regresiva). Con el legajo lleno no se puede empezar una agenda.
 - **3 llamados de atención** como máximo. Al tercero: **despido**. Opciones: "Reincorporarme" (ver video = anuncio simulado, devuelve 1 oportunidad) o reiniciar.
+- **+1 VIDA** (tercer botón del juego, junto a Reiniciar y Pista): video con recompensa que devuelve 1 oportunidad del legajo. Deshabilitado con el legajo completo.
 - **Pista** = "Ver video de capacitación" (anuncio simulado). Coloca la siguiente casilla deducible y muestra el porqué (texto del nivel).
 - **Estrellas** (sellos de aprobación): 0 errores = 3, 1 error = 2, 2 errores = 1. Usar pista no quita estrellas en el prototipo.
 - Los anuncios son simulados: una pantalla "Pausa publicitaria obligatoria" de ~3 s con un botón para continuar. Dentro de la ficción.
@@ -66,7 +67,8 @@ Dificultad (dic 2026): el generador arma las dadas evitando casillas "sandwich" 
 | 5 | Jornada completa | 6×6 a 9×9 | L–D (7) | 30 |
 
 - Un tablero N×N tiene N días desde el lunes (más de 7: "…Dom, Lun, Mar") y N horas desde las 9.
-- **Mapa calendario**: cada piso es un calendario, una agenda por día y una semana por fila (el largo de la semana es tema del piso, no depende del tablero). Cada casilla sin hacer muestra el tamaño de su tablero ("6×6") para anticipar las grandes; las hechas muestran sus sellos.
+- **Mapa calendario**: cada piso es un calendario, una agenda por día y una semana por fila (el largo de la semana es tema del piso, no depende del tablero). Las casillas muestran solo el número de agenda (las hechas, sus sellos): **el tamaño del tablero es sorpresa** y tampoco se muestra el rango del piso.
+- **Mapa horizontal (v5)**: cada piso es una página de ancho completo (tarjeta + calendario + línea de MAIA) y se pasa de piso deslizando de costado (scroll-snap). Indicador de puntos y flechas bajo el encabezado; abre en el piso de la agenda actual. Solo se pinta la página visible y sus vecinas, así que sumar pisos no encarece el mapa (con más de 12 pisos los puntos pasan a "PISO n / N"). Encabezado: racha y estrella (sellos) a la izquierda — la estrella abre la Tabla de productividad —, legajo a la derecha.
 - **Serrucho por semana**: el lunes es un respiro, sube hasta el último día de la fila, y el valle y el pico de cada semana quedan un poco más arriba que los de la anterior. El tamaño es parte del serrucho (los primeros días tienden a tableros chicos, el último al más grande del rango) pero con azar sembrado: a veces un tablero grande temprano (**sorpresa**, con deducción más suave), a veces uno chico tarde (**respiro**), y una vez por piso un **jefe** un tamaño por encima del rango al cierre del "mes" (último día de la 4ª semana). Tope actual: 9×9 (`TAM_MAX`).
 - Tamaño mínimo: 5×5 (no hay 4×4). Piso 1: el nivel 1 es un 5×5 tutorial sin cupo y el 2 un 5×5 que ya usa cupo.
 - **Escala**: `planNivel(piso, posición)` y `generarNivel(piso, posición, intento)` son funciones puras (semilla FNV de "piso-nivel"); agregar pisos es agregar filas a la tabla `MUNDOS` del generador (los pisos sin fila usan `configMundo()` por defecto). `node tools/generar-niveles.mjs 7` genera 7 pisos. Los ids "m-n" se conservan, así que el progreso guardado sigue valiendo.
@@ -138,3 +140,33 @@ Referencia de estilo: `referencias/estilo-ilustracion.jpg`. Fábrica alegre, rob
 - `node tools/build.mjs` genera `dist/index.html` autocontenido (CSS, JS, datos y SVG inline; solo puede cargar Google Fonts).
 - Progreso en `localStorage` (con try/catch).
 - Debe verse perfecto a 390×844 (iPhone) y funcionar a 360 px de ancho.
+
+## 9. Tabla de productividad (liga semanal)
+
+Ranking por piso al estilo ligas (Duolingo/Dream Blast), dentro de la ficción.
+
+- Cada piso tiene su **Tabla de productividad** ("Piso 1 · Inducción") de **30 compañeros**. Los puntos son **puntos de productividad** (KPI). Período: una **semana laboral** (lunes 00:00 → lunes 00:00 local), con "Cierre de semana en 3 d 4 h".
+- Zonas: **5 primeros** = "Candidatos a ascenso" (verde); **5 últimos** = "Zona de reestructuración" (rojo). La fila del jugador va en amarillo MAIA.
+- **Puntos por agenda** (`calcularPuntos` en `src/js/ranking.js`, pura): base por tamaño (5×5 100, 6×6 150, 7×7 220, 8×8 300, 9×9 400) + 10 % de la base por sello + hasta 50 % por tiempo (completo si se termina en ≤ 3 s por casilla, baja a 0 en el doble) − 10 % por error − 20 % por pista. Mínimo: 10 % de la base. La victoria muestra el desglose.
+- **Flujo**: victoria (desglose) → VER RANKING → la tabla aparece con el jugador en su puesto anterior, cuenta los puntos y la fila sube a su puesto nuevo (animación FLIP) con una línea de MAIA ("Subiste 4 puestos. No te acostumbres.") → CONTINUAR (racha si es el primer día) → mapa. Desde el mapa, la estrella abre la tabla del piso que se está mirando, sin animación.
+
+### Servicio (`src/js/ranking.js`)
+
+La UI solo llama a dos funciones asíncronas; hoy las implementa un **simulacro local** (29 compañeros determinísticos por semana y piso, guardados en `localStorage` como `human.ranking.v1`, cuyos puntos crecen a distinto ritmo durante la semana). Para pasar a servidor se reemplaza el cuerpo de estas funciones por `fetch` y nada más cambia.
+
+```
+obtenerTabla(pisoId)             → Tabla
+registrarPuntos(nivelId, puntos) → { antes: {puesto, puntos}, despues: {puesto, puntos}, tabla: Tabla }
+
+Tabla = { pisoId, semana: { id: "2026-W49", cierre: <ms epoch> },
+          zonas: { ascenso: 5, reestructuracion: 5 },
+          jugadores: [{ id, nombre, iniciales, color, puntos, esVos }] }   // ordenados, 1° primero
+```
+
+### Contrato de API previsto (REST)
+
+- `GET /api/v1/ligas/{pisoId}/actual` → `Tabla`. El servidor asigna al jugador a un grupo de 30 de su piso al primer pedido de la semana (grupos llenados por orden de llegada, mezclando jugadores reales y, si faltan, bots).
+- `POST /api/v1/partidas` con `{ nivelId, desglose: {tamano, sellos, seg, fallos, pistas}, puntos, idPartida }` → `{ antes, despues, tabla }`. El servidor **recalcula** los puntos con `calcularPuntos(desglose)` (no confía en `puntos`), aplica topes razonables (tiempo mínimo por casilla) y usa `idPartida` (UUID del cliente) como clave de idempotencia.
+- Autenticación: token anónimo de dispositivo (`Authorization: Bearer …`), migrable a cuenta.
+- Cierre semanal (job del servidor): asciende top 5 / reestructura últimos 5 (cambia de "división" dentro del piso; a definir), archiva la semana y arranca grupos nuevos. `GET /api/v1/ligas/resultado-anterior` para mostrar el resultado al volver.
+- Sin red: el cliente guarda las partidas en una cola y las envía después; la tabla muestra el último estado conocido.

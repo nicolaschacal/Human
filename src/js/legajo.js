@@ -92,6 +92,16 @@ export function reeducar() {
   emitir();
 }
 
+// Video con recompensa "+1 vida": devuelve UNA oportunidad (no las 3).
+export function sumarOportunidad() {
+  if (estado.vidas >= MAX_OPORTUNIDADES) return estado.vidas;
+  estado.vidas += 1;
+  if (estado.vidas >= MAX_OPORTUNIDADES) estado.desde = null;
+  guardar();
+  emitir();
+  return estado.vidas;
+}
+
 export function formatoCuenta(ms) {
   const s = Math.ceil(ms / 1000);
   const m = Math.floor(s / 60), r = s % 60;

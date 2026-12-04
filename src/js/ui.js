@@ -6,13 +6,14 @@ import {
 } from './juego.js';
 import { crearTablero, etiquetas } from './tablero.js';
 import { mostrarAnuncio } from './anuncios.js';
+import { obtenerTabla, registrarPuntos, calcularPuntos, formatoCierre } from './ranking.js';
 import {
   estrellasDe, registrarVictoria, tutorialVisto, marcarTutorial, memoVisto, marcarMemo,
   mundoDesbloqueado, nivelDesbloqueado, siguientePendiente, sumarKPI,
   registrarDia, rachaDias, mejorRacha, calendarioAsistencia, presenteHoy
 } from './progreso.js';
 import {
-  info, suscribirLegajo, sumarLlamado, reeducar, legajoLleno, formatoCuenta, MAX_OPORTUNIDADES
+  info, suscribirLegajo, sumarLlamado, reeducar, sumarOportunidad, legajoLleno, formatoCuenta, MAX_OPORTUNIDADES
 } from './legajo.js';
 
 const CONFIRMACION_MS = 2600;
@@ -20,14 +21,6 @@ const CONFIRMACION_MS = 2600;
 const DIAS_CAL = ['LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB', 'DOM'];
 const DIAS_LARGOS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
 const COLS_PISO = { 5: 5, 6: 6 }; // respaldo para datos viejos (un tamaño por mundo)
-const tamDe = (m, nv) => nv.tamano || nv.solucion.length;
-// Rango de tamaños de tablero de un piso: "5×5 a 6×6" (o "5×5" si es uno solo).
-// Usa el rango configurado del piso: el "jefe" (uno más grande) queda como sorpresa.
-function rangoPiso(m) {
-  const ts = m.niveles.map(nv => tamDe(m, nv));
-  const [lo, hi] = m.tamRango || [Math.min(...ts), Math.max(...ts)];
-  return lo === hi ? `${lo}×${lo}` : `${lo}×${lo} a ${hi}×${hi}`;
-}
 const SUB_PISO = {
   1: 'Lunes a viernes. Como corresponde.',
   2: 'Ahora la semana tiene seis días.',
@@ -356,21 +349,23 @@ function abrirReglas() {
   m.capa.querySelector('.ok').addEventListener('click', m.cerrar);
 }
 
-// ---------- MAPA ----------
-function pantallaMapa() {
+// ---------- MAPA (un piso por página, deslizando de costado) ----------
+// Cada piso es una página del carrusel (scroll-snap horizontal). Solo se pinta el contenido
+// de la página visible y sus vecinas, así que agregar pisos no encarece el mapa.
+let pisoVisto = null; // piso que estaba mirando el jugador (para volver del ranking)
+
+function pantallaMapa(pisoInicial) {
   const ms = mundos();
   const sig = siguientePendiente(ms);
   const totalSellos = ms.reduce((s, m) => s + m.niveles.reduce((a, nv) => a + estrellasDe(nv.id), 0), 0);
   const racha = rachaDias();
-
+  const F = Object.assign({}, FRASES_MAPA, D.frases.mapa || {});
   const fraseMapa = (col, cols, n) => {
-    const F = Object.assign({}, FRASES_MAPA, D.frases.mapa || {});
     const lista = col === 0 ? F.lunes : col === cols - 1 ? F.cierre : col >= 5 ? F.finde : F.general;
     return lista[n % lista.length].replace('{dia}', DIAS_LARGOS[col]).replace('{n}', n);
   };
 
-  let cuerpo = '';
-  ms.forEach((m, mi) => {
+  function paginaPiso(m, mi) {
     const abierto = mundoDesbloqueado(ms, mi);
     const cols = m.cols || COLS_PISO[m.tamano] || 7;
     const hechos = m.niveles.filter(nv => estrellasDe(nv.id) > 0).length;
@@ -381,46 +376,105 @@ function pantallaMapa() {
       const actual = sig.mi === mi && sig.ni === ni && ab;
       if (actual) { actualCol = ni % cols; actualN = nv.n; }
       const clase = actual ? 'actual' : est ? 'hecho' : ab ? 'abierto' : 'bloqueado';
-      const t = tamDe(m, nv);
-      // hechas: sus sellos; el resto: el tamaño del tablero, para anticipar las grandes
-      const pie = est && !actual
-        ? `<span class="cal-sellos" aria-hidden="true">${ESTRELLA_MINI.repeat(est)}</span>`
-        : `<span class="cal-tam" aria-hidden="true">${t}×${t}</span>`;
-      return `<button class="cal-dia ${clase}" data-mundo="${mi}" data-nivel="${ni}" aria-label="Agenda ${nv.n}, ${t} por ${t}${est ? ', ' + est + ' sellos' : ''}${ab ? '' : ', bloqueada'}"><b>${nv.n}</b>${pie}</button>`;
+      // El tamaño del tablero es sorpresa: las hechas muestran sus sellos y el resto solo el número.
+      const pie = est && !actual ? `<span class="cal-sellos" aria-hidden="true">${ESTRELLA_MINI.repeat(est)}</span>` : '';
+      return `<button class="cal-dia ${clase}" data-mundo="${mi}" data-nivel="${ni}" aria-label="Agenda ${nv.n}${est ? ', ' + est + ' sellos' : ''}${ab ? '' : ', bloqueada'}"><b>${nv.n}</b>${pie}</button>`;
     }).join('');
+    // Línea de MAIA: la agenda actual si está en este piso; si no, la primera pendiente del piso.
+    let linea;
+    if (actualCol >= 0) linea = fraseMapa(actualCol, cols, actualN);
+    else if (!abierto) linea = azar(F.cerrado || ['Piso cerrado. Terminá el anterior y hablamos.']);
+    else if (hechos === m.niveles.length) linea = azar(F.completo || ['Piso completo. Nadie te lo pidió, pero gracias.']);
+    else {
+      const ni = m.niveles.findIndex(nv => !estrellasDe(nv.id));
+      linea = fraseMapa(ni % cols, cols, m.niveles[ni].n);
+    }
     const sub = m.sub || SUB_PISO[m.id] || 'Otro piso. Mismo sueldo.';
-    cuerpo += `
-      <section class="mundo ${abierto ? '' : 'cerrado'}" data-mundo="${mi}">
-        <header class="mundo-tarjeta">
-          <div>
-            <span class="mundo-etiqueta">PISO ${mi + 1} · ${rangoPiso(m)}</span>
-            <b>${esc(m.nombre)}</b>
-            <span class="mundo-sub">${esc(sub)}</span>
-          </div>
-          <div class="mundo-acciones">
-            <span class="mundo-avance">${hechos}/${m.niveles.length}</span>
-            ${abierto ? `<button class="boton-memo" data-memo="${mi}" aria-label="Leer el memo de ${esc(m.nombre)}">${ICONO.memo}</button>` : `<span class="mundo-candado">${ICONO.candado}</span>`}
-          </div>
-        </header>
-        <div class="cal" style="--cols:${cols}">
-          ${DIAS_CAL.slice(0, cols).map(d => `<span class="cal-cabeza">${d}</span>`).join('')}
-          ${celdas}
+    return `
+      <header class="mundo-tarjeta">
+        <div>
+          <span class="mundo-etiqueta">PISO ${mi + 1}</span>
+          <b>${esc(m.nombre)}</b>
+          <span class="mundo-sub">${esc(sub)}</span>
         </div>
-        ${actualCol >= 0 ? `<div class="cal-maia">${maia('hablando', 'flota', 60)}<p class="burbuja cal-burbuja">${esc(fraseMapa(actualCol, cols, actualN))}</p></div>` : ''}
-      </section>`;
-  });
+        <div class="mundo-acciones">
+          <span class="mundo-avance">${hechos}/${m.niveles.length}</span>
+          ${abierto ? `<button class="boton-memo" data-memo="${mi}" aria-label="Leer el memo de ${esc(m.nombre)}">${ICONO.memo}</button>` : `<span class="mundo-candado">${ICONO.candado}</span>`}
+        </div>
+      </header>
+      <div class="cal" style="--cols:${cols}">
+        ${DIAS_CAL.slice(0, cols).map(d => `<span class="cal-cabeza">${d}</span>`).join('')}
+        ${celdas}
+      </div>
+      <div class="cal-maia">${maia(abierto ? 'hablando' : 'sospechosa', 'flota', 60)}<p class="burbuja cal-burbuja">${esc(linea)}</p></div>`;
+  }
 
+  const muchos = ms.length > 12;
   const el = montar(`
     <header class="mapa-barra">
-      <button class="pastilla pastilla-racha" aria-label="${racha} días sin faltar"><span class="punto-racha">${ICONO.check}</span>${racha}</button>
-      <span class="pastilla pastilla-sellos" aria-label="${totalSellos} sellos">${ICONO.estrella}${totalSellos}</span>
+      <div class="mapa-izq">
+        <button class="pastilla pastilla-racha" aria-label="${racha} días sin faltar"><span class="punto-racha">${ICONO.check}</span>${racha}</button>
+        <button class="pastilla pastilla-sellos" aria-label="${totalSellos} sellos. Ver la tabla de productividad">${ICONO.estrella}${totalSellos}</button>
+      </div>
       ${widgetLegajo()}
     </header>
-    <div class="mapa-scroll">${cuerpo}</div>`, 'mapa');
+    <nav class="mapa-nav" aria-label="Pisos">
+      <button class="boton-icono nav-prev" aria-label="Piso anterior">${ICONO.atras}</button>
+      <div class="mapa-puntos">${muchos ? '<span class="mapa-cuenta"></span>' : ms.map((m, i) => `<button class="mapa-punto" data-ir="${i}" aria-label="Piso ${i + 1}: ${esc(m.nombre)}"></button>`).join('')}</div>
+      <button class="boton-icono nav-sig" aria-label="Piso siguiente">${ICONO.atras}</button>
+    </nav>
+    <div class="mapa-pisos">${ms.map((m, mi) => `<section class="mundo piso-pagina ${mundoDesbloqueado(ms, mi) ? '' : 'cerrado'}" data-i="${mi}" aria-label="Piso ${mi + 1}"></section>`).join('')}</div>`, 'mapa');
   enlazarLegajo(el);
 
-  el.querySelector('.pastilla-racha').addEventListener('click', () => pantallaRacha(() => pantallaMapa()));
-  el.querySelector('.mapa-scroll').addEventListener('click', ev => {
+  const carril = el.querySelector('.mapa-pisos');
+  const paginas = [...carril.children];
+  const puntos = [...el.querySelectorAll('.mapa-punto')];
+  const prev = el.querySelector('.nav-prev'), next = el.querySelector('.nav-sig');
+  let actual = -1;
+
+  function pintarPagina(i) {
+    const pg = paginas[i];
+    if (!pg || pg.dataset.lista) return;
+    pg.innerHTML = paginaPiso(ms[i], i);
+    pg.dataset.lista = '1';
+    const obj = pg.querySelector('.cal-dia.actual');
+    if (obj && obj.offsetTop > pg.clientHeight * 0.6) pg.scrollTop = obj.offsetTop - pg.clientHeight * 0.45;
+  }
+  function marcar(i) {
+    if (i === actual) return;
+    actual = i;
+    pisoVisto = i;
+    for (let k = i - 1; k <= i + 1; k++) pintarPagina(k);
+    puntos.forEach((p, k) => { p.classList.toggle('activo', k === i); p.setAttribute('aria-current', k === i ? 'true' : 'false'); });
+    const cuenta = el.querySelector('.mapa-cuenta');
+    if (cuenta) cuenta.textContent = `PISO ${i + 1} / ${ms.length}`;
+    prev.disabled = i === 0;
+    next.disabled = i === ms.length - 1;
+  }
+  const ir = (i, suave = true) => {
+    i = Math.max(0, Math.min(ms.length - 1, i));
+    pintarPagina(i);
+    carril.scrollTo({ left: i * carril.clientWidth, behavior: suave && !movimientoReducido() ? 'smooth' : 'auto' });
+  };
+
+  let pendiente = false;
+  carril.addEventListener('scroll', () => {
+    if (pendiente) return;
+    pendiente = true;
+    requestAnimationFrame(() => { pendiente = false; marcar(Math.round(carril.scrollLeft / Math.max(1, carril.clientWidth))); });
+  }, { passive: true });
+
+  const inicial = Number.isInteger(pisoInicial) ? pisoInicial : sig.mi;
+  marcar(inicial);
+  carril.scrollLeft = inicial * carril.clientWidth;
+
+  prev.addEventListener('click', () => ir(actual - 1));
+  next.addEventListener('click', () => ir(actual + 1));
+  puntos.forEach(p => p.addEventListener('click', () => ir(+p.dataset.ir)));
+
+  el.querySelector('.pastilla-racha').addEventListener('click', () => pantallaRacha(() => pantallaMapa(actual)));
+  el.querySelector('.pastilla-sellos').addEventListener('click', () => pantallaRanking({ mi: actual, alVolver: () => pantallaMapa(actual) }));
+  carril.addEventListener('click', ev => {
     const nodo = ev.target.closest('.cal-dia');
     if (nodo) {
       if (nodo.classList.contains('bloqueado')) { nodo.classList.remove('niega'); void nodo.offsetWidth; nodo.classList.add('niega'); return; }
@@ -430,14 +484,10 @@ function pantallaMapa() {
     const memo = ev.target.closest('[data-memo]');
     if (memo) mostrarMemo(ms[+memo.dataset.memo]);
   });
-
-  const scroller = el.querySelector('.mapa-scroll');
-  requestAnimationFrame(() => {
-    const obj = el.querySelector('.cal-dia.actual');
-    if (!obj) return;
-    const r = obj.getBoundingClientRect(), rs = scroller.getBoundingClientRect();
-    scroller.scrollTop += r.top - rs.top - scroller.clientHeight * 0.45;
-  });
+  // Si cambia el ancho (rotación), quedarse en el mismo piso.
+  const ro = new ResizeObserver(() => { carril.scrollLeft = actual * carril.clientWidth; });
+  ro.observe(carril);
+  limpiezas.push(() => ro.disconnect());
 }
 
 function mostrarMemo(m, alCerrar) {
@@ -502,8 +552,9 @@ function pantallaJuego(mi, ni) {
       </div>
     </div>
     <nav class="juego-botones">
-      <button class="boton boton-secundario reiniciar">${ICONO.reiniciar}REINICIAR</button>
-      <button class="boton boton-secundario pista">${ICONO.pista}PISTA<span class="insignia-video">${ICONO.play}</span></button>
+      <button class="boton boton-secundario reiniciar">${ICONO.reiniciar}<span>REINICIAR</span></button>
+      <button class="boton boton-secundario pista">${ICONO.pista}<span>PISTA</span><span class="insignia-video">${ICONO.play}</span></button>
+      <button class="boton boton-secundario vida" aria-label="Ver un video y recuperar una vida">${ICONO.legajoMas}<span>+1 VIDA</span><span class="insignia-video">${ICONO.play}</span></button>
     </nav>`, 'juego');
   enlazarLegajo(el);
 
@@ -623,16 +674,22 @@ function pantallaJuego(mi, ni) {
     });
   }
 
-  async function pista() {
-    if (bloqueado || completa(p)) return;
-    bloqueado = true;
+  // Durante un anuncio se congelan las casillas que estaban titilando; después se reanudan.
+  function pausarPendientes() {
     const enEspera = pendientes(p);
     limpiarTimers();
     enEspera.forEach(([r, c]) => tab.apagar(r, c));
+    return (salvo) => enEspera.forEach(([r, c]) => { if (!salvo || salvo.r !== r || salvo.c !== c) programar(r, c); });
+  }
+
+  async function pista() {
+    if (bloqueado || completa(p)) return;
+    bloqueado = true;
+    const reanudar = pausarPendientes();
     await mostrarAnuncio({ titulo: 'Video de capacitación', subtitulo: azar(D.frases.pista), frase: azar(D.frases.pausaPublicitaria), recompensa: 'Recompensa: 1 pista' });
     bloqueado = false;
     const paso = siguientePaso(p);
-    enEspera.forEach(([r, c]) => { if (!paso || paso.r !== r || paso.c !== c) programar(r, c); });
+    reanudar(paso);
     if (!paso) return;
     aplicarPaso(p, paso);
     tab.actualizarCelda(paso.r, paso.c);
@@ -646,18 +703,47 @@ function pantallaJuego(mi, ni) {
     if (completa(p)) ganar();
   }
 
+  // +1 VIDA: video con recompensa que borra una observación del legajo.
+  const botonVida = el.querySelector('.vida');
+  const pintarVida = (i) => {
+    const lleno = i.vidas >= MAX_OPORTUNIDADES;
+    botonVida.disabled = lleno;
+    botonVida.setAttribute('aria-label', lleno ? 'Vidas completas' : 'Ver un video y recuperar una vida');
+  };
+  pintarVida(info());
+  limpiezas.push(suscribirLegajo(pintarVida));
+  async function masVida() {
+    if (bloqueado || info().vidas >= MAX_OPORTUNIDADES) return;
+    bloqueado = true;
+    const reanudar = pausarPendientes();
+    await mostrarAnuncio({
+      titulo: 'Reeducación express',
+      subtitulo: 'Borramos una observación de tu legajo',
+      frase: azar(D.frases.pausaPublicitaria),
+      recompensa: 'Recompensa: 1 vida'
+    });
+    bloqueado = false;
+    sumarOportunidad();
+    reanudar();
+    decir(azar(D.frases.vidaExtra || D.frases.reeducacion), 'feliz', 'sospechosa');
+  }
+  botonVida.addEventListener('click', masVida);
+
   function ganar() {
     bloqueado = true;
     limpiarTimers();
     const est = sellosGanados(p);
     registrarVictoria(nivel.id, est);
-    sumarKPI(p.n, p.fallos || 0, p.pistas || 0);
+    const seg = Math.round((Date.now() - inicio) / 1000);
+    const puntos = calcularPuntos({ tamano: p.n, sellos: est, seg, fallos: p.fallos || 0, pistas: p.pistas || 0 });
+    sumarKPI(puntos.total);
+    // Se registra ya (aunque el jugador no abra el ranking); la pantalla del ranking espera la respuesta.
+    const registro = registrarPuntos(nivel.id, puntos.total).catch(e => { console.warn('Ranking no disponible', e); return null; });
     const nuevoDia = registrarDia();
     tab.ganar();
     const linea = azar((D.frases.victoria && D.frases.victoria[String(est)]) || []);
     decir(linea, 'feliz');
-    const seg = Math.round((Date.now() - inicio) / 1000);
-    setTimeout(() => pantallaVictoria({ mi, ni, est, fallos: p.fallos, pistas: p.pistas, seg, linea, nuevoDia }), 900);
+    setTimeout(() => pantallaVictoria({ mi, ni, est, puntos, registro, linea, nuevoDia }), 900);
   }
 
   el.querySelector('.salir').addEventListener('click', () => pantallaMapa());
@@ -677,37 +763,181 @@ function pantallaJuego(mi, ni) {
 }
 
 // ---------- VICTORIA ----------
-function siguienteAgenda(mi, ni) {
-  const ms = mundos(), m = ms[mi];
-  if (ni + 1 < m.niveles.length) return () => entrarANivel(mi, ni + 1);
-  if (mi + 1 < ms.length && mundoDesbloqueado(ms, mi + 1)) return () => entrarANivel(mi + 1, 0);
-  return () => pantallaMapa();
-}
-
-function pantallaVictoria({ mi, ni, est, fallos, pistas, seg, linea, nuevoDia }) {
-  const tiempo = `${Math.floor(seg / 60)}:${String(seg % 60).padStart(2, '0')}`;
+function pantallaVictoria({ mi, ni, est, puntos, registro, linea, nuevoDia }) {
+  const filas = puntos.lineas.map((l, k) => `
+    <div class="desglose-fila sube" style="--del:${900 + k * 90}ms"><span>${esc(l.texto)}</span><b class="${l.valor < 0 ? 'resta' : l.valor > 0 ? 'suma' : ''}">${l.valor > 0 ? '+' : l.valor < 0 ? '−' : ''}${Math.abs(l.valor)}</b></div>`).join('');
   const el = montar(`
     <div class="victoria-centro">
-      <div class="pop">${maia('feliz', 'flota', 170)}</div>
+      <div class="pop">${maia('feliz', 'flota', 120)}</div>
       <h1 class="titulo-grande sube" style="--del:200ms">¡Agenda aprobada!</h1>
-      <div class="sellos">${[0, 1, 2].map(k => `<span class="estampa" style="--del:${450 + k * 150}ms">${sello(k < est, 70)}</span>`).join('')}</div>
-      <div class="stats sube" style="--del:900ms">
-        <div><span>ERRORES</span><b class="${fallos ? '' : 'verde'}">${fallos}</b></div>
-        <div><span>TIEMPO</span><b>${tiempo}</b></div>
-        <div><span>PISTAS</span><b>${pistas}</b></div>
-      </div>
-      <div class="cita sube" style="--del:1100ms">“${esc(linea)}”</div>
+      <div class="sellos">${[0, 1, 2].map(k => `<span class="estampa" style="--del:${450 + k * 150}ms">${sello(k < est, 62)}</span>`).join('')}</div>
+      <section class="desglose" aria-label="Puntos de productividad">
+        ${filas}
+        <div class="desglose-total sube" style="--del:${900 + puntos.lineas.length * 90}ms"><span>PUNTOS DE PRODUCTIVIDAD</span><b>+${puntos.total}</b></div>
+      </section>
+      <div class="cita sube" style="--del:1400ms">“${esc(linea)}”</div>
     </div>
-    <div class="botones sube" style="--del:1200ms">
-      <button class="boton boton-primario continuar">CONTINUAR</button>
+    <div class="botones sube" style="--del:1500ms">
+      <button class="boton boton-primario ranking">${ICONO.ranking}VER RANKING</button>
       <button class="boton boton-secundario mapa">VER MAPA</button>
     </div>`, 'victoria');
   confeti(el);
-  const sig = siguienteAgenda(mi, ni);
-  el.querySelector('.continuar').addEventListener('click', () => {
-    if (nuevoDia) pantallaRacha(sig); else sig();
+  const alMapa = () => pantallaMapa(mi);
+  const seguir = () => { if (nuevoDia) pantallaRacha(alMapa); else alMapa(); };
+  el.querySelector('.ranking').addEventListener('click', () => pantallaRanking({ mi, registro, ganados: puntos.total, alVolver: seguir }));
+  el.querySelector('.mapa').addEventListener('click', seguir);
+}
+
+// ---------- RANKING (Tabla de productividad del piso) ----------
+function fraseRanking(antes, despues, zonas, total) {
+  const R = Object.assign({ sube: ['Subiste {n} puestos. No te acostumbres.'], igual: ['Mismo puesto. La constancia también se evalúa.'], ascenso: ['Zona de ascenso. Nadie asciende, pero la zona existe.'], riesgo: ['Zona de reestructuración. Es solo una palabra. Por ahora.'], vista: ['Tu piso, ordenado por mérito. El mérito lo defino yo.'] }, D.frases.ranking || {});
+  if (!antes) return azar(R.vista);
+  const n = antes.puesto - despues.puesto;
+  let lista;
+  if (despues.puesto > total - zonas.reestructuracion) lista = R.riesgo;
+  else if (despues.puesto <= zonas.ascenso && antes.puesto > zonas.ascenso) lista = R.ascenso;
+  else lista = n > 0 ? R.sube : R.igual;
+  return azar(lista).replace('{n}', n).replace('{puestos}', n === 1 ? 'puesto' : 'puestos');
+}
+
+function pantallaRanking({ mi, registro = null, ganados = 0, alVolver }) {
+  const m = mundos()[mi];
+  const animar = !!registro;
+  const el = montar(`
+    <header class="rk-barra">
+      <button class="boton-icono volver" aria-label="Volver">${animar ? ICONO.cerrar : ICONO.atras}</button>
+      <div class="rk-titulos">
+        <span class="etiqueta">PISO ${mi + 1} · ${esc(m.nombre.toUpperCase())}</span>
+        <h1>Tabla de productividad</h1>
+      </div>
+    </header>
+    <div class="rk-cierre"><span class="rk-reloj">${ICONO.reloj}</span><span class="rk-cierre-txt">Cierre de semana en …</span></div>
+    <div class="maia-fila rk-maia">${maia('hablando', 'flota', 56)}<div class="burbuja" aria-live="polite">…</div></div>
+    ${animar ? `<div class="rk-ganado"><span>PUNTOS DE ESTA AGENDA</span><b class="rk-ganado-num">+0</b></div>` : ''}
+    <ol class="rk-lista" aria-label="Tabla de productividad"></ol>
+    <div class="botones"><button class="boton boton-primario seguir">${animar ? 'CONTINUAR' : 'VOLVER AL MAPA'}</button></div>`, 'ranking');
+  const lista = el.querySelector('.rk-lista');
+  const burbuja = el.querySelector('.rk-maia .burbuja');
+  const cierre = el.querySelector('.rk-cierre-txt');
+  el.querySelector('.volver').addEventListener('click', alVolver);
+  el.querySelector('.seguir').addEventListener('click', alVolver);
+  let vivo = true;
+  limpiezas.push(() => { vivo = false; });
+
+  const fmt = n => n.toLocaleString('es-AR');
+  const filaHTML = (j, puesto, zonas, total) => {
+    const zona = puesto <= zonas.ascenso ? 'ascenso' : puesto > total - zonas.reestructuracion ? 'riesgo' : '';
+    return `<li class="rk-fila ${j.esVos ? 'vos' : ''} ${zona}" data-id="${esc(j.id)}">
+      <span class="rk-puesto">${puesto}</span>
+      <span class="rk-avatar" style="--c:${j.color}">${esc(j.iniciales)}</span>
+      <span class="rk-nombre">${esc(j.nombre)}</span>
+      <span class="rk-puntos">${fmt(j.puntos)}</span>
+    </li>`;
+  };
+  // Pinta la tabla con separadores de zona en sus lugares fijos (después del 5° y antes de los 5 últimos).
+  function pintar(jugadores, zonas) {
+    const total = jugadores.length;
+    let h = '';
+    jugadores.forEach((j, k) => {
+      if (k === 0) h += `<li class="rk-zona ascenso" aria-hidden="true">${ICONO.sube}CANDIDATOS A ASCENSO</li>`;
+      if (k === total - zonas.reestructuracion) h += `<li class="rk-zona riesgo" aria-hidden="true">${ICONO.baja}ZONA DE REESTRUCTURACIÓN</li>`;
+      h += filaHTML(j, k + 1, zonas, total);
+      if (k === zonas.ascenso - 1) h += '<li class="rk-corte" aria-hidden="true"></li>';
+    });
+    lista.innerHTML = h;
+  }
+  const centrar = (fila, suave) => {
+    if (!fila) return;
+    const top = fila.offsetTop - lista.clientHeight / 2 + fila.offsetHeight / 2; // offsetParent = .rk-lista
+    lista.scrollTo({ top: Math.max(0, top), behavior: suave && !movimientoReducido() ? 'smooth' : 'auto' });
+  };
+  const contar = (nodo, desde, hasta, ms, pre = '') => new Promise(res => {
+    if (movimientoReducido() || ms <= 0) { nodo.textContent = pre + fmt(hasta); res(); return; }
+    const t0 = performance.now();
+    const paso = (t) => {
+      if (!vivo) return res();
+      const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3);
+      nodo.textContent = pre + fmt(Math.round(desde + (hasta - desde) * e));
+      if (k < 1) requestAnimationFrame(paso); else res();
+    };
+    requestAnimationFrame(paso);
   });
-  el.querySelector('.mapa').addEventListener('click', () => pantallaMapa());
+  const espera = ms => new Promise(r => setTimeout(r, movimientoReducido() ? 0 : ms));
+
+  (async () => {
+    const res = animar ? await registro : null;
+    const tabla = res ? res.tabla : await obtenerTabla(m.id);
+    if (!vivo) return;
+    const pintarCierre = () => { cierre.textContent = `Cierre de semana en ${formatoCierre(tabla.semana.cierre - Date.now())}`; };
+    pintarCierre();
+    const iv = setInterval(pintarCierre, 30000);
+    limpiezas.push(() => clearInterval(iv));
+    const total = tabla.jugadores.length;
+
+    if (!res) {
+      const g = el.querySelector('.rk-ganado-num');
+      if (g) g.textContent = '+' + fmt(ganados);
+      pintar(tabla.jugadores, tabla.zonas);
+      burbuja.textContent = fraseRanking(null, null, tabla.zonas, total);
+      centrar(lista.querySelector('.rk-fila.vos'), false);
+      return;
+    }
+    // Orden de antes: el mismo de ahora, con el jugador en su puesto anterior y con sus puntos anteriores.
+    const vos = tabla.jugadores.find(j => j.esVos);
+    const otros = tabla.jugadores.filter(j => !j.esVos);
+    const previo = otros.slice();
+    previo.splice(res.antes.puesto - 1, 0, { ...vos, puntos: res.antes.puntos });
+    pintar(previo, tabla.zonas);
+    burbuja.textContent = 'Calculando tu aporte a la empresa…';
+    centrar(lista.querySelector('.rk-fila.vos'), false);
+
+    await espera(450);
+    const filaVos = lista.querySelector('.rk-fila.vos');
+    filaVos.classList.add('suma');
+    await Promise.all([
+      contar(el.querySelector('.rk-ganado-num'), 0, ganados, 900, '+'),
+      contar(filaVos.querySelector('.rk-puntos'), res.antes.puntos, res.despues.puntos, 900)
+    ]);
+    if (!vivo) return;
+    await espera(250);
+
+    // FLIP: medir, reordenar, invertir y soltar.
+    const antesY = new Map([...lista.querySelectorAll('.rk-fila')].map(f => [f.dataset.id, f.getBoundingClientRect().top]));
+    const nodos = new Map([...lista.querySelectorAll('.rk-fila')].map(f => [f.dataset.id, f]));
+    const sep = [...lista.querySelectorAll('.rk-zona, .rk-corte')];
+    lista.innerHTML = '';
+    tabla.jugadores.forEach((j, k) => {
+      if (k === 0) lista.appendChild(sep[0]);
+      if (k === total - tabla.zonas.reestructuracion) lista.appendChild(sep.find(s => s.classList.contains('riesgo')));
+      const f = nodos.get(j.id);
+      const zona = k + 1 <= tabla.zonas.ascenso ? 'ascenso' : k + 1 > total - tabla.zonas.reestructuracion ? 'riesgo' : '';
+      f.classList.remove('ascenso', 'riesgo'); if (zona) f.classList.add(zona);
+      f.querySelector('.rk-puesto').textContent = k + 1;
+      lista.appendChild(f);
+      if (k === tabla.zonas.ascenso - 1) lista.appendChild(sep.find(s => s.classList.contains('rk-corte')));
+    });
+    const mover = res.antes.puesto !== res.despues.puesto && !movimientoReducido();
+    if (mover) {
+      nodos.forEach((f, id) => {
+        const dy = antesY.get(id) - f.getBoundingClientRect().top;
+        if (dy) { f.style.transition = 'none'; f.style.transform = `translateY(${dy}px)`; }
+      });
+      void lista.offsetHeight;
+      filaVos.classList.add('viaja');
+      nodos.forEach(f => {
+        if (!f.style.transform) return;
+        f.style.transition = f === filaVos ? 'transform 1.1s cubic-bezier(.45,0,.2,1)' : 'transform .9s cubic-bezier(.45,0,.2,1) .1s';
+        f.style.transform = '';
+      });
+      centrar(filaVos, true);
+      await espera(1150);
+      filaVos.classList.remove('viaja');
+    } else centrar(filaVos, false);
+    if (!vivo) return;
+    filaVos.classList.remove('suma');
+    burbuja.textContent = fraseRanking(res.antes, res.despues, tabla.zonas, total);
+    burbuja.classList.add('entra');
+  })();
 }
 
 function confeti(contenedor) {

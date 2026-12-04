@@ -5,9 +5,6 @@ const CLAVE = 'human.progreso.v1';
 // Poner en false para volver a la progresión normal.
 const DESBLOQUEAR_TODO = true;
 
-// Puntos de Productividad (KPI) por tamaño de grilla.
-const BASE_KPI = { 5: 100, 6: 150, 7: 220, 8: 300, 9: 400, 10: 500 };
-
 function vacio() {
   return { estrellas: {}, tutorialVisto: false, memosVistos: [], kpi: 0, sonido: true, dias: [], mejorRacha: 0 };
 }
@@ -85,12 +82,9 @@ export function siguientePendiente(mundos) {
   return ultimo;
 }
 
-// Productividad: suma KPI al ganar. Devuelve los puntos ganados.
-export function sumarKPI(tamano, errores, pistas) {
-  const base = BASE_KPI[tamano] || 100;
-  const mult = errores === 0 ? 1.5 : errores === 1 ? 1.2 : 1;
-  const pts = Math.max(0, Math.round(base * mult * (1 - 0.2 * (pistas || 0))));
-  estado.kpi = (estado.kpi || 0) + pts;
+// Productividad: acumula los puntos que ya calculó ranking.js (calcularPuntos).
+export function sumarKPI(pts) {
+  estado.kpi = (estado.kpi || 0) + Math.max(0, Math.round(pts || 0));
   guardar();
   return pts;
 }

@@ -21,4 +21,5 @@ Diseño completo: [`docs/DISENO.md`](docs/DISENO.md).
 
 Estilo "Tinta y papel": interfaz blanca y azul tinta (#1E2140), tipografía Nunito, y el color reservado para el tablero
 (Trabajo #1FB59A, Reunión #8B6CF6, Pausa #FF8A5B) y para MAIA (#FFC83D). Pantallas: inicio, onboarding de 6 pasos,
-mapa, juego, victoria y racha ("días sin faltar"). Desde 8×8 las fichas van solo con color (la Reunión conserva un punto).
+mapa (pisos deslizables de costado), juego (Reiniciar / Pista / +1 Vida), victoria con desglose de puntos,
+Tabla de productividad semanal por piso (`src/js/ranking.js`, simulada en local; contrato de servidor en DISENO.md §9) y racha ("días sin faltar"). Desde 8×8 las fichas van solo con color (la Reunión conserva un punto).

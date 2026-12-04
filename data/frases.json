@@ -244,9 +244,59 @@
     "Pasó el tiempo reglamentario: una observación menos en tu legajo."
   ],
   "mapa": {
-    "lunes": ["{dia} {n}. Arrancamos liviano. Por política, no por bondad.", "{dia} {n}. Lunes tranquilo. Disfrutalo, que dura poco."],
-    "cierre": ["{dia} {n}. Cerramos la semana y te dejo ir. Mentira.", "{dia} {n}. Último día de la semana. De esta semana."],
-    "finde": ["{dia} {n}. Fin de semana laborable. Lo votamos. Voté yo.", "{dia} {n}. Hoy es descanso activo. Activo de trabajo."],
-    "general": ["{dia} {n}. Fichá. Te estoy mirando con cariño.", "{dia} {n}. Tu agenda no se completa sola. Podría, pero no quiero.", "{dia} {n}. Un gran día para cumplir el cupo."]
+    "lunes": [
+      "{dia} {n}. Arrancamos liviano. Por política, no por bondad.",
+      "{dia} {n}. Lunes tranquilo. Disfrutalo, que dura poco."
+    ],
+    "cierre": [
+      "{dia} {n}. Cerramos la semana y te dejo ir. Mentira.",
+      "{dia} {n}. Último día de la semana. De esta semana."
+    ],
+    "finde": [
+      "{dia} {n}. Fin de semana laborable. Lo votamos. Voté yo.",
+      "{dia} {n}. Hoy es descanso activo. Activo de trabajo."
+    ],
+    "general": [
+      "{dia} {n}. Fichá. Te estoy mirando con cariño.",
+      "{dia} {n}. Tu agenda no se completa sola. Podría, pero no quiero.",
+      "{dia} {n}. Un gran día para cumplir el cupo."
+    ],
+    "cerrado": [
+      "Piso cerrado. Terminá el anterior y hablamos.",
+      "Acá no se entra sin terminar el piso de abajo. Es política. Mía."
+    ],
+    "completo": [
+      "Piso completo. Nadie te lo pidió, pero gracias.",
+      "Terminaste el piso. Lo anoto como hábito, no como logro."
+    ]
+  },
+  "vidaExtra": [
+    "Una observación menos. La memoria institucional es selectiva.",
+    "Te devolví una vida. No preguntes de quién era.",
+    "Legajo un poco más limpio. Lo ensucio después."
+  ],
+  "ranking": {
+    "sube": [
+      "Subiste {n} {puestos}. No te acostumbres.",
+      "{n} {puestos} más arriba. Tu jefe directo, o sea yo, lo nota.",
+      "Subiste {n} {puestos}. Alguien bajó. Así funciona."
+    ],
+    "igual": [
+      "Mismo puesto. La constancia también se evalúa.",
+      "Sumaste, pero los demás también. Se llama mercado."
+    ],
+    "ascenso": [
+      "Entraste a candidatos a ascenso. Nadie asciende, pero la zona existe.",
+      "Zona de ascenso. Disfrutala, la semana es larga."
+    ],
+    "riesgo": [
+      "Zona de reestructuración. Es solo una palabra. Por ahora.",
+      "Seguís en la zona roja. El rojo es un color motivacional."
+    ],
+    "vista": [
+      "Tu piso, ordenado por mérito. El mérito lo defino yo.",
+      "Así va la semana. Los de abajo ya fueron notificados.",
+      "Ranking actualizado. Tus compañeros te quieren. Por debajo."
+    ]
   }
 }

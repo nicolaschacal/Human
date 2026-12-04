@@ -116,6 +116,12 @@ export const ICONO = {
   flecha: svg('<path d="M5 12h14M13 6l6 6-6 6"/>'),
   estrella: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z" fill="currentColor"/></svg>',
   memo: svg('<rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 8h6M9 12h6M9 16h3"/>', 'stroke-width="2.2"'),
+  // Legajo (carpeta) con un "+": recuperar una vida
+  legajoMas: svg('<path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.2h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M12 10.5v6M9 13.5h6"/>', 'stroke-width="2.3"'),
+  ranking: svg('<rect x="3.5" y="12" width="5" height="8" rx="1.5"/><rect x="9.5" y="6" width="5" height="14" rx="1.5"/><rect x="15.5" y="9.5" width="5" height="10.5" rx="1.5"/>', 'stroke-width="2.2"'),
+  reloj: svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>', 'stroke-width="2.4"'),
+  sube: svg('<path d="M6 14l6-6 6 6"/>', 'stroke-width="3"'),
+  baja: svg('<path d="M6 10l6 6 6-6"/>', 'stroke-width="3"'),
   reglas: svg('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17.5v.01"/>', 'stroke-width="2.2"')
 };
 

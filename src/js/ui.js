@@ -1178,7 +1178,7 @@ function pantallaJuego(mi, ni) {
 // ---------- VICTORIA (estilo "lección completa") ----------
 const mmss = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 // Cuenta de 0 a "hasta" con tic suave en cada cambio. Devuelve una promesa que se cumple al terminar.
-function contarNumero(nodo, hasta, ms, { demora = 0, formato = String, tic = true } = {}) {
+function contarNumero(nodo, hasta, ms, { demora = 0, formato = String, tic = true, ctl = null } = {}) {
   return new Promise(res => {
     if (movimientoReducido()) { nodo.textContent = formato(hasta); res(); return; }
     nodo.textContent = formato(0);
@@ -1186,6 +1186,7 @@ function contarNumero(nodo, hasta, ms, { demora = 0, formato = String, tic = tru
     let ultimo = null;
     const paso = (t) => {
       if (!nodo.isConnected) return res();
+      if (ctl && ctl.saltando) { nodo.textContent = formato(hasta); res(); return; }
       const k = Math.max(0, Math.min(1, (t - t0) / ms)), e = 1 - Math.pow(1 - k, 3);
       const v = Math.round(hasta * e);
       if (v !== ultimo) { nodo.textContent = formato(v); if (tic && ultimo !== null) sonar('tic'); ultimo = v; }
@@ -1203,8 +1204,9 @@ function contarNumero(nodo, hasta, ms, { demora = 0, formato = String, tic = tru
 function pantallaVictoria({ mi, est = 3, puntos, registro, linea, nuevoDia, seg = 0, precision = 100, fallos = 0 }) {
   const destellos = [[4, 14, 26, 500], [84, 6, 18, 700], [90, 56, 28, 900], [0, 62, 16, 1100], [74, 84, 13, 800]]
     .map(([x, y, t, del]) => `<i class="destello" style="left:${x}%;top:${y}%;width:${t}px;--del:${del}ms">${ICONO.destello}</i>`).join('');
-  const T_SELLO = 620, PASO_SELLO = 230;           // ms: primer sello y separación
-  const T_STATS = T_SELLO + 3 * PASO_SELLO + 80;   // las tarjetas entran después del último sello
+  const T_SELLO = 500, PASO_SELLO = 190;           // ms: primer sello y separación
+  const T_STATS = T_SELLO + 3 * PASO_SELLO + 40;   // las tarjetas entran después del último sello
+  const T_BOTON = 1150;                            // FICHAR nunca espera más de ~1,2 s
   const tarjeta = (clase, rotulo, icono, valor, k) => `
     <div class="stat ${clase}" style="--k:${k};--t0:${T_STATS}ms">
       <span class="stat-cab">${rotulo}</span>
@@ -1214,36 +1216,48 @@ function pantallaVictoria({ mi, est = 3, puntos, registro, linea, nuevoDia, seg 
   const el = montar(`
     <div class="victoria-centro">
       <div class="victoria-maia"><div class="victoria-salto">${maia('feliz', 'flota', 160)}</div>${destellos}</div>
-      <h1 class="titulo-grande sube" style="--del:380ms">${t('vic.titulo')}</h1>
-      <p class="victoria-linea sube" style="--del:480ms">${esc(linea)}</p>
+      <h1 class="titulo-grande sube" style="--del:300ms">${t('vic.titulo')}</h1>
+      <p class="victoria-linea sube" style="--del:380ms">${esc(linea)}</p>
       <div class="sellos sellos-chicos" role="img" aria-label="${t('vic.sellosAria', { n: est })}">${[0, 1, 2].map(k => `<span class="estampa${k < est ? '' : ' vacia'}" style="--del:${T_SELLO + k * PASO_SELLO}ms">${sello(k < est, 40)}</span>`).join('')}</div>
       <section class="stats-fila" aria-label="${t('vic.resumen')}">
         ${tarjeta('stat-maia', t('vic.productividad'), ICONO.rayo, '+' + puntos.total, 0)}
         ${tarjeta('stat-t', t('vic.precision'), ICONO.diana, precision + '%', 1)}
         ${tarjeta('stat-r', t('vic.tiempo'), ICONO.reloj, mmss(seg), 2)}
       </section>
-      <p class="victoria-nota sube" style="--del:${T_STATS + 520}ms">${nota}</p>
+      <p class="victoria-nota sube" style="--del:${T_STATS + 420}ms">${nota}</p>
     </div>
-    <div class="botones sube" style="--del:${T_STATS + 620}ms">
+    <div class="botones sube" style="--del:${T_BOTON}ms">
       <button class="boton boton-primario fichar">${t('vic.fichar')}</button>
     </div>`, 'victoria');
   confeti(el);
-  const timers = [];
-  const despues = (ms, fn) => timers.push(setTimeout(() => { if (el.isConnected) fn(); }, movimientoReducido() ? 0 : ms));
-  limpiezas.push(() => timers.forEach(clearTimeout));
+  const ctl = lineaDeTiempo();
+  limpiezas.push(() => ctl.saltar());
+  const despues = (ms, fn) => ctl.despues(movimientoReducido() ? 0 : ms, () => { if (el.isConnected && !ctl.saltando) fn(); });
   despues(330, () => { sonar('sello'); vibrar('medio'); }); // MAIA aterriza
   // Un "ding" por sello, cuando cae (el golpe de la animación .estampa llega al ~60 %)
-  [0, 1, 2].forEach(k => despues(T_SELLO + k * PASO_SELLO + 260, () => {
+  [0, 1, 2].forEach(k => despues(T_SELLO + k * PASO_SELLO + 250, () => {
     if (k < est) { sonar('selloDing', k); vibrar('tap'); } else sonar('selloVacio');
   }));
   const v = sel => el.querySelector(sel + ' .stat-valor');
-  const t0 = T_STATS + 150;
+  const t0 = T_STATS + 120;
   Promise.all([
-    contarNumero(v('.stat-maia'), puntos.total, 900, { demora: t0, formato: n => '+' + n }),
-    contarNumero(v('.stat-t'), precision, 800, { demora: t0 + 120, formato: n => n + '%', tic: false }),
-    contarNumero(v('.stat-r'), seg, 800, { demora: t0 + 240, formato: mmss, tic: false })
+    contarNumero(v('.stat-maia'), puntos.total, 800, { demora: t0, formato: n => '+' + n, ctl }),
+    contarNumero(v('.stat-t'), precision, 700, { demora: t0 + 100, formato: n => n + '%', tic: false, ctl }),
+    contarNumero(v('.stat-r'), seg, 700, { demora: t0 + 200, formato: mmss, tic: false, ctl })
   ]).then(() => { const b = el.querySelector('.fichar'); if (b && b.isConnected) b.classList.add('late'); });
-  despues(T_STATS + 1300, () => festejarLogros());
+  // Los logros entran en cuanto caen los sellos, mientras cuentan las tarjetas: nunca se espera quieto.
+  let logrosHechos = false;
+  const logros = () => { if (!logrosHechos && el.isConnected) { logrosHechos = true; festejarLogros(); } };
+  ctl.despues(movimientoReducido() ? 0 : T_SELLO + 3 * PASO_SELLO + 120, logros);
+  // Tocar en cualquier lado (menos el botón) adelanta todo: sellos, tarjetas y números quedan en su lugar.
+  el.addEventListener('pointerdown', ev => {
+    if (ev.target.closest('button') || ctl.saltando) return;
+    ctl.saltar();
+    if (el.getAnimations) el.getAnimations({ subtree: true }).forEach(a => {
+      try { if (a.effect.getTiming().iterations !== Infinity && !(a.effect.target && a.effect.target.closest('.confeti'))) a.finish(); } catch (e) { /* nada */ }
+    });
+    logros();
+  });
   const alRanking = () => pantallaRanking({ registro, ganados: puntos.total, mi });
   // Primera agenda del día: antes del ranking pasa por el registro de asistencia.
   el.querySelector('.fichar').addEventListener('click', () => {
@@ -1313,12 +1327,13 @@ function pantallaRanking({ registro = null, ganados = 0, mi = 0 }) {
       <span class="etiqueta rk-etiqueta"><span class="rk-div"></span><span class="rk-liga">${t('liga.semanal')}</span></span>
       <h1>${t('liga.tabla')}</h1>
       <p class="rk-cierre-txt">${t('liga.cierreCarga')}</p>
+      ${animar ? `<div class="rk-reaccion" aria-live="polite"><span class="rk-reaccion-maia">${maiaMini('feliz')}</span><div><b class="rk-reaccion-tit"></b><small class="rk-reaccion-sub"></small></div></div>` : ''}
     </header>
     <ol class="rk-lista" aria-label="${t('liga.tabla')}"></ol>
-    ${animar ? `<div class="botones rk-botones sube" style="--del:300ms">
+    ${animar ? `<div class="botones rk-botones sube" style="--del:200ms">
       ${haySiguiente ? `<button class="boton boton-primario siguiente">${t('liga.siguiente')}</button>` : ''}
       <button class="boton ${haySiguiente ? 'boton-fantasma' : 'boton-primario'} al-mapa">${t('lleno.volver')}</button>
-    </div>` : ''}`, 'ranking' + (animar ? '' : ' rk-pestana'), { pestana: animar ? null : 'liga' });
+    </div>` : ''}`, 'ranking' + (animar ? ' rk-anima' : ' rk-pestana'), { pestana: animar ? null : 'liga' });
   const lista = el.querySelector('.rk-lista');
   const cierre = el.querySelector('.rk-cierre-txt');
   const bMapa = el.querySelector('.al-mapa');
@@ -1326,12 +1341,16 @@ function pantallaRanking({ registro = null, ganados = 0, mi = 0 }) {
   const bSig = el.querySelector('.siguiente');
   if (bSig) bSig.addEventListener('click', () => entrarANivel(sig.mi, sig.ni));
   let vivo = true;
-  limpiezas.push(() => { vivo = false; });
+  const ctl = lineaDeTiempo();
+  limpiezas.push(() => { vivo = false; ctl.saltar(); });
+  // Tocar en cualquier lado (menos los botones) adelanta la animación hasta el final
+  if (animar) el.addEventListener('pointerdown', ev => { if (!ev.target.closest('button')) ctl.saltar(); });
 
   const fmt = fmtNum;
   const yo = perfil();
   const zonaDe = (puesto, zonas, total) => zonas.ascenso && puesto <= zonas.ascenso ? 'ascenso' : zonas.reestructuracion && puesto > total - zonas.reestructuracion ? 'riesgo' : '';
   const filaHTML = (j, puesto, zonas, total) => `<li class="rk-fila ${j.esVos ? 'vos' : ''} ${zonaDe(puesto, zonas, total)}" data-id="${esc(j.id)}" style="--n:${puesto % 14}">
+      ${j.esVos ? '<i class="rk-sombra" aria-hidden="true"></i>' : ''}
       <span class="rk-puesto">${puesto}</span>
       ${j.esVos ? avatarHTML(yo.avatar, 34, { marco: yo.marco, clase: 'rk-av' }) : `<span class="rk-avatar" style="--c:${j.color}">${esc(j.iniciales)}</span>`}
       <span class="rk-nombre">${esc(j.esVos ? nombreMostrado(yo.nombre) : nombreBot(j.nombre))}${j.esVos ? `<small class="rk-vos">${t('liga.vos')}</small>` : ''}</span>
@@ -1354,25 +1373,18 @@ function pantallaRanking({ registro = null, ganados = 0, mi = 0 }) {
     });
     lista.innerHTML = h;
   }
-  const centrar = (fila, suave) => {
-    if (!fila) return;
-    const top = fila.offsetTop - lista.clientHeight / 2 + fila.offsetHeight / 2; // offsetParent = .rk-lista
-    lista.scrollTo({ top: Math.max(0, top), behavior: suave && !movimientoReducido() ? 'smooth' : 'auto' });
-  };
-  const contar = (nodo, desde, hasta, ms, pre = '') => new Promise(res => {
-    if (movimientoReducido() || ms <= 0) { nodo.textContent = pre + fmt(hasta); res(); return; }
-    const t0 = performance.now();
-    let ultimo = null;
-    const paso = (t) => {
-      if (!vivo) return res();
-      const k = Math.min(1, (t - t0) / ms), e = 1 - Math.pow(1 - k, 3);
-      const v = Math.round(desde + (hasta - desde) * e);
-      if (v !== ultimo) { nodo.textContent = pre + fmt(v); if (ultimo !== null) sonar('tic'); ultimo = v; }
-      if (k < 1) requestAnimationFrame(paso); else res();
-    };
-    requestAnimationFrame(paso);
-  });
-  const espera = ms => new Promise(r => setTimeout(r, movimientoReducido() ? 0 : ms));
+  const scrollPara = (fila, y) => Math.max(0, Math.min(lista.scrollHeight - lista.clientHeight, fila.offsetTop + fila.offsetHeight / 2 - y));
+  const centrar = fila => { if (fila) lista.scrollTop = scrollPara(fila, lista.clientHeight / 2); };
+  // Encabezado: "¡Subiste 3 puestos!" + la reacción de MAIA
+  const reaccion = el.querySelector('.rk-reaccion');
+  function reaccionar(titulo, sub, estado = 'feliz') {
+    if (!reaccion) return;
+    reaccion.querySelector('.rk-reaccion-maia').innerHTML = maiaMini(estado);
+    reaccion.querySelector('.rk-reaccion-tit').textContent = titulo;
+    reaccion.querySelector('.rk-reaccion-sub').textContent = sub || '';
+    reaccion.classList.add('visible');
+    reiniciarClase(reaccion.querySelector('.rk-reaccion-maia'), 'rebota');
+  }
 
   (async () => {
     const res = animar ? await registro : null;
@@ -1380,7 +1392,6 @@ function pantallaRanking({ registro = null, ganados = 0, mi = 0 }) {
     if (!vivo) return;
     const div = liga.division;
     notarDivision(div.nivel);
-    festejarLogros();
     const total = liga.jugadores.length;
     const zonas = liga.zonas;
     el.querySelector('.rk-div').innerHTML = insigniaDivision(div.nivel, 18);
@@ -1391,101 +1402,275 @@ function pantallaRanking({ registro = null, ganados = 0, mi = 0 }) {
     limpiezas.push(() => clearInterval(iv));
 
     if (!res) {
+      festejarLogros();
       pintar(liga.jugadores, zonas);
       if (!movimientoReducido()) {
         lista.classList.add('entra');
         setTimeout(() => lista.classList.remove('entra'), 900);
       }
-      centrar(lista.querySelector('.rk-fila.vos'), false);
+      centrar(lista.querySelector('.rk-fila.vos'));
       if (liga.resultadoAnterior) await modalResultadoLiga(liga.resultadoAnterior);
       return;
     }
-    // Orden de antes: el mismo de ahora, con el jugador en su puesto anterior y con sus puntos anteriores.
+    await animarLiga(res, liga, zonas, total);
+    if (vivo) festejarLogros();
+  })();
+
+  // ---------- Momento de la liga después de ganar (estilo Duolingo, ~2–3 s, se puede saltar) ----------
+  // 1) la tabla aparece con tu fila centrada · 2) tu fila se levanta y los puntos giran como un cuentakilómetros
+  // 3) tu fila sube con resorte pasando a los que superaste (se agachan y destellan; cada uno suma una nota)
+  // 4) el puesto gira al número nuevo con un pop, el avatar rebota · 5) zona de ascenso: brillo + confeti.
+  async function animarLiga(res, liga, zonas, total) {
+    const reducido = movimientoReducido();
     const vos = liga.jugadores.find(j => j.esVos);
     const otros = liga.jugadores.filter(j => !j.esVos);
     const previo = otros.slice();
     previo.splice(res.antes.puesto - 1, 0, { ...vos, puntos: res.antes.puntos });
     pintar(previo, zonas);
-    centrar(lista.querySelector('.rk-fila.vos'), false);
-    if (liga.resultadoAnterior) { await modalResultadoLiga(liga.resultadoAnterior); if (!vivo) return; }
-
-    await espera(450);
     const filaVos = lista.querySelector('.rk-fila.vos');
-    // "+N" que salta de la fila y los puntos que suben con tic
-    const mas = document.createElement('span');
-    mas.className = 'rk-mas';
+    const subio = res.antes.puesto > res.despues.puesto;
+    const n = Math.max(0, res.antes.puesto - res.despues.puesto);
+    // Cámara: tu fila arranca un poco abajo del centro y termina un poco arriba (el resto lo hace el scroll)
+    const paso = (() => { const fs = lista.querySelectorAll('.rk-fila'); return fs.length > 1 ? fs[1].offsetTop - fs[0].offsetTop : 60; })();
+    const viaje = Math.min(n * paso, lista.clientHeight * 0.4);
+    lista.scrollTop = scrollPara(filaVos, lista.clientHeight / 2 + viaje / 2);
+    if (!reducido) { lista.classList.add('entra'); setTimeout(() => lista.classList.remove('entra'), 700); }
+    if (liga.resultadoAnterior) { await modalResultadoLiga(liga.resultadoAnterior); if (!vivo) return; }
     const mejoro = res.mejora !== false && res.despues.puntos > res.antes.puntos;
+    const entroZona = zonas.ascenso && res.despues.puesto <= zonas.ascenso && res.antes.puesto > zonas.ascenso;
+    const ord = p => t('liga.ord', { n: p });
+    const titulo = !mejoro ? t('liga.sinMejora') : entroZona ? t('liga.zonaAscenso') : subio ? tn('liga.subiste', n) : t('liga.mantenes', { p: ord(res.despues.puesto) });
+    const frase = mejoro ? fraseRanking(res.antes, res.despues, zonas, total) : '';
+
+    if (reducido) { // sin movimiento: estado final directo
+      pintar(liga.jugadores, zonas);
+      centrar(lista.querySelector('.rk-fila.vos'));
+      reaccionar(titulo, frase, mejoro ? 'feliz' : 'sospechosa');
+      if (entroZona) { sonar('ascenso'); vibrar('exito'); } else if (subio) sonar('sube');
+      return;
+    }
+    await ctl.espera(320);
+    if (!vivo) return;
+    // 2) Se levanta (escala + sombra) y suma con cuentakilómetros
+    const ESCALA = 1.045;
+    filaVos.classList.add('alzada');
+    ctl.anim(filaVos, resorteKF(v => `scale(${1 + (ESCALA - 1) * v})`, { ms: 420, zeta: 0.5 }), { duration: 420, fill: 'forwards' });
     if (mejoro) {
+      const mas = document.createElement('span');
+      mas.className = 'rk-mas';
       mas.textContent = '+' + fmt(res.delta != null ? res.delta : ganados);
       filaVos.appendChild(mas);
-      filaVos.classList.add('suma');
-      await contar(filaVos.querySelector('.rk-puntos'), res.antes.puntos, res.despues.puntos, 1000);
-    } else {
-      // No superó su mejor puntaje de esta agenda en la semana: nada de "+N" ni cuenta
-      aviso(t('liga.sinMejora'));
-      await espera(900);
-    }
+      await ctl.espera(120);
+      await odometro(filaVos.querySelector('.rk-puntos'), res.antes.puntos, res.despues.puntos, 700, ctl);
+    } else await ctl.espera(500);
     if (!vivo) return;
-    await espera(200);
 
-    // FLIP: medir, reordenar, invertir y soltar (Web Animations: solo transform).
-    const antesY = new Map([...lista.querySelectorAll('.rk-fila')].map(f => [f.dataset.id, f.getBoundingClientRect().top]));
+    // 3) FLIP: medir, reordenar el DOM, invertir y soltar (solo transform/opacity)
+    const antesY = new Map([...lista.querySelectorAll('.rk-fila')].map(f => [f.dataset.id, f.offsetTop]));
     const nodos = new Map([...lista.querySelectorAll('.rk-fila')].map(f => [f.dataset.id, f]));
-    const sep = {
-      ascenso: lista.querySelector('.rk-zona.ascenso'), corte: lista.querySelector('.rk-corte'), riesgo: lista.querySelector('.rk-zona.riesgo')
-    };
-    const scrollAntes = lista.scrollTop;
-    lista.innerHTML = '';
+    const sep = { ascenso: lista.querySelector('.rk-zona.ascenso'), corte: lista.querySelector('.rk-corte'), riesgo: lista.querySelector('.rk-zona.riesgo') };
+    const S0 = lista.scrollTop;
+    const pantallaVos = antesY.get(filaVos.dataset.id) - S0;
+    const puestosNuevos = new Map();
+    const frag = document.createDocumentFragment();
     liga.jugadores.forEach((j, k) => {
-      if (k === 0 && sep.ascenso) lista.appendChild(sep.ascenso);
-      if (sep.riesgo && k === total - zonas.reestructuracion) lista.appendChild(sep.riesgo);
+      if (k === 0 && sep.ascenso) frag.appendChild(sep.ascenso);
+      if (sep.riesgo && k === total - zonas.reestructuracion) frag.appendChild(sep.riesgo);
       const f = nodos.get(j.id);
       const zona = zonaDe(k + 1, zonas, total);
       f.classList.remove('ascenso', 'riesgo'); if (zona) f.classList.add(zona);
-      f.querySelector('.rk-puesto').textContent = k + 1;
-      lista.appendChild(f);
-      if (sep.corte && k === zonas.ascenso - 1) lista.appendChild(sep.corte);
+      puestosNuevos.set(j.id, k + 1);
+      if (f !== filaVos && !subio) f.querySelector('.rk-puesto').textContent = k + 1;
+      frag.appendChild(f);
+      if (sep.corte && k === zonas.ascenso - 1) frag.appendChild(sep.corte);
     });
-    lista.scrollTop = scrollAntes;
-    const subio = res.antes.puesto > res.despues.puesto;
-    const mover = res.antes.puesto !== res.despues.puesto && !movimientoReducido();
-    if (mover) {
-      const DUR = 1500, curva = 'cubic-bezier(.45,0,.2,1)';
+    lista.appendChild(frag);
+    lista.scrollTop = S0;
+    if (subio) {
+      const dyVos = antesY.get(filaVos.dataset.id) - filaVos.offsetTop;
+      const DUR = Math.max(700, Math.min(1250, 520 + 80 * n));
+      const S1 = Math.max(0, Math.min(lista.scrollHeight - lista.clientHeight, filaVos.offsetTop - (pantallaVos - Math.min(dyVos, lista.clientHeight * 0.4))));
       filaVos.classList.add('viaja');
-      nodos.forEach((f, id) => {
-        const dy = antesY.get(id) - f.getBoundingClientRect().top;
-        if (f === filaVos) {
-          // Se levanta (escala + sombra), viaja a su puesto nuevo y se apoya con rebote
-          f.animate([
-            { transform: `translateY(${dy}px) scale(1)`, offset: 0 },
-            { transform: `translateY(${dy}px) scale(1.05)`, offset: 0.16 },
-            { transform: 'translateY(0) scale(1.05)', offset: 0.82, easing: 'cubic-bezier(.3,1.6,.5,1)' },
-            { transform: 'none', offset: 1 }
-          ], { duration: DUR, easing: 'linear' });
-        } else if (dy) {
-          f.animate([
-            { transform: `translateY(${dy}px)`, offset: 0 },
-            { transform: `translateY(${dy}px)`, offset: 0.2, easing: curva },
-            { transform: 'none', offset: 0.85 },
-            { transform: 'none', offset: 1 }
-          ], { duration: DUR });
-        }
+      // Resorte con un poco de rebote: x va de 1 a 0 (pasa apenas de largo y vuelve)
+      const x = resorte(0.62);
+      const kf = resorteKF(v => `translate3d(0,${(dyVos * (1 - v)).toFixed(1)}px,0) scale(${ESCALA})`, { ms: DUR, zeta: 0.62 });
+      ctl.anim(filaVos, kf, { duration: DUR, fill: 'forwards' });
+      sonar('sube');
+      vibrar('medio');
+      // La cámara acompaña con scroll suave
+      ctl.raf(DUR * 0.85, k => { lista.scrollTop = S0 + (S1 - S0) * (k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2); }, () => { lista.scrollTop = S1; });
+      // El puesto gira hacia el número nuevo mientras sube
+      odometro(filaVos.querySelector('.rk-puesto'), res.antes.puesto, res.despues.puesto, DUR * 0.7, ctl, { tic: false, formato: false })
+        .then(() => reiniciarClase(filaVos.querySelector('.rk-puesto'), 'remata'));
+      // Los superados: se quedan en su lugar hasta que pasás, entonces bajan un lugar, se agachan y destellan
+      const superados = liga.jugadores.slice(res.despues.puesto, res.antes.puesto).map(j => nodos.get(j.id));
+      superados.forEach((f, k) => {
+        const dy = antesY.get(f.dataset.id) - f.offsetTop; // negativo: bajan
+        const cruce = Math.min(0.95, (superados.length - k - 0.5) / superados.length); // k=último: el primero que pasás
+        const tCruce = x.tiempoPara(1 - cruce) * DUR;
+        ctl.anim(f, [
+          { transform: `translate3d(0,${dy}px,0)` },
+          { transform: `translate3d(0,${(dy * 0.35).toFixed(1)}px,0) scale(.96,.9)`, offset: 0.45 },
+          { transform: 'none' }
+        ], { duration: 300, delay: tCruce, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
+        ctl.despues(tCruce, () => {
+          f.classList.add('pasada');
+          const pn = f.querySelector('.rk-puesto');
+          pn.textContent = puestosNuevos.get(f.dataset.id);
+          if (ctl.saltando) return;
+          ctl.anim(pn, [{ transform: 'translate3d(0,-60%,0)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.3,1.4,.5,1)' });
+          const orden = superados.length - 1 - k;
+          if (orden < 6) sonar('paso', orden);
+        });
       });
-      setTimeout(() => { if (vivo) { centrar(filaVos, true); if (subio) sonar('sube'); } }, DUR * 0.2);
-      await espera(DUR);
-      filaVos.classList.remove('viaja');
-    } else centrar(filaVos, false);
-    if (!vivo) return;
-    filaVos.classList.remove('suma');
-    // Entró a la zona de ascenso: destello verde en la zona + fanfarria
-    if (zonas.ascenso && res.despues.puesto <= zonas.ascenso && res.antes.puesto > zonas.ascenso) {
+      // Las filas que cruzan un separador de zona sin ser superadas (o los separadores) no se mueven: el resto queda quieto.
+      await ctl.espera(DUR);
+      if (!vivo) return;
+      superados.forEach(f => f.classList.remove('pasada'));
+    } else {
+      lista.scrollTop = S0;
+    }
+    // 4) Aterriza: baja la escala con resorte, el avatar rebota
+    filaVos.classList.remove('viaja', 'alzada');
+    ctl.anim(filaVos, resorteKF(v => `scale(${ESCALA - (ESCALA - 1) * v})`, { ms: 480, zeta: 0.42 }), { duration: 480, fill: 'forwards' });
+    reiniciarClase(filaVos.querySelector('.rk-av') || filaVos, 'rebota');
+    filaVos.querySelector('.rk-puesto').textContent = res.despues.puesto;
+    reaccionar(titulo, frase, mejoro ? 'feliz' : 'sospechosa');
+    // 5) Entró a la zona de ascenso: el divisor brilla y un poco de confeti
+    if (entroZona) {
+      [sep.ascenso, sep.corte].forEach(s => s && reiniciarClase(s, 'brilla'));
       lista.classList.add('zona-flash');
+      setTimeout(() => lista.classList.remove('zona-flash'), 1400);
+      if (sep.corte) confetiRafaga(lista, sep.corte.offsetTop);
       sonar('ascenso');
       vibrar('exito');
-      setTimeout(() => lista.classList.remove('zona-flash'), 1600);
-    } else if (!mover) reiniciarClase(filaVos, 'late-fila');
-    if (mejoro) aviso(fraseRanking(res.antes, res.despues, zonas, total));
-  })();
+    } else if (subio) vibrar('tap');
+    await ctl.espera(500);
+    filaVos.querySelectorAll('.rk-mas').forEach(m => m.remove());
+    ctl.limpiar();
+  }
+}
+
+// ---------- Línea de tiempo que se puede adelantar (tocar = saltar al final) ----------
+function lineaDeTiempo() {
+  const esperas = new Set(), anims = new Set(), timers = new Set(), finales = new Set();
+  const ctl = {
+    saltando: false,
+    espera(ms) {
+      if (ctl.saltando || movimientoReducido()) return Promise.resolve();
+      return new Promise(res => { const id = setTimeout(() => { esperas.delete(fin); res(); }, ms); const fin = () => { clearTimeout(id); res(); }; esperas.add(fin); });
+    },
+    anim(nodo, kf, op) {
+      if (!nodo.animate) return null;
+      const a = nodo.animate(kf, op);
+      anims.add(a);
+      a.finished.then(() => anims.delete(a), () => anims.delete(a));
+      if (ctl.saltando) try { a.finish(); } catch (e) { /* nada */ }
+      return a;
+    },
+    despues(ms, fn) {
+      if (ctl.saltando) { fn(); return; }
+      const id = setTimeout(() => { timers.delete(par); fn(); }, ms);
+      const par = [id, fn];
+      timers.add(par);
+    },
+    // Bucle con requestAnimationFrame: paso(k) con k de 0 a 1; final() al terminar o al saltar
+    raf(ms, paso, final) {
+      return new Promise(res => {
+        const t0 = performance.now();
+        const listo = () => { finales.delete(listo); final && final(); res(); };
+        finales.add(listo);
+        const cuadro = t => {
+          if (!finales.has(listo)) return;
+          const k = Math.min(1, Math.max(0, (t - t0) / ms));
+          paso(k);
+          if (k < 1) requestAnimationFrame(cuadro); else listo();
+        };
+        if (ctl.saltando) listo(); else requestAnimationFrame(cuadro);
+      });
+    },
+    saltar() {
+      if (ctl.saltando) return;
+      ctl.saltando = true;
+      timers.forEach(([id, fn]) => { clearTimeout(id); fn(); }); timers.clear();
+      finales.forEach(f => f());
+      anims.forEach(a => { try { a.finish(); } catch (e) { /* nada */ } });
+      esperas.forEach(f => f()); esperas.clear();
+    },
+    limpiar() { anims.forEach(a => { try { a.cancel(); } catch (e) { /* nada */ } }); anims.clear(); }
+  };
+  return ctl;
+}
+
+// Resorte amortiguado: x(u) de 1 a 0 con u en [0, 1] (pasa apenas de largo según zeta).
+function resorte(zeta = 0.6) {
+  const w = Math.log(400) / zeta; // en u = 1 la envolvente quedó en 1/400
+  const wd = w * Math.sqrt(Math.max(0.0001, 1 - zeta * zeta));
+  const x = u => Math.exp(-zeta * w * u) * (Math.cos(wd * u) + (zeta * w / wd) * Math.sin(wd * u));
+  // primer u en el que x llega a "valor" (para sincronizar cosas con el recorrido)
+  x.tiempoPara = valor => { for (let u = 0; u <= 1; u += 0.005) if (x(u) <= valor) return u; return 1; };
+  return x;
+}
+// Fotogramas para Web Animations a partir de un resorte: fn(v) con v de 0 a 1 (con rebote) → transform
+function resorteKF(fn, { zeta = 0.6, ms = 500 } = {}) {
+  const x = resorte(zeta), n = Math.max(16, Math.round(ms / 16));
+  return Array.from({ length: n + 1 }, (_, i) => ({ transform: fn(1 - x(i / n)), offset: i / n }));
+}
+// Cuentakilómetros: cada dígito es una tira 0–9 que gira (los de arriba giran cuando pasa el de abajo).
+// Funciona subiendo y bajando. formato: true usa separador de miles del idioma.
+function odometro(nodo, desde, hasta, ms, ctl, { tic = true, formato = true } = {}) {
+  const fin = formato ? fmtNum(hasta) : String(hasta);
+  if (!nodo || movimientoReducido() || ctl.saltando) { if (nodo) nodo.textContent = fin; return Promise.resolve(); }
+  const digitos = String(Math.max(Math.abs(desde), Math.abs(hasta))).length;
+  const sepMiles = formato ? (fmtNum(1000).replace(/\d/g, '')[0] || '') : '';
+  let h = '';
+  for (let i = digitos - 1; i >= 0; i--) {
+    h += `<span class="odo-col" data-i="${i}"><span class="odo-tira">${'0123456789'.split('').map(d => `<i>${d}</i>`).join('')}<i>0</i></span></span>`;
+    if (sepMiles && i > 0 && i % 3 === 0) h += `<span class="odo-sep" data-i="${i}">${sepMiles}</span>`;
+  }
+  nodo.innerHTML = `<span class="odo" aria-label="${fin}">${h}</span>`;
+  const cols = [...nodo.querySelectorAll('.odo-col')].map(c => ({ i: +c.dataset.i, c, tira: c.firstChild }));
+  const seps = [...nodo.querySelectorAll('.odo-sep')].map(s => ({ i: +s.dataset.i, s }));
+  let ultimo = null;
+  const pintar = v => {
+    for (const { i, c, tira } of cols) {
+      const pot = Math.pow(10, i), q = v / pot;
+      let p = Math.floor(q) % 10;
+      if (i === 0) p = q % 10;
+      else { const frac = (v % pot) / pot; if (frac > 0.9) p += (frac - 0.9) * 10; }
+      tira.style.transform = `translate3d(0,${(-p * 100 / 11).toFixed(3)}%,0)`;
+      c.style.opacity = i > 0 && v < pot - 0.5 ? '0' : '1';
+    }
+    for (const { i, s } of seps) s.style.opacity = v < Math.pow(10, i) - 0.5 ? '0' : '1';
+    const entero = Math.round(v);
+    if (tic && ultimo !== null && entero !== ultimo) sonar('tic');
+    ultimo = entero;
+  };
+  return ctl.raf(ms, k => pintar(desde + (hasta - desde) * (1 - Math.pow(1 - k, 3))), () => pintar(hasta));
+}
+// Ráfaga chica de confeti en un punto de la lista (y = offsetTop dentro de la lista)
+function confetiRafaga(lista, y) {
+  if (movimientoReducido()) return;
+  const caja = document.createElement('div');
+  caja.className = 'rafaga';
+  caja.style.top = y + 'px';
+  caja.setAttribute('aria-hidden', 'true');
+  const colores = ['#1FB59A', '#8B6CF6', '#FF8A5B', '#FFC83D'];
+  for (let k = 0; k < 22; k++) {
+    const i = document.createElement('i');
+    i.style.background = colores[k % 4];
+    i.style.left = (8 + Math.random() * 84) + '%';
+    caja.appendChild(i);
+    const ang = -Math.PI / 2 + (Math.random() - 0.5) * 1.8, v = 50 + Math.random() * 70;
+    const dx = Math.cos(ang) * v, dy = Math.sin(ang) * v, rot = (Math.random() * 540 - 270) | 0;
+    i.animate([
+      { transform: 'translate3d(0,0,0) rotate(0) scale(.4)', opacity: 1 },
+      { transform: `translate3d(${dx.toFixed(0)}px,${dy.toFixed(0)}px,0) rotate(${rot / 2}deg) scale(1)`, opacity: 1, offset: 0.45 },
+      { transform: `translate3d(${(dx * 1.3).toFixed(0)}px,${(dy + 70).toFixed(0)}px,0) rotate(${rot}deg) scale(.9)`, opacity: 0 }
+    ], { duration: 900 + Math.random() * 300, easing: 'cubic-bezier(.2,.7,.4,1)', fill: 'forwards' });
+  }
+  lista.appendChild(caja);
+  setTimeout(() => caja.remove(), 1400);
 }
 
 function confeti(contenedor) {
@@ -1540,19 +1725,21 @@ function pantallaRacha({ alSeguir = null, celebrar = false } = {}) {
     </section>
     <p class="lema sube" style="--del:500ms">${t('racha.lema').replace(/<g>(.*?)<\/g>/, '<span class="verde">$1</span>').replace(/<v>(.*?)<\/v>/, '<span class="violeta">$1</span>')}</p>
     <div class="espaciador"></div>
-    ${alSeguir ? `<div class="botones sube" style="--del:700ms"><button class="boton boton-primario seguir">${t('inicio.seguir')}</button></div>` : ''}`,
+    ${alSeguir ? `<div class="botones sube" style="--del:420ms"><button class="boton boton-primario seguir">${t('inicio.seguir')}</button></div>` : ''}`,
   'racha', { pestana: alSeguir ? null : 'asistencia' });
   if (alSeguir) el.querySelector('.seguir').addEventListener('click', alSeguir);
   if (celebrar && dias > desde) {
-    const t = setTimeout(() => {
+    // El número gira al nuevo (cuentakilómetros) mientras la insignia estalla. Tocar adelanta.
+    const ctl = lineaDeTiempo();
+    limpiezas.push(() => ctl.saltar());
+    el.addEventListener('pointerdown', ev => { if (!ev.target.closest('button')) ctl.saltar(); });
+    ctl.despues(movimientoReducido() ? 0 : 480, () => {
       const num = el.querySelector('.racha-num');
-      num.textContent = dias;
-      reiniciarClase(num, 'remata');
       reiniciarClase(el.querySelector('.racha-insignia'), 'estalla');
       sonar('racha');
       vibrar('exito');
-    }, movimientoReducido() ? 0 : 750);
-    limpiezas.push(() => clearTimeout(t));
+      odometro(num, desde, dias, 420, ctl, { tic: false, formato: false }).then(() => reiniciarClase(num, 'remata'));
+    });
   }
 }
 
@@ -1586,8 +1773,11 @@ function logroHTML(l, k = 0) {
     </div>`;
 }
 
-// Toast de logro desbloqueado (con sonido y háptico); si hay varios, salen en fila.
-let colaLogros = [], mostrandoLogro = false;
+// Logro desbloqueado: la tarjeta cae de arriba con resorte, la insignia entra volando con rebote,
+// un brillo la cruza y salta una ráfaga de chispas (~1,1 s cada uno). Si hay varios, se encadenan
+// rápido y se apilan (la anterior se va hacia atrás). Tocar la tarjeta la adelanta. Nunca tapa el botón.
+let colaLogros = [], mostrandoLogro = false, logroActual = null;
+const ESTADA_LOGRO = 1150, SOLAPE_LOGRO = 620;
 function festejarLogros() {
   const nuevos = revisarLogros(mundos());
   if (!nuevos.length) return;
@@ -1598,16 +1788,53 @@ function siguienteLogro() {
   const l = colaLogros.shift();
   if (!l) { mostrandoLogro = false; return; }
   mostrandoLogro = true;
+  const quieto = movimientoReducido();
+  if (logroActual) logroActual.atras();
   const toast = document.createElement('div');
   toast.className = 'logro-toast';
   toast.setAttribute('role', 'status');
-  const chispas = Array.from({ length: 8 }, (_, k) => `<i style="--a:${k * 45}deg"></i>`).join('');
+  const chispas = Array.from({ length: 10 }, (_, k) => `<i style="--a:${k * 36}deg"></i>`).join('');
   toast.innerHTML = `<span class="logro-toast-ico" style="--c:${l.color}">${iconoLogro(l.ico)}<span class="racha-chispas" aria-hidden="true">${chispas}</span></span>
-    <div><span class="logro-toast-rot">${t('logro.desbloqueado')}</span><b>${esc(l.nombre)}</b><small>${esc(l.desc)}</small></div>`;
+    <div><span class="logro-toast-rot">${t('logro.desbloqueado')}</span><b>${esc(l.nombre)}</b><small>${esc(l.desc)}</small></div>
+    <i class="logro-brillo" aria-hidden="true"></i>`;
   document.body.appendChild(toast);
-  requestAnimationFrame(() => requestAnimationFrame(() => toast.classList.add('visible')));
-  setTimeout(() => { sonar('logro'); vibrar('exito'); reiniciarClase(toast.querySelector('.logro-toast-ico'), 'estalla'); }, 180);
-  setTimeout(() => { toast.classList.remove('visible'); setTimeout(() => { toast.remove(); siguienteLogro(); }, 420); }, 3400);
+  const ico = toast.querySelector('.logro-toast-ico');
+  let fuera = false, tSig = null, tSale = null;
+  const salir = (rapido = false) => {
+    if (fuera) return;
+    fuera = true;
+    clearTimeout(tSale);
+    toast.style.pointerEvents = 'none';
+    const a = toast.animate([{ opacity: 1 }, { transform: 'translate3d(-50%,-24px,0) scale(.96)', opacity: 0 }],
+      { duration: rapido ? 140 : 220, easing: 'cubic-bezier(.4,0,1,1)', fill: 'forwards' });
+    a.onfinish = () => toast.remove();
+  };
+  const seguir = () => { clearTimeout(tSig); tSig = null; siguienteLogro(); };
+  logroActual = {
+    atras: () => { // otro logro entra encima: este se va hacia atrás y se apaga
+      toast.classList.add('atras');
+      setTimeout(() => salir(), 260);
+    }
+  };
+  if (quieto) {
+    toast.classList.add('visible');
+    sonar('logro'); vibrar('exito');
+    tSale = setTimeout(salir, 1800);
+    tSig = setTimeout(seguir, 1900);
+  } else {
+    // Tarjeta: cae con resorte (sobre el transform de base -50% en X)
+    toast.animate(resorteKF(v => `translate3d(-50%,${(-130 + 130 * v).toFixed(1)}%,0) scale(${(0.9 + 0.1 * v).toFixed(3)})`, { ms: 520, zeta: 0.55 }),
+      { duration: 520, fill: 'backwards' });
+    toast.classList.add('visible');
+    // Insignia: entra volando y girando, se pasa de tamaño y rebota
+    ico.animate(resorteKF(v => `translate3d(${(-26 * (1 - v)).toFixed(1)}px,0,0) rotate(${(-35 * (1 - v)).toFixed(1)}deg) scale(${(0.2 + 0.8 * v).toFixed(3)})`, { ms: 620, zeta: 0.38 }),
+      { duration: 620, delay: 70, fill: 'backwards' });
+    setTimeout(() => { if (!fuera) { sonar('logro'); vibrar('exito'); ico.classList.add('estalla'); toast.classList.add('brilla'); } }, 150);
+    tSale = setTimeout(salir, ESTADA_LOGRO);
+    tSig = setTimeout(seguir, colaLogros.length ? SOLAPE_LOGRO : ESTADA_LOGRO + 120);
+  }
+  // Tocar la tarjeta: se va ya y entra el siguiente
+  toast.addEventListener('pointerdown', ev => { ev.stopPropagation(); salir(true); if (tSig) { clearTimeout(tSig); setTimeout(seguir, 90); } });
 }
 
 function pantallaPerfil() {

@@ -1,5 +1,5 @@
 // Pantallas: inicio, onboarding, mapa, juego, victoria y racha (+ modales).
-import { maia, maiaMini, maiaCara, ficha, logotipo, ICONO, sello, deco, TIPOS_DECO } from './arte.js';
+import { maia, maiaMini, maiaCara, ficha, logotipo, ICONO, sello } from './arte.js';
 import {
   crearPartida, ciclar, cerrar, completa, sellosGanados,
   siguientePaso, aplicarPaso, pendientes, vaciarPendientes, azar, NOMBRE
@@ -16,7 +16,20 @@ import {
 } from './legajo.js';
 
 const CONFIRMACION_MS = 2600;
-const DESPLAZAMIENTOS = [0, -64, -88, -48, 16, 64, 84, 44];
+// Mapa calendario: columnas (días de la semana) por piso y bajada corta.
+const DIAS_CAL = ['LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB', 'DOM'];
+const DIAS_LARGOS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+const COLS_PISO = { 5: 5, 6: 6 };
+const SUB_PISO = {
+  1: 'Lunes a viernes. Como corresponde.',
+  2: 'Ahora la semana tiene seis días.',
+  3: 'El domingo también se abolió.',
+  4: 'Después del domingo, lunes. Sin nada raro.',
+  5: 'De 9 a 17. Voluntariamente.',
+};
+// Respaldo si data/frases.json no trae 'mapa'
+const FRASES_MAPA = { lunes: ['{dia} {n}. Te toca.'], cierre: ['{dia} {n}. Cerramos la semana y te dejo ir. Mentira.'], finde: ['{dia} {n}. Te toca.'], general: ['{dia} {n}. Te toca.'] };
+const ESTRELLA_MINI = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z" fill="currentColor"/></svg>';
 
 let D = null;
 let raiz = null;
@@ -342,42 +355,46 @@ function pantallaMapa() {
   const totalSellos = ms.reduce((s, m) => s + m.niveles.reduce((a, nv) => a + estrellasDe(nv.id), 0), 0);
   const racha = rachaDias();
 
+  const fraseMapa = (col, cols, n) => {
+    const F = Object.assign({}, FRASES_MAPA, D.frases.mapa || {});
+    const lista = col === 0 ? F.lunes : col === cols - 1 ? F.cierre : col >= 5 ? F.finde : F.general;
+    return lista[n % lista.length].replace('{dia}', DIAS_LARGOS[col]).replace('{n}', n);
+  };
+
   let cuerpo = '';
   ms.forEach((m, mi) => {
     const abierto = mundoDesbloqueado(ms, mi);
+    const cols = COLS_PISO[m.tamano] || 7;
+    const hechos = m.niveles.filter(nv => estrellasDe(nv.id) > 0).length;
+    let actualCol = -1, actualN = 0;
+    const celdas = m.niveles.map((nv, ni) => {
+      const ab = nivelDesbloqueado(ms, mi, ni);
+      const est = estrellasDe(nv.id);
+      const actual = sig.mi === mi && sig.ni === ni && ab;
+      if (actual) { actualCol = ni % cols; actualN = nv.n; }
+      const clase = actual ? 'actual' : est ? 'hecho' : ab ? 'abierto' : 'bloqueado';
+      const sellos = est && !actual ? `<span class="cal-sellos" aria-hidden="true">${ESTRELLA_MINI.repeat(est)}</span>` : '';
+      return `<button class="cal-dia ${clase}" data-mundo="${mi}" data-nivel="${ni}" aria-label="Agenda ${nv.n}${est ? ', ' + est + ' sellos' : ''}${ab ? '' : ', bloqueada'}"><b>${nv.n}</b>${sellos}</button>`;
+    }).join('');
+    const sub = SUB_PISO[m.id] || `${m.dias[0]} a ${m.dias[m.dias.length - 1]}, de ${m.horas[0]} a ${m.horas[m.horas.length - 1]} h`;
     cuerpo += `
       <section class="mundo ${abierto ? '' : 'cerrado'}" data-mundo="${mi}">
         <header class="mundo-tarjeta">
           <div>
-            <span class="mundo-etiqueta">MUNDO ${mi + 1} · ${m.tamano}×${m.tamano}</span>
+            <span class="mundo-etiqueta">PISO ${mi + 1} · ${m.tamano}×${m.tamano}</span>
             <b>${esc(m.nombre)}</b>
-            <span class="mundo-sub">${esc(m.dias[0])} a ${esc(m.dias[m.dias.length - 1])}, de ${esc(m.horas[0])} a ${esc(m.horas[m.horas.length - 1])} h</span>
+            <span class="mundo-sub">${esc(sub)}</span>
           </div>
-          ${abierto ? `<button class="boton-memo" data-memo="${mi}" aria-label="Leer el memo de ${esc(m.nombre)}">${ICONO.memo}</button>` : `<span class="mundo-candado">${ICONO.candado}</span>`}
+          <div class="mundo-acciones">
+            <span class="mundo-avance">${hechos}/${m.niveles.length}</span>
+            ${abierto ? `<button class="boton-memo" data-memo="${mi}" aria-label="Leer el memo de ${esc(m.nombre)}">${ICONO.memo}</button>` : `<span class="mundo-candado">${ICONO.candado}</span>`}
+          </div>
         </header>
-        <div class="camino">
-          ${m.niveles.map((nv, ni) => {
-            const ab = nivelDesbloqueado(ms, mi, ni);
-            const est = estrellasDe(nv.id);
-            const actual = sig.mi === mi && sig.ni === ni && ab;
-            const dx = DESPLAZAMIENTOS[ni % DESPLAZAMIENTOS.length];
-            const clase = actual ? 'actual' : est ? 'hecho' : ab ? 'abierto' : 'bloqueado';
-            const cara = est && !actual ? ICONO.check : ab ? `<b>${nv.n}</b>` : ICONO.candado;
-            const lado = dx > 0 ? 'izq' : 'der';
-            // Decoración de oficina en el hueco libre al costado del camino (cada 2 agendas)
-            const pos = ni % 8;
-            const conDeco = !actual && ni > 0 && pos % 2 === 0;
-            const ladoDeco = pos === 2 || pos === 4 ? 'der' : 'izq';
-            const tipoDeco = TIPOS_DECO[(mi * 5 + ni / 2) % TIPOS_DECO.length];
-            const decoHTML = conDeco ? `<span class="deco ${ladoDeco}" style="--rot:${ladoDeco === 'der' ? 6 : -6}deg">${deco(tipoDeco)}</span>` : '';
-            return `<div class="nodo-fila" style="--dx:${dx}px">
-              <button class="nodo ${clase}" data-mundo="${mi}" data-nivel="${ni}" aria-label="Agenda ${nv.n}${est ? ', ' + est + ' sellos' : ''}${ab ? '' : ', bloqueada'}">${cara}</button>
-              ${est ? `<span class="nodo-sellos" aria-hidden="true">${[0, 1, 2].map(k => `<i class="${k < est ? 'on' : ''}"></i>`).join('')}</span>` : ''}
-              ${decoHTML}
-              ${actual ? `<span class="te-toca ${lado}">${maia('hablando', 'flota', 74)}<span class="burbuja chica">Te toca.</span></span>` : ''}
-            </div>`;
-          }).join('')}
+        <div class="cal" style="--cols:${cols}">
+          ${DIAS_CAL.slice(0, cols).map(d => `<span class="cal-cabeza">${d}</span>`).join('')}
+          ${celdas}
         </div>
+        ${actualCol >= 0 ? `<div class="cal-maia">${maia('hablando', 'flota', 60)}<p class="burbuja cal-burbuja">${esc(fraseMapa(actualCol, cols, actualN))}</p></div>` : ''}
       </section>`;
   });
 
@@ -392,7 +409,7 @@ function pantallaMapa() {
 
   el.querySelector('.pastilla-racha').addEventListener('click', () => pantallaRacha(() => pantallaMapa()));
   el.querySelector('.mapa-scroll').addEventListener('click', ev => {
-    const nodo = ev.target.closest('.nodo');
+    const nodo = ev.target.closest('.cal-dia');
     if (nodo) {
       if (nodo.classList.contains('bloqueado')) { nodo.classList.remove('niega'); void nodo.offsetWidth; nodo.classList.add('niega'); return; }
       entrarANivel(+nodo.dataset.mundo, +nodo.dataset.nivel);
@@ -404,7 +421,7 @@ function pantallaMapa() {
 
   const scroller = el.querySelector('.mapa-scroll');
   requestAnimationFrame(() => {
-    const obj = el.querySelector('.nodo.actual');
+    const obj = el.querySelector('.cal-dia.actual');
     if (!obj) return;
     const r = obj.getBoundingClientRect(), rs = scroller.getBoundingClientRect();
     scroller.scrollTop += r.top - rs.top - scroller.clientHeight * 0.45;

@@ -242,5 +242,11 @@
     "Una observación prescribió por antigüedad. No te acostumbres.",
     "Recuperaste un llamado de atención. El sistema olvida, pero no perdona.",
     "Pasó el tiempo reglamentario: una observación menos en tu legajo."
-  ]
+  ],
+  "mapa": {
+    "lunes": ["{dia} {n}. Arrancamos liviano. Por política, no por bondad.", "{dia} {n}. Lunes tranquilo. Disfrutalo, que dura poco."],
+    "cierre": ["{dia} {n}. Cerramos la semana y te dejo ir. Mentira.", "{dia} {n}. Último día de la semana. De esta semana."],
+    "finde": ["{dia} {n}. Fin de semana laborable. Lo votamos. Voté yo.", "{dia} {n}. Hoy es descanso activo. Activo de trabajo."],
+    "general": ["{dia} {n}. Fichá. Te estoy mirando con cariño.", "{dia} {n}. Tu agenda no se completa sola. Podría, pero no quiero.", "{dia} {n}. Un gran día para cumplir el cupo."]
+  }
 }

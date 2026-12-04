@@ -34,9 +34,12 @@ El tablero es la **agenda** de un empleado: **filas = días** (de arriba hacia a
 
 **Regla 2 — Cupo de Reuniones.** El número al costado de cada día y arriba de cada hora indica cuántas Reuniones tiene esa fila/columna. Se pone verde cuando se completa.
 
-Cada nivel tiene **una sola solución** y se resuelve **sin adivinar**, con dos tipos de razonamiento:
-- *Vecinas*: si una casilla tiene al lado dos actividades distintas, va la tercera.
+Cada nivel tiene **una sola solución** y se resuelve **sin adivinar**, con tres tipos de razonamiento:
+- *Trivial (vecinas)*: si una casilla tiene al lado dos actividades distintas, va la tercera.
 - *Cupo*: si un día ya completó su cupo, no lleva más Reuniones; si le faltan N y quedan exactamente N lugares posibles, van ahí.
+- *Cadena*: suponer un valor y ver que, con las reglas anteriores, en a lo sumo 2 rondas se llega a un absurdo (una casilla sin opción, un cupo que se pasa o no llega, dos iguales pegadas). Ej.: "Si acá fuera Reunión, la de abajo tendría que ser Pausa y el martes se pasaría de su cupo. Trabajo no, porque tiene Trabajo al lado. Queda Pausa."
+
+Dificultad (dic 2026): el generador arma las dadas evitando casillas "sandwich" (vacías entre dos colores distintos al arrancar), minimiza dadas y mide cada nivel por sus pasos (trivial / cupo / cadena). `verificar-niveles.mjs` imprime esas estadísticas por mundo y la curva por nivel.
 
 ## 3. Mecánica de juego
 
@@ -54,15 +57,15 @@ Cada nivel tiene **una sola solución** y se resuelve **sin adivinar**, con dos 
 
 | Mundo | Nombre sugerido | Grilla | Días | Horas | Niveles |
 |---|---|---|---|---|---|
-| 1 | Inducción | 5×5 | Lun–Vie | 9–13 | 20 |
-| 2 | Sábados de desarrollo personal | 6×6 | Lun–Sáb | 9–14 | 20 |
+| 1 | Inducción | 5×5 | Lun–Vie | 9–13 | 30 |
+| 2 | Sábados de desarrollo personal | 6×6 | Lun–Sáb | 9–14 | 30 |
 | 3 | Abolimos el fin de semana | 7×7 | Lun–Dom | 9–15 | 30 |
 | 4 | Sprint continuo | 8×8 | Lun–Dom, Lun | 9–16 | 30 |
 | 5 | Jornada completa | 9×9 | Lun–Dom, Lun, Mar | 9–17 | 30 |
 
-(v2: mundo 1 = 20 niveles, mundo 2 = 20 niveles. Mundo 1: niveles 1–5 tutorial muy fáciles; desde el 6 la dificultad sube rápido para que del 10 al 20 no aburra.)
+(v3: todos los mundos tienen 30 niveles. Los ids existentes, "1-1"…, se conservan; el progreso guardado sigue valiendo.)
 
-Dentro de cada mundo la dificultad sube en **serrucho** (fácil, fácil, difícil, baja de nuevo…) y el piso sube de a poco. Futuro (no en el prototipo): 8×8 a 10×10 con días que siguen ("Lun…Dom, Lun") y horas hasta 18h.
+**Mapa calendario**: cada mundo ("piso") es un calendario, una agenda por día y una semana por fila (Inducción L–V, Sábados L–S, el resto L–D). La dificultad sigue un **serrucho por semana**: el lunes es un respiro, sube hasta el último día de la fila, y el valle y el pico de cada semana quedan un poco más arriba que los de la anterior. Mundo 1: el nivel 1 es tutorial sin cupo y el 2 ya usa cupo. Futuro (no en el prototipo): 8×8 a 10×10 con días que siguen ("Lun…Dom, Lun") y horas hasta 18h.
 
 ## 5. Onboarding (como Meowdoku)
 

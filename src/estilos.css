@@ -186,6 +186,8 @@ button:focus-visible { outline: 3px solid var(--R); outline-offset: 2px; }
 .cal-dia.niega { animation: tiembla .35s; }
 .cal-sellos { display: flex; gap: 1px; height: 10px; }
 .cal-sellos svg { width: 10px; height: 10px; }
+.cal-tam { font-size: 11px; font-weight: 800; line-height: 1; height: 10px; color: #8A8EA8; letter-spacing: .01em; }
+.cal-dia.actual .cal-tam { color: var(--tinta); }
 .cal-maia { display: flex; align-items: center; gap: 10px; padding: 14px 0 0; }
 .cal-maia > svg { width: 60px; height: 60px; flex-shrink: 0; }
 .cal-burbuja { margin: 0; background: var(--papel); border: 2px solid var(--linea); border-radius: 16px 16px 16px 4px; padding: 9px 12px; font-size: 14px; font-weight: 800; line-height: 1.3; }

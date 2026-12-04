@@ -55,17 +55,21 @@ Dificultad (dic 2026): el generador arma las dadas evitando casillas "sandwich" 
 
 ## 4. Progresión del prototipo
 
-| Mundo | Nombre sugerido | Grilla | Días | Horas | Niveles |
-|---|---|---|---|---|---|
-| 1 | Inducción | 5×5 | Lun–Vie | 9–13 | 30 |
-| 2 | Sábados de desarrollo personal | 6×6 | Lun–Sáb | 9–14 | 30 |
-| 3 | Abolimos el fin de semana | 7×7 | Lun–Dom | 9–15 | 30 |
-| 4 | Sprint continuo | 8×8 | Lun–Dom, Lun | 9–16 | 30 |
-| 5 | Jornada completa | 9×9 | Lun–Dom, Lun, Mar | 9–17 | 30 |
+**Tamaño por nivel, no por mundo (v4, dic 2026).** Como en Meowdoku, cada agenda trae su propio tamaño; cada piso define un **rango** que se va abriendo:
 
-(v3: todos los mundos tienen 30 niveles. Los ids existentes, "1-1"…, se conservan; el progreso guardado sigue valiendo.)
+| Piso | Nombre | Rango | Semana del mapa | Niveles |
+|---|---|---|---|---|
+| 1 | Inducción | 5×5 a 6×6 | L–V (5) | 30 |
+| 2 | Sábados de desarrollo personal | 5×5 a 7×7 | L–S (6) | 30 |
+| 3 | Abolimos el fin de semana | 5×5 a 7×7 | L–D (7) | 30 |
+| 4 | Sprint continuo | 6×6 a 8×8 | L–D (7) | 30 |
+| 5 | Jornada completa | 6×6 a 9×9 | L–D (7) | 30 |
 
-**Mapa calendario**: cada mundo ("piso") es un calendario, una agenda por día y una semana por fila (Inducción L–V, Sábados L–S, el resto L–D). La dificultad sigue un **serrucho por semana**: el lunes es un respiro, sube hasta el último día de la fila, y el valle y el pico de cada semana quedan un poco más arriba que los de la anterior. Mundo 1: el nivel 1 es tutorial sin cupo y el 2 ya usa cupo. Futuro (no en el prototipo): 8×8 a 10×10 con días que siguen ("Lun…Dom, Lun") y horas hasta 18h.
+- Un tablero N×N tiene N días desde el lunes (más de 7: "…Dom, Lun, Mar") y N horas desde las 9.
+- **Mapa calendario**: cada piso es un calendario, una agenda por día y una semana por fila (el largo de la semana es tema del piso, no depende del tablero). Cada casilla sin hacer muestra el tamaño de su tablero ("6×6") para anticipar las grandes; las hechas muestran sus sellos.
+- **Serrucho por semana**: el lunes es un respiro, sube hasta el último día de la fila, y el valle y el pico de cada semana quedan un poco más arriba que los de la anterior. El tamaño es parte del serrucho (los primeros días tienden a tableros chicos, el último al más grande del rango) pero con azar sembrado: a veces un tablero grande temprano (**sorpresa**, con deducción más suave), a veces uno chico tarde (**respiro**), y una vez por piso un **jefe** un tamaño por encima del rango al cierre del "mes" (último día de la 4ª semana). Tope actual: 9×9 (`TAM_MAX`).
+- Tamaño mínimo: 5×5 (no hay 4×4). Piso 1: el nivel 1 es un 5×5 tutorial sin cupo y el 2 un 5×5 que ya usa cupo.
+- **Escala**: `planNivel(piso, posición)` y `generarNivel(piso, posición, intento)` son funciones puras (semilla FNV de "piso-nivel"); agregar pisos es agregar filas a la tabla `MUNDOS` del generador (los pisos sin fila usan `configMundo()` por defecto). `node tools/generar-niveles.mjs 7` genera 7 pisos. Los ids "m-n" se conservan, así que el progreso guardado sigue valiendo.
 
 ## 5. Onboarding (como Meowdoku)
 
@@ -92,12 +96,13 @@ Referencia de estilo: `referencias/estilo-ilustracion.jpg`. Fábrica alegre, rob
 ### `data/niveles.json`
 ```json
 {
-  "version": 1,
+  "version": 2,
   "mundos": [{
-    "id": 1, "nombre": "Inducción", "tamano": 5,
-    "dias": ["Lun","Mar","Mié","Jue","Vie"], "horas": ["9","10","11","12","13"],
+    "id": 1, "nombre": "Inducción", "sub": "Lunes a viernes. Como corresponde.", "cols": 5,
+    "tamRango": [5, 6], "tamMin": 5, "tamMax": 7,
     "niveles": [{
-      "id": "1-1", "n": 1, "dificultad": "facil",
+      "id": "1-1", "n": 1, "tamano": 5, "dias": ["Lun","Mar","Mié","Jue","Vie"], "horas": ["9","10","11","12","13"],
+      "dificultad": "facil", "evento": "jefe | sorpresa | respiro (opcional)",
       "dadas": [[0,2,"T"], [3,1,"R"]],
       "solucion": ["TRPTR", "..."],
       "cupoFilas": [2,1,0,2,1], "cupoCols": [1,2,1,0,2],
@@ -106,7 +111,7 @@ Referencia de estilo: `referencias/estilo-ilustracion.jpg`. Fábrica alegre, rob
   }]
 }
 ```
-`dificultad` ∈ `facil | medio | dificil`. `pasos` cubre todas las casillas vacías en un orden resoluble por humanos; `porque` en rioplatense, explicando qué casillas se descartan y por qué.
+`dificultad` ∈ `facil | medio | dificil` (terciles del piso, combinando tamaño y deducción). `tamRango` es el rango configurado (el que muestra el mapa); `tamMin/tamMax` incluyen al jefe. La UI acepta también datos viejos con `tamano/dias/horas` en el mundo. `pasos` cubre todas las casillas vacías en un orden resoluble por humanos; `porque` en rioplatense, explicando qué casillas se descartan y por qué.
 
 ### `data/frases.json`
 ```json

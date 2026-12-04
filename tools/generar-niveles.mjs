@@ -458,11 +458,9 @@ function construirNivel(N, sol, p, cf, cc, ctx) {
   return { sol, p, cf, cc, tr, nDadas, m: medir(N, nDadas, tr) };
 }
 
-function nivelTutorial(N, rng, objetivo, conCupo, ctx, usadas) {
+function nivelTutorial(N, rng, objetivo, conCupo, ctx) {
   for (let it = 0; it < 5000; it++) {
     const { s, cf, cc } = solucionAleatoria(N, rng);
-    const key = s.join('');
-    if (usadas.has(key)) continue;
     const p = minimizar(N, s, cf, cc, rng, conCupo, 1, objetivo);
     if (p.filter(Boolean).length > objetivo + 1) continue;
     const nv = construirNivel(N, s, p, cf, cc, ctx);
@@ -475,130 +473,189 @@ function nivelTutorial(N, rng, objetivo, conCupo, ctx, usadas) {
   throw new Error('no se pudo generar tutorial');
 }
 
-// Exigencias segun la posicion en el mundo (f de 0 a 1) y el mundo.
-function exigencias(id, f) {
-  const cad0 = [0, 0.4, 0.3, 0.2, 0.12, 0.08][id];
-  const minCad = f < cad0 ? 0 : 1 + Math.floor(((f - cad0) / (1 - cad0)) * (1 + Math.min(id, 4)) * 0.75);
+// Exigencias segun la dificultad buscada (f de 0 a 1), el mundo y el tamano del tablero.
+function exigencias(id, N, f) {
+  const cad0 = [0, 0.4, 0.3, 0.2, 0.12][id] ?? 0.08;
+  const minCad = f < cad0 ? 0 : 1 + Math.floor(((f - cad0) / (1 - cad0)) * (1 + Math.min(4, N - 4)) * 0.75);
   return {
-    minCupo: id === 1 ? Math.min(4, 2 + Math.floor(f * 4)) : Math.min(6, 2 + Math.floor(f * 5)),
+    minCupo: N <= 5 ? Math.min(N - 1, 2 + Math.floor(f * 4)) : Math.min(6, 2 + Math.floor(f * 5)),
     minCad,
-    maxTriv: 0.76 - 0.01 * (id - 1) - 0.2 * f,
+    maxTriv: 0.76 - 0.01 * (Math.min(id, 6) - 1) - 0.2 * f,
     maxSandw: f < 0.15 ? 3 : f < 0.5 ? 2 : 1,
     maxG: 0.34 - 0.16 * f,
   };
 }
 
-function generarMundo(cfg) {
-  const { id, nombre, N, total, pool: nPool, seed } = cfg;
-  const rng = mulberry32(seed);
-  const ctx = { horas: Array.from({ length: N }, (_, k) => String(9 + k)) };
-  const usadas = new Set();
-  const niveles = [];
-  // tutorial (solo mundo 1): el 1 sin cupo, el 2 ya con cupo
-  if (id === 1) {
-    const objs = [[12, false], [10, true]];
-    for (const [o, c] of objs) { const nv = nivelTutorial(N, rng, o, c, ctx, usadas); usadas.add(nv.sol.join('')); niveles.push(nv); }
+// ---------- tabla de mundos (pisos) ----------
+// Agregar un piso = agregar una fila. Los pisos sin fila usan configMundo() por defecto.
+//  tam: rango de tamanos de tablero del piso (cada nivel elige el suyo, ver planNivel).
+//  cols: largo de la semana en el mapa calendario (tema del piso, no depende del tablero).
+const NIVELES_POR_MUNDO = 30;
+const TAM_MIN = 5;           // no hay tableros mas chicos que 5×5
+const TAM_MAX = 9;           // tablero mas grande que existe por ahora (subir a 10 cuando la UI lo banque)
+const MUNDOS = [
+  { id: 1, nombre: 'Inducción', sub: 'Lunes a viernes. Como corresponde.', tam: [5, 6], cols: 5 },
+  { id: 2, nombre: 'Sábados de desarrollo personal', sub: 'Ahora la semana tiene seis días.', tam: [5, 7], cols: 6 },
+  { id: 3, nombre: 'Abolimos el fin de semana', sub: 'El domingo también se abolió.', tam: [5, 7], cols: 7 },
+  { id: 4, nombre: 'Sprint continuo', sub: 'Después del domingo, lunes. Sin nada raro.', tam: [6, 8], cols: 7 },
+  { id: 5, nombre: 'Jornada completa', sub: 'De 9 a 17. Voluntariamente.', tam: [6, 9], cols: 7 },
+];
+const SUB_RELLENO = ['Otro piso. Mismo sueldo.', 'El ascensor no para acá. Subí por la escalera.', 'Piso nuevo, políticas nuevas, vos igual.'];
+function configMundo(id) {
+  const fila = MUNDOS.find((m) => m.id === id);
+  if (fila) return { total: NIVELES_POR_MUNDO, ...fila };
+  const lo = Math.min(TAM_MAX - 2, 6 + Math.floor((id - 6) / 3));
+  return { id, nombre: `Piso ${id}`, sub: SUB_RELLENO[id % SUB_RELLENO.length], tam: [lo, TAM_MAX], cols: 7, total: NIVELES_POR_MUNDO };
+}
+
+// semilla de 32 bits a partir de un texto (FNV-1a)
+function semilla(txt) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < txt.length; i++) { h ^= txt.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+  return h >>> 0;
+}
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const DIAS_DE = (N) => Array.from({ length: N }, (_, i) => DIAS_ABR[i % 7]);
+const HORAS_DE = (N) => Array.from({ length: N }, (_, k) => String(9 + k));
+
+// Jefe: una vez por piso, un tablero por encima del rango, al cierre de un "mes"
+// (ultimo dia de la 4ta semana, o de la ultima semana completa si el piso es mas corto).
+function jefeDe(cfg) {
+  const semanasCompletas = Math.floor(cfg.total / cfg.cols);
+  if (semanasCompletas < 2) return -1;
+  return Math.min(4, semanasCompletas) * cfg.cols - 1;
+}
+
+// Plan de un nivel (funcion pura de piso y posicion): tamano del tablero y dificultad de deduccion.
+// Serrucho semanal: el lunes es un respiro y sube hasta el ultimo dia de la fila; cada semana
+// arranca y termina un poco mas arriba. El tamano es parte del serrucho, pero con azar sembrado:
+// a veces un tablero grande temprano ("sorpresa", con deduccion mas suave), a veces uno chico
+// tarde ("respiro") y una vez por piso un "jefe" por encima del rango.
+function planNivel(cfg, k) {
+  const { id, cols, total } = cfg;
+  const [lo, hi] = cfg.tam;
+  if (id === 1 && k < 2) return { N: Math.max(TAM_MIN, lo), q: 0, evento: 'tutorial', conCupo: k === 1 };
+  const semanas = Math.ceil(total / cols);
+  const w = Math.floor(k / cols), d = k % cols;
+  const t = d / (cols - 1), fw = semanas > 1 ? w / (semanas - 1) : 0;
+  const rng = mulberry32(semilla(`plan-${id}-${k}`));
+  const valle = 0.01 + 0.42 * fw, pico = Math.min(1, 0.55 + 0.45 * fw);
+  const c = clamp(valle + (pico - valle) * t + (rng() - 0.5) * 0.02, 0, 1);
+  if (k === jefeDe(cfg)) return { N: Math.min(TAM_MAX, hi + 1), q: c, evento: 'jefe' };
+  const span = hi - lo + 1;
+  const base = 0.6 * t + 0.4 * fw;
+  const N0 = lo + clamp(Math.floor((base + (rng() - 0.5) * 0.4) * span), 0, span - 1);
+  const r = rng();
+  if (t <= 0.5 && r < 0.13 && N0 < hi) return { N: hi, q: clamp(c - 0.3, 0, 1), evento: 'sorpresa' };
+  if (t > 0.5 && d < cols - 1 && r > 0.87 && N0 > lo) return { N: lo, q: c * 0.6, evento: 'respiro' };
+  // si salio mas grande (o chico) de lo esperado, compensa un poco con la deduccion
+  const esperado = lo + base * (span - 1);
+  return { N: N0, q: clamp(c - 0.12 * (N0 - esperado), 0, 1), evento: '' };
+}
+
+// Genera un nivel: funcion pura de (piso, posicion, intento). Arma candidatos con la semilla del
+// nivel y elige el que mas se acerca a la dificultad pedida (cuantil q de los candidatos).
+const LOTE = 8; // soluciones por tanda de candidatos
+function generarNivel(cfg, k, intento = 0) {
+  const plan = planNivel(cfg, k);
+  const { N } = plan;
+  const ctx = { horas: HORAS_DE(N) };
+  const rng = mulberry32(semilla(`nivel-${cfg.id}-${k + 1}-${intento}`));
+  if (plan.evento === 'tutorial') {
+    const objetivo = Math.round(N * N * (plan.conCupo ? 0.4 : 0.48));
+    return { plan, nv: nivelTutorial(N, rng, objetivo, plan.conCupo, ctx) };
   }
-  // pool: de cada solucion, una version con reglas basicas y otra minimizada con cadenas
-  const pool = [];
-  let intentos = 0;
-  while (pool.length < nPool && intentos++ < nPool * 20) {
-    const { s, cf, cc } = solucionAleatoria(N, rng);
-    const key = s.join('');
-    if (usadas.has(key)) continue;
-    usadas.add(key);
-    // A: reglas basicas, sin sandwiches nuevos. B: ademas cadenas. C: B sin la traba de sandwiches.
-    const pA = minimizar(N, construirDadas(N, s, cf, cc, rng), cf, cc, rng, true, 1, 0, true);
-    const pB = minimizar(N, pA, cf, cc, rng, true, 2, 0, true);
-    const pC = minimizar(N, pB, cf, cc, rng, true, 2, 0, false);
-    const vistos = new Set();
-    for (const pp of [pA, pB, pC]) {
-      const k = pp.map((x) => x || '.').join('');
-      if (vistos.has(k)) continue;
-      vistos.add(k);
-      const nv = construirNivel(N, s, pp, cf, cc, ctx);
-      if (nv) pool.push(nv);
+  const ex = exigencias(cfg.id, N, plan.q);
+  const cumple = (nv, r) => {
+    if (nv.m.cupo < ex.minCupo || nv.m.cad < ex.minCad) return r >= 3;
+    if (nv.nDadas > ex.maxG * N * N * (1 + 0.15 * r)) return false;
+    if (nv.m.sandw > ex.maxSandw + r) return false;
+    if (nv.m.fTriv > ex.maxTriv + 0.04 * r) return false;
+    return true;
+  };
+  const cands = [];
+  const vistos = new Set();
+  for (let tanda = 0; tanda < 6; tanda++) {
+    for (let s0 = 0; s0 < LOTE; s0++) {
+      const { s, cf, cc } = solucionAleatoria(N, rng);
+      // A: reglas basicas, sin sandwiches nuevos. B: ademas cadenas. C: B sin la traba de sandwiches.
+      const pA = minimizar(N, construirDadas(N, s, cf, cc, rng), cf, cc, rng, true, 1, 0, true);
+      const pB = minimizar(N, pA, cf, cc, rng, true, 2, 0, true);
+      const pC = minimizar(N, pB, cf, cc, rng, true, 2, 0, false);
+      for (const pp of [pA, pB, pC]) {
+        const key = s.join('') + pp.map((x) => x || '.').join('');
+        if (vistos.has(key)) continue;
+        vistos.add(key);
+        const nv = construirNivel(N, s, pp, cf, cc, ctx);
+        if (nv) cands.push(nv);
+      }
     }
-  }
-  pool.sort((a, b) => a.m.score - b.m.score);
-  if (process.env.DEBUG_POOL) {
-    const q = (arr, x) => arr.slice().sort((a, b) => a - b)[Math.floor(x * (arr.length - 1))].toFixed(2);
-    for (const k of ['fTriv', 'sandw', 'cad', 'cupo', 'score']) { const a = pool.map((nv) => nv.m[k]); console.log(`   ${k}: ${[0, 0.1, 0.25, 0.5, 0.75, 0.9, 1].map((x) => q(a, x)).join(' ')}`); }
-    const a = pool.map((nv) => nv.nDadas); console.log('   dadas: ' + [0, 0.1, 0.25, 0.5, 0.75, 0.9, 1].map((x) => q(a, x)).join(' '));
-  }
-  const libre = new Array(pool.length).fill(true);
-  const usadasSol = new Set(niveles.map((nv) => nv.sol.join('')));
-  const inicio = niveles.length;
-  const M = total - inicio;
-  // Serrucho por semanas del calendario: cada fila (semana) es un diente.
-  // El lunes es un respiro y la dificultad sube hasta el ultimo dia de la fila;
-  // el valle y el pico de cada semana quedan un poco mas arriba que los de la anterior.
-  const COLS = cfg.cols;
-  const semanas = Math.ceil(total / COLS);
-  const razonables = pool.filter((nv) => nv.nDadas / (N * N) <= 0.4).map((nv) => nv.m.score).sort((x, y) => x - y);
-  const cuantil = (x) => razonables[Math.round(x * (razonables.length - 1))];
-  for (let m = 0; m < M; m++) {
-    const k = inicio + m;
-    const w = Math.floor(k / COLS), d = k % COLS;
-    const fw = semanas > 1 ? w / (semanas - 1) : 0;
-    const valle = 0.01 + 0.42 * fw, pico = Math.min(1, 0.55 + 0.45 * fw);
-    let q = valle + (pico - valle) * (d / (COLS - 1)) + (rng() - 0.5) * 0.02;
-    q = Math.min(1, Math.max(0, q));
-    const fNivel = q;
-    const objetivo = cuantil(q);
-    const ex = exigencias(id, fNivel);
-    const cumple = (nv, r) => {
-      if (usadasSol.has(nv.sol.join(''))) return false;
-      if (nv.m.cupo < ex.minCupo || nv.m.cad < ex.minCad) return r >= 3;
-      if (nv.nDadas > ex.maxG * N * N * (1 + 0.15 * r)) return false;
-      if (nv.m.sandw > ex.maxSandw + r) return false;
-      if (nv.m.fTriv > ex.maxTriv + 0.04 * r) return false;
-      return true;
-    };
-    let elegido = -1;
-    for (let relajo = 0; relajo <= 4 && elegido < 0; relajo++) {
-      let mejor = Infinity;
-      pool.forEach((nv, k) => {
-        if (!libre[k] || !cumple(nv, relajo)) return;
+    const razonables = cands.filter((nv) => nv.nDadas / (N * N) <= 0.4).map((nv) => nv.m.score).sort((x, y) => x - y);
+    if (!razonables.length) continue;
+    const objetivo = razonables[Math.round(plan.q * (razonables.length - 1))];
+    // tolerancia: en las primeras tandas solo acepta candidatos cerca del objetivo
+    const tol = tanda < 4 ? 0.08 * (razonables[razonables.length - 1] - razonables[0]) : Infinity;
+    // con pocas tandas solo acepta sin relajar mucho; en la ultima, lo que haya
+    const maxRelajo = tanda < 2 ? 0 : tanda < 5 ? 2 : 6;
+    for (let relajo = 0; relajo <= maxRelajo; relajo++) {
+      let mejor = null, dmin = Infinity;
+      for (const nv of cands) {
+        if (!cumple(nv, relajo)) continue;
         const dd = Math.abs(nv.m.score - objetivo);
-        if (dd < mejor) { mejor = dd; elegido = k; }
-      });
-      if (elegido >= 0 && relajo > 0) console.warn(`  mundo ${id} nivel ${inicio + m + 1}: exigencias relajadas (${relajo})`);
+        if (dd < dmin) { dmin = dd; mejor = nv; }
+      }
+      if (mejor && dmin <= tol) return { plan, nv: mejor, relajo, tandas: tanda + 1 };
     }
-    if (elegido < 0) throw new Error(`mundo ${id}: pool insuficiente`);
-    libre[elegido] = false;
-    usadasSol.add(pool[elegido].sol.join(''));
-    niveles.push(pool[elegido]);
   }
-  // dificultad por terciles de puntaje
-  const orden = niveles.map((n) => n.m.score).sort((a, b) => a - b);
-  const t1 = orden[Math.floor(total / 3)], t2 = orden[Math.floor((2 * total) / 3)];
-  const salida = niveles.map((nv, k) => {
-    let dif = nv.m.score < t1 ? 'facil' : nv.m.score < t2 ? 'medio' : 'dificil';
-    if (id === 1 && k < 2) dif = 'facil';
-    return {
-      id: `${id}-${k + 1}`, n: k + 1, dificultad: dif,
+  throw new Error(`piso ${cfg.id} nivel ${k + 1}: no se encontro candidato`);
+}
+
+function generarMundo(cfg, usadas) {
+  const niveles = [];
+  for (let k = 0; k < cfg.total; k++) {
+    let r = null;
+    // si (muy raro) repite una solucion de otro nivel, se prueba con el intento siguiente
+    for (let intento = 0; !r || usadas.has(r.plan.N + r.nv.sol.join('')); intento++) r = generarNivel(cfg, k, intento);
+    usadas.add(r.plan.N + r.nv.sol.join(''));
+    if (r.relajo > 1) console.warn(`  piso ${cfg.id} nivel ${k + 1}: exigencias relajadas (${r.relajo})`);
+    niveles.push(r);
+  }
+  // dificultad por terciles de un puntaje combinado (deduccion + tamano)
+  const comb = (r) => r.nv.m.score + 0.6 * (r.plan.N - cfg.tam[0]);
+  const orden = niveles.map(comb).sort((a, b) => a - b);
+  const t1 = orden[Math.floor(cfg.total / 3)], t2 = orden[Math.floor((2 * cfg.total) / 3)];
+  const salida = niveles.map((r, k) => {
+    const { nv, plan } = r;
+    const N = plan.N;
+    let dif = comb(r) < t1 ? 'facil' : comb(r) < t2 ? 'medio' : 'dificil';
+    if (plan.evento === 'tutorial') dif = 'facil';
+    if (plan.evento === 'jefe') dif = 'dificil';
+    const o = {
+      id: `${cfg.id}-${k + 1}`, n: k + 1, tamano: N, dias: DIAS_DE(N), horas: HORAS_DE(N), dificultad: dif,
+    };
+    if (plan.evento && plan.evento !== 'tutorial') o.evento = plan.evento;
+    Object.assign(o, {
       dadas: aDadas(N, nv.p),
       solucion: Array.from({ length: N }, (_, i) => nv.sol.slice(i * N, i * N + N).join('')),
       cupoFilas: nv.cf, cupoCols: nv.cc,
       pasos: nv.tr.pasos.map((p) => ({ r: p.i, c: p.j, v: p.v, tipo: p.tipo === 'vecinas' ? 'trivial' : p.tipo === 'cadena' ? 'cadena' : 'cupo', porque: p.porque })),
-    };
+    });
+    return o;
   });
-  console.log(`  mundo ${id}: pool ${pool.length}, ` + niveles.map((nv) => `${nv.nDadas}d/${nv.m.cupo}c/${nv.m.cad}k`).join(' '));
-  return { id, nombre, tamano: N, dias: Array.from({ length: N }, (_, i) => DIAS_ABR[i % 7]), horas: ctx.horas, niveles: salida };
+  console.log(`  piso ${cfg.id}: ` + niveles.map((r) => `${r.plan.N}:${r.nv.nDadas}d/${r.nv.m.cad}k`).join(' '));
+  const tams = salida.map((nv) => nv.tamano);
+  return {
+    id: cfg.id, nombre: cfg.nombre, sub: cfg.sub, cols: cfg.cols,
+    tamMin: Math.min(...tams), tamMax: Math.max(...tams), tamRango: cfg.tam,
+    niveles: salida,
+  };
 }
 
-// los textos de los pasos usan nombres de dias completos; ctx.horas se usa en columnas
-const MUNDOS = [
-  { id: 1, nombre: 'Inducción', N: 5, total: 30, cols: 5, pool: 700, seed: 1101 },
-  { id: 2, nombre: 'Sábados de desarrollo personal', N: 6, total: 30, cols: 6, pool: 600, seed: 2202 },
-  { id: 3, nombre: 'Abolimos el fin de semana', N: 7, total: 30, cols: 7, pool: 500, seed: 3303 },
-  { id: 4, nombre: 'Sprint continuo', N: 8, total: 30, cols: 7, pool: 450, seed: 4404 },
-  { id: 5, nombre: 'Jornada completa', N: 9, total: 30, cols: 7, pool: 450, seed: 5505 },
-];
-
+// Uso: node tools/generar-niveles.mjs [cantidad de pisos]   (por defecto los 5 de la tabla)
+const CANT = +process.argv[2] || MUNDOS.length;
 const t0 = Date.now();
-const datos = { version: 1, mundos: MUNDOS.map(generarMundo) };
+const usadas = new Set();
+const datos = { version: 2, mundos: Array.from({ length: CANT }, (_, i) => generarMundo(configMundo(i + 1), usadas)) };
 mkdirSync(join(RAIZ, 'data'), { recursive: true });
 writeFileSync(join(RAIZ, 'data', 'niveles.json'), JSON.stringify(datos, null, 1) + '\n');
 console.log(`data/niveles.json generado en ${((Date.now() - t0) / 1000).toFixed(1)}s`);

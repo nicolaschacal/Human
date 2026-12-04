@@ -146,19 +146,26 @@ const resumen = []; const curvas = [];
 const tableros = new Set();
 const soluciones = new Set();
 let totalNiveles = 0;
-const ESPERADO = { 1: [5, 30], 2: [6, 30], 3: [7, 30], 4: [8, 30], 5: [9, 30] };
+const DIAS_ABR = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+const NIVELES_POR_MUNDO = 30;
 
-if (datos.mundos.length !== 5) fallo('raiz', 'se esperaban 5 mundos');
-if (datos.version !== 1) fallo('raiz', 'version != 1');
+if (datos.mundos.length < 5) fallo('raiz', 'se esperaban al menos 5 mundos');
+if (datos.version !== 2) fallo('raiz', 'version != 2');
 for (const mundo of datos.mundos) {
-  const [Ne, Le] = ESPERADO[mundo.id] || [];
-  const N = mundo.tamano;
-  if (N !== Ne) fallo(`mundo ${mundo.id}`, `tamano ${N} != ${Ne}`);
-  if (mundo.niveles.length !== Le) fallo(`mundo ${mundo.id}`, `niveles ${mundo.niveles.length} != ${Le}`);
-  if (mundo.dias.length !== N || mundo.horas.length !== N) fallo(`mundo ${mundo.id}`, 'dias/horas no coinciden con tamano');
-  const dadasN = []; let pasosTot = 0; const cuenta = { vecinas: 0, cupo: 0, cadena: 0 }; const tercios = [[0, 0], [0, 0], [0, 0]]; let sandw = 0; let arr = 0, arrTriv = 0; const puntos = []; const dist = { facil: 0, medio: 0, dificil: 0 };
+  if (mundo.niveles.length !== NIVELES_POR_MUNDO) fallo(`mundo ${mundo.id}`, `niveles ${mundo.niveles.length} != ${NIVELES_POR_MUNDO}`);
+  if (![5, 6, 7].includes(mundo.cols)) fallo(`mundo ${mundo.id}`, `cols ${mundo.cols}`);
+  const [lo, hi] = mundo.tamRango || [];
+  const tams = mundo.niveles.map((nv) => nv.tamano);
+  if (Math.min(...tams) !== mundo.tamMin || Math.max(...tams) !== mundo.tamMax) fallo(`mundo ${mundo.id}`, 'tamMin/tamMax no coinciden');
+  if (mundo.niveles.filter((nv) => nv.evento === 'jefe').length > 1) fallo(`mundo ${mundo.id}`, 'mas de un jefe');
+  const dadasN = []; let pasosTot = 0; const cuenta = { vecinas: 0, cupo: 0, cadena: 0 }; const tercios = [[0, 0], [0, 0], [0, 0]]; let sandw = 0; let arr = 0, arrTriv = 0; const puntos = []; const tamanos = []; const dist = { facil: 0, medio: 0, dificil: 0 };
   mundo.niveles.forEach((nv, idxNv) => {
     const id = nv.id; totalNiveles++;
+    const N = nv.tamano;
+    if (!(N >= 5 && N <= 10)) { fallo(id, `tamano ${N}`); return; }
+    if (N < lo || N > hi + (nv.evento === 'jefe' ? 1 : 0)) fallo(id, `tamano ${N} fuera del rango ${lo}-${hi}`);
+    if (JSON.stringify(nv.dias) !== JSON.stringify(Array.from({ length: N }, (_, i) => DIAS_ABR[i % 7]))) fallo(id, 'dias mal');
+    if (JSON.stringify(nv.horas) !== JSON.stringify(Array.from({ length: N }, (_, i) => String(9 + i)))) fallo(id, 'horas mal');
     if (id !== `${mundo.id}-${idxNv + 1}` || nv.n !== idxNv + 1) fallo(id, 'id/n incorrectos');
     if (!(nv.dificultad in dist)) { fallo(id, 'dificultad invalida'); } else dist[nv.dificultad]++;
     const sol = nv.solucion;
@@ -208,6 +215,7 @@ for (const mundo of datos.mundos) {
     tercio[0]++; tercio[1] += cadenasNivel;
     // puntaje de dificultad (0-100 aprox.): pocas dadas, pasos de cupo y sobre todo cadenas
     const np = nv.pasos.length || 1;
+    tamanos.push(N);
     puntos.push(Math.round(100 * (0.3 * (1 - nv.dadas.length / (N * N)) + 0.3 * (cn.cupo / np) + 1.2 * (cn.cadena / np) + 0.012 * cn.cadena)));
     // (e) duplicados
     const kt = JSON.stringify([sol, nv.dadas]);
@@ -217,11 +225,12 @@ for (const mundo of datos.mundos) {
   });
   const ord = dadasN.slice().sort((a, b) => a - b);
   const med = ord.length % 2 ? ord[(ord.length - 1) / 2] : (ord[ord.length / 2 - 1] + ord[ord.length / 2]) / 2;
-  curvas.push({ mundo: mundo.id, cols: mundo.id === 1 ? 5 : mundo.id === 2 ? 6 : 7, puntos });
+  curvas.push({ mundo: mundo.id, cols: mundo.cols, puntos, tamanos, jefe: mundo.niveles.findIndex((nv) => nv.evento === 'jefe') });
   const pct = (x) => `${Math.round((100 * x) / pasosTot)}%`;
   const L = mundo.niveles.length;
   resumen.push({
-    mundo: mundo.id, tam: `${N}x${N}`, niveles: L,
+    mundo: mundo.id, tam: `${mundo.tamMin}-${mundo.tamMax}`, niveles: L,
+    'tamaños': [5, 6, 7, 8, 9, 10].filter((n) => tamanos.includes(n)).map((n) => `${n}:${tamanos.filter((x) => x === n).length}`).join(' '),
     'dadas prom': +(dadasN.reduce((a, b) => a + b, 0) / L).toFixed(1), 'dadas min/med/max': `${ord[0]}/${med}/${ord[L - 1]}`,
     trivial: pct(cuenta.vecinas), cupo: pct(cuenta.cupo), cadena: pct(cuenta.cadena),
     'sandw. inicio': +(sandw / L).toFixed(1), 'triv. 5 primeros': `${Math.round((100 * arrTriv) / arr)}%`,
@@ -229,23 +238,26 @@ for (const mundo of datos.mundos) {
     'f/m/d': `${dist.facil}/${dist.medio}/${dist.dificil}`,
   });
 }
-if (totalNiveles !== 150) fallo('raiz', `total niveles ${totalNiveles} != 150`);
+if (totalNiveles !== NIVELES_POR_MUNDO * datos.mundos.length) fallo('raiz', `total niveles ${totalNiveles}`);
 
 console.log('Dificultad por mundo: dadas; % de pasos trivial (dos vecinas distintas) / cupo / cadena (suponer y descartar);\n"sandw. inicio" = casillas que arrancan entre dos colores distintos (prom.); cadenas por nivel en el 1er/2do/3er tercio del mundo;\n"triv. 5 primeros" = % de triviales entre los 5 primeros pasos de cada nivel');
 console.table(resumen);
 // Curva de dificultad por nivel, cortada por semanas del calendario (serrucho: lunes facil, fin de semana dificil)
 const BARRAS = '▁▂▃▄▅▆▇█';
-const maxP = Math.max(...curvas.flatMap((c) => c.puntos)), minP = Math.min(...curvas.flatMap((c) => c.puntos));
-console.log('\nDificultad por nivel (escala comun a todos los mundos; | = cambio de semana)');
+// Dificultad combinada aprox.: puntaje de deduccion + 12 por cada fila/columna arriba de 5×5
+const combinada = (c, k) => c.puntos[k] + 12 * (c.tamanos[k] - 5);
+const todas = curvas.flatMap((c) => c.puntos.map((_, k) => combinada(c, k)));
+const maxP = Math.max(...todas), minP = Math.min(...todas);
+console.log('\nPor nivel, semana por semana: tamaño/puntaje de deducción (J = jefe). Barra = dificultad combinada (tamaño + deducción), escala común');
 for (const c of curvas) {
-  let spark = '', nums = [];
+  let spark = ''; const semanas = [];
   c.puntos.forEach((x, k) => {
-    if (k && k % c.cols === 0) { spark += '|'; nums.push('|'); }
-    spark += BARRAS[Math.min(7, Math.floor(((x - minP) / (maxP - minP + 1)) * 8))];
-    nums.push(x);
+    if (k % c.cols === 0) { if (k) spark += '|'; semanas.push([]); }
+    spark += BARRAS[Math.min(7, Math.floor(((combinada(c, k) - minP) / (maxP - minP + 1)) * 8))];
+    semanas[semanas.length - 1].push(`${c.tamanos[k]}/${String(x).padStart(2)}${k === c.jefe ? 'J' : ' '}`);
   });
   console.log(`mundo ${c.mundo}: ${spark}`);
-  console.log(`         ${nums.join(' ')}`);
+  semanas.forEach((s, w) => console.log(`   sem ${w + 1}: ${s.join(' ')}`));
 }
 if (errores.length) {
   console.error(`FALLAS (${errores.length}):`);

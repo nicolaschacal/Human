@@ -18,11 +18,11 @@
     }
   ],
   "memoMundo": {
-    "1": "Bienvenido a la Inducción. Tu agenda es de lunes a viernes, de 9 a 13 h. Es solo un ensayo, aunque ya estés en tu legajo.",
-    "2": "Comunicado: los sábados ahora cuentan como desarrollo personal. Tu desarrollo personal será trabajar. La agenda crece a 6x6, de nada.",
-    "3": "Abolimos el fin de semana. El domingo también se abolió, por solidaridad. Las agendas pasan a 7x7. Felicitaciones por el ascenso de carga.",
+    "1": "Bienvenido a la Inducción. Tu agenda es de lunes a viernes, de 9 a 13 h, y crece cuando el algoritmo lo decide. Es solo un ensayo, aunque ya estés en tu legajo.",
+    "2": "Comunicado: los sábados ahora cuentan como desarrollo personal. Tu desarrollo personal será trabajar. Algunas agendas llegan a 7x7, de nada.",
+    "3": "Abolimos el fin de semana. El domingo también se abolió, por solidaridad. Las agendas llegan a 7x7. Felicitaciones por el ascenso de carga.",
     "4": "La semana ahora es un sprint continuo: después del domingo viene el lunes, sin nada raro en el medio. Como debe ser.",
-    "5": "Jornada completa de 9 a 17, en sprints de 9 días. Las horas extra son voluntarias. Obligatoriamente voluntarias."
+    "5": "Jornada completa: hay agendas de 9 a 17, en sprints de 9 días. Las horas extra son voluntarias. Obligatoriamente voluntarias."
   },
   "inicioNivel": [
     "Recordatorio: las Pausas son un derecho. Solicitarlas es un trámite.",

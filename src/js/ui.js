@@ -4,7 +4,7 @@ import {
   crearPartida, ciclar, cerrar, completa, sellosGanados,
   siguientePaso, aplicarPaso, pendientes, vaciarPendientes, azar, NOMBRE
 } from './juego.js';
-import { crearTablero } from './tablero.js';
+import { crearTablero, etiquetas } from './tablero.js';
 import { mostrarAnuncio } from './anuncios.js';
 import {
   estrellasDe, registrarVictoria, tutorialVisto, marcarTutorial, memoVisto, marcarMemo,
@@ -19,7 +19,15 @@ const CONFIRMACION_MS = 2600;
 // Mapa calendario: columnas (días de la semana) por piso y bajada corta.
 const DIAS_CAL = ['LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB', 'DOM'];
 const DIAS_LARGOS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
-const COLS_PISO = { 5: 5, 6: 6 };
+const COLS_PISO = { 5: 5, 6: 6 }; // respaldo para datos viejos (un tamaño por mundo)
+const tamDe = (m, nv) => nv.tamano || nv.solucion.length;
+// Rango de tamaños de tablero de un piso: "5×5 a 6×6" (o "5×5" si es uno solo).
+// Usa el rango configurado del piso: el "jefe" (uno más grande) queda como sorpresa.
+function rangoPiso(m) {
+  const ts = m.niveles.map(nv => tamDe(m, nv));
+  const [lo, hi] = m.tamRango || [Math.min(...ts), Math.max(...ts)];
+  return lo === hi ? `${lo}×${lo}` : `${lo}×${lo} a ${hi}×${hi}`;
+}
 const SUB_PISO = {
   1: 'Lunes a viernes. Como corresponde.',
   2: 'Ahora la semana tiene seis días.',
@@ -364,7 +372,7 @@ function pantallaMapa() {
   let cuerpo = '';
   ms.forEach((m, mi) => {
     const abierto = mundoDesbloqueado(ms, mi);
-    const cols = COLS_PISO[m.tamano] || 7;
+    const cols = m.cols || COLS_PISO[m.tamano] || 7;
     const hechos = m.niveles.filter(nv => estrellasDe(nv.id) > 0).length;
     let actualCol = -1, actualN = 0;
     const celdas = m.niveles.map((nv, ni) => {
@@ -373,15 +381,19 @@ function pantallaMapa() {
       const actual = sig.mi === mi && sig.ni === ni && ab;
       if (actual) { actualCol = ni % cols; actualN = nv.n; }
       const clase = actual ? 'actual' : est ? 'hecho' : ab ? 'abierto' : 'bloqueado';
-      const sellos = est && !actual ? `<span class="cal-sellos" aria-hidden="true">${ESTRELLA_MINI.repeat(est)}</span>` : '';
-      return `<button class="cal-dia ${clase}" data-mundo="${mi}" data-nivel="${ni}" aria-label="Agenda ${nv.n}${est ? ', ' + est + ' sellos' : ''}${ab ? '' : ', bloqueada'}"><b>${nv.n}</b>${sellos}</button>`;
+      const t = tamDe(m, nv);
+      // hechas: sus sellos; el resto: el tamaño del tablero, para anticipar las grandes
+      const pie = est && !actual
+        ? `<span class="cal-sellos" aria-hidden="true">${ESTRELLA_MINI.repeat(est)}</span>`
+        : `<span class="cal-tam" aria-hidden="true">${t}×${t}</span>`;
+      return `<button class="cal-dia ${clase}" data-mundo="${mi}" data-nivel="${ni}" aria-label="Agenda ${nv.n}, ${t} por ${t}${est ? ', ' + est + ' sellos' : ''}${ab ? '' : ', bloqueada'}"><b>${nv.n}</b>${pie}</button>`;
     }).join('');
-    const sub = SUB_PISO[m.id] || `${m.dias[0]} a ${m.dias[m.dias.length - 1]}, de ${m.horas[0]} a ${m.horas[m.horas.length - 1]} h`;
+    const sub = m.sub || SUB_PISO[m.id] || 'Otro piso. Mismo sueldo.';
     cuerpo += `
       <section class="mundo ${abierto ? '' : 'cerrado'}" data-mundo="${mi}">
         <header class="mundo-tarjeta">
           <div>
-            <span class="mundo-etiqueta">PISO ${mi + 1} · ${m.tamano}×${m.tamano}</span>
+            <span class="mundo-etiqueta">PISO ${mi + 1} · ${rangoPiso(m)}</span>
             <b>${esc(m.nombre)}</b>
             <span class="mundo-sub">${esc(sub)}</span>
           </div>
@@ -518,7 +530,8 @@ function pantallaJuego(mi, ni) {
   }
 
   function mostrarPista(paso) {
-    const dia = m.dias[paso.r], hora = m.horas[paso.c];
+    const { dias, horas } = etiquetas(m, nivel);
+    const dia = dias[paso.r] + (paso.r >= 7 ? ' 2' : ''), hora = horas[paso.c];
     pistaEl.querySelector('.pista-titulo').textContent = `Pista: ${dia} a las ${hora} h va ${NOMBRE[paso.v]}`;
     pistaEl.querySelector('.pista-porque').textContent = paso.porque || 'Esta casilla salía sola. Igual lo anotamos como capacitación.';
     pistaEl.hidden = false;

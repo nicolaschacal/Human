@@ -7,8 +7,14 @@ const ESQUINA = 30;          // ancho de la columna de días (y de la MAIA de la
 const CABECERA = 44;         // alto de la fila de horas
 export const SOLO_COLOR_DESDE = Infinity; // las fichas siempre llevan ícono (poner 8 para probar solo color desde 8×8)
 
+// Cada nivel trae su tamaño y sus etiquetas (días/horas); los datos viejos las tenían en el mundo.
+export function etiquetas(mundo, nivel) {
+  return { dias: nivel.dias || mundo.dias, horas: nivel.horas || mundo.horas };
+}
+
 export function crearTablero(envoltura, p, mundo, onToque) {
   const n = p.n;
+  const { dias, horas } = etiquetas(mundo, p.nivel);
   const soloColor = n >= SOLO_COLOR_DESDE;
   const el = document.createElement('div');
   el.className = 'tablero recien' + (soloColor ? ' solo-color' : '') + (n >= 8 ? ' chico' : '');
@@ -19,10 +25,10 @@ export function crearTablero(envoltura, p, mundo, onToque) {
 
   let html = `<div class="esquina" title="MAIA supervisa esta agenda" aria-hidden="true">${maiaMini('sospechosa')}</div>`;
   for (let c = 0; c < n; c++) {
-    html += `<div class="cab cab-hora" role="columnheader"><span class="cab-txt">${mundo.horas[c]}</span><span class="cupo" data-col="${c}">${p.nivel.cupoCols[c]}</span></div>`;
+    html += `<div class="cab cab-hora" role="columnheader"><span class="cab-txt">${horas[c]}</span><span class="cupo" data-col="${c}">${p.nivel.cupoCols[c]}</span></div>`;
   }
   for (let r = 0; r < n; r++) {
-    html += `<div class="cab cab-dia" role="rowheader"><span class="cab-txt">${mundo.dias[r]}</span><span class="cupo" data-fila="${r}">${p.nivel.cupoFilas[r]}</span></div>`;
+    html += `<div class="cab cab-dia" role="rowheader"><span class="cab-txt">${dias[r]}</span><span class="cupo" data-fila="${r}">${p.nivel.cupoFilas[r]}</span></div>`;
     for (let c = 0; c < n; c++) {
       html += `<button class="celda" data-r="${r}" data-c="${c}" role="gridcell" style="--d:${r + c}"></button>`;
     }
@@ -85,7 +91,7 @@ export function crearTablero(envoltura, p, mundo, onToque) {
     b.classList.toggle('dada', cel.estado === 'dada');
     b.classList.toggle('fija', cel.estado === 'fija');
     b.classList.toggle('pendiente', cel.estado === 'pendiente');
-    const dia = mundo.dias[r], hora = mundo.horas[c] + ' h';
+    const dia = dias[r], hora = horas[c] + ' h';
     const que = cel.v ? NOMBRE[cel.v] : 'vacía';
     b.setAttribute('aria-label', `${dia}, ${hora}: ${que}${cel.estado === 'dada' || cel.estado === 'fija' ? ', fija' : ''}`);
   }

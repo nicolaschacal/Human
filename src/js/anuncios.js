@@ -3,11 +3,12 @@
 // Para un SDK real de rewarded video, reemplazar el cuerpo de la promesa por la llamada al SDK
 // y resolver cuando el SDK confirme la recompensa.
 import { maia } from './arte.js';
+import { t } from './i18n.js';
 
 const DURACION = 3000;
 const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 
-export function mostrarAnuncio({ titulo = 'Pausa publicitaria obligatoria', subtitulo = '', frase = '', recompensa = '' } = {}) {
+export function mostrarAnuncio({ titulo = t('anuncio.titulo'), subtitulo = '', frase = '', recompensa = '' } = {}) {
   return new Promise(resolve => {
     const capa = document.createElement('div');
     capa.className = 'capa capa-anuncio';
@@ -17,7 +18,7 @@ export function mostrarAnuncio({ titulo = 'Pausa publicitaria obligatoria', subt
     capa.innerHTML = `
       <div class="anuncio">
         <div class="anuncio-arriba">
-          <span class="anuncio-etiqueta">PUBLICIDAD</span>
+          <span class="anuncio-etiqueta">${t('anuncio.publicidad')}</span>
           <span class="anuncio-cuenta" aria-live="polite">3</span>
         </div>
         <div class="anuncio-centro">
@@ -28,7 +29,7 @@ export function mostrarAnuncio({ titulo = 'Pausa publicitaria obligatoria', subt
         </div>
         <div class="anuncio-progreso"><span></span></div>
         ${recompensa ? `<p class="anuncio-recompensa">${esc(recompensa)}</p>` : ''}
-        <button class="boton boton-claro anuncio-seguir" disabled>Esperá 3 s…</button>
+        <button class="boton boton-claro anuncio-seguir" disabled>${t('anuncio.espera', { n: 3 })}</button>
       </div>`;
     document.body.appendChild(capa);
     requestAnimationFrame(() => capa.classList.add('visible'));
@@ -40,11 +41,11 @@ export function mostrarAnuncio({ titulo = 'Pausa publicitaria obligatoria', subt
       quedan--;
       if (quedan > 0) {
         cuenta.textContent = quedan;
-        boton.textContent = `Esperá ${quedan} s…`;
+        boton.textContent = t('anuncio.espera', { n: quedan });
       } else {
         clearInterval(iv);
         cuenta.textContent = '✓';
-        boton.textContent = 'CONTINUAR';
+        boton.textContent = t('anuncio.continuar');
         boton.disabled = false;
         boton.focus();
       }

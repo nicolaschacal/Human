@@ -1,6 +1,7 @@
 // Tablero (la agenda): render y actualización de casillas, cupos y la MAIA de la esquina.
 import { iconoAct, maiaMini } from './arte.js';
 import { conteoReuniones, NOMBRE } from './juego.js';
+import { t, diaCorto, horaTxt } from './i18n.js';
 
 const GAPS = { 5: 6, 6: 5, 7: 4, 8: 4, 9: 3, 10: 3 };
 const ESQUINA = 30;          // ancho de la columna de días (y de la MAIA de la esquina)
@@ -21,14 +22,14 @@ export function crearTablero(envoltura, p, mundo, onToque) {
   setTimeout(() => el.classList.remove('recien'), 2 * n * 30 + 600);
   el.style.setProperty('--n', n);
   el.setAttribute('role', 'grid');
-  el.setAttribute('aria-label', 'Agenda: las filas son días y las columnas son horas');
+  el.setAttribute('aria-label', t('tablero.aria'));
 
-  let html = `<div class="esquina" title="MAIA supervisa esta agenda" aria-hidden="true">${maiaMini('sospechosa')}</div>`;
+  let html = `<div class="esquina" title="${t('tablero.maiaSupervisa')}" aria-hidden="true">${maiaMini('sospechosa')}</div>`;
   for (let c = 0; c < n; c++) {
     html += `<div class="cab cab-hora" role="columnheader"><span class="cab-txt">${horas[c]}</span><span class="cupo" data-col="${c}">${p.nivel.cupoCols[c]}</span></div>`;
   }
   for (let r = 0; r < n; r++) {
-    html += `<div class="cab cab-dia" role="rowheader"><span class="cab-txt">${dias[r]}</span><span class="cupo" data-fila="${r}">${p.nivel.cupoFilas[r]}</span></div>`;
+    html += `<div class="cab cab-dia" role="rowheader"><span class="cab-txt">${diaCorto(dias[r])}</span><span class="cupo" data-fila="${r}">${p.nivel.cupoFilas[r]}</span></div>`;
     for (let c = 0; c < n; c++) {
       html += `<button class="celda" data-r="${r}" data-c="${c}" role="gridcell" style="--d:${r + c}"></button>`;
     }
@@ -91,9 +92,9 @@ export function crearTablero(envoltura, p, mundo, onToque) {
     b.classList.toggle('dada', cel.estado === 'dada');
     b.classList.toggle('fija', cel.estado === 'fija');
     b.classList.toggle('pendiente', cel.estado === 'pendiente');
-    const dia = dias[r], hora = horas[c] + ' h';
-    const que = cel.v ? NOMBRE[cel.v] : 'vacía';
-    b.setAttribute('aria-label', `${dia}, ${hora}: ${que}${cel.estado === 'dada' || cel.estado === 'fija' ? ', fija' : ''}`);
+    const dia = diaCorto(dias[r]), hora = horaTxt(horas[c]);
+    const que = cel.v ? NOMBRE[cel.v] : t('tablero.vacia');
+    b.setAttribute('aria-label', `${dia}, ${hora}: ${que}${cel.estado === 'dada' || cel.estado === 'fija' ? t('tablero.fija') : ''}`);
   }
 
   // Muestra el valor equivocado (en rojo) antes de vaciar la casilla
@@ -114,7 +115,7 @@ export function crearTablero(envoltura, p, mundo, onToque) {
       nodo.dataset.pintado = '1';
       nodo.classList.toggle('completo', tiene === cupo);
       nodo.classList.toggle('excedido', tiene > cupo);
-      nodo.title = `Cupo de Reuniones: ${tiene} de ${cupo}`;
+      nodo.title = t('tablero.cupo', { n: tiene, c: cupo });
       nodo.setAttribute('aria-label', nodo.title);
     };
     cuposF.forEach((nodo, i) => pinta(nodo, filas[i], p.nivel.cupoFilas[i]));
@@ -150,6 +151,17 @@ export function crearTablero(envoltura, p, mundo, onToque) {
     if (col) for (let k = 0; k < n; k++) if (!fila || k !== r) marcar(celdas[k][c], Math.abs(k - r));
   }
 
+  // Zona de pista: brillo amarillo suave en las casillas y en los cupos de la fila/columna
+  function resaltarZona(zona, fila, colu) {
+    limpiarZona();
+    zona.forEach(([r, c]) => celdas[r][c].classList.add('zona'));
+    if (fila != null) cuposF[fila].classList.add('zona');
+    if (colu != null) cuposC[colu].classList.add('zona');
+  }
+  function limpiarZona() {
+    el.querySelectorAll('.zona').forEach(x => x.classList.remove('zona'));
+  }
+
   function ganar() { el.classList.add('ganado'); maiaBase('feliz'); }
 
   // Tamaño de casilla: todo el ancho disponible, sin pasarse del alto libre
@@ -170,6 +182,6 @@ export function crearTablero(envoltura, p, mundo, onToque) {
   actualizarTodo();
   return {
     el, celdas, actualizarCelda, actualizarCupos, actualizarTodo, titilar, apagar, efecto, ajustar,
-    pintarError, ganar, maiaReacciona, maiaBase, mirar, barrido
+    pintarError, resaltarZona, limpiarZona, ganar, maiaReacciona, maiaBase, mirar, barrido
   };
 }

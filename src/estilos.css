@@ -342,6 +342,15 @@ button:focus-visible { outline: 3px solid var(--R); outline-offset: 2px; }
 .celda.error { background: var(--error) !important; box-shadow: inset 0 -4px 0 #C2333B !important; animation: tiembla .4s; }
 @keyframes pista { 0%, 100% { box-shadow: 0 0 0 0 rgba(255,200,61,0); transform: none; } 30%, 70% { box-shadow: 0 0 0 7px rgba(255,200,61,.75), 0 0 22px 6px rgba(255,200,61,.45); transform: scale(1.06); } }
 .celda.pista { animation: pista 1.3s ease-in-out 2; }
+.celda.zona { box-shadow: 0 0 0 3px rgba(255,200,61,.8), 0 0 14px 3px rgba(255,200,61,.5), inset 0 3px 0 rgba(30,33,64,.06); z-index: 1; animation: zonaLatido 1.6s ease-in-out infinite; }
+.celda[data-v].zona { box-shadow: 0 0 0 3px rgba(255,200,61,.8), 0 0 14px 3px rgba(255,200,61,.5); }
+@keyframes zonaLatido { 50% { filter: brightness(1.06); } }
+.cupo.zona { background: var(--maia) !important; color: var(--tinta) !important; box-shadow: 0 0 0 3px rgba(255,200,61,.55); }
+.celda.vecina { outline: 3px solid var(--error); outline-offset: 2px; z-index: 2; }
+.pista-texto.mal { box-shadow: inset 0 0 0 2px var(--error); }
+.pista-texto.mal .pista-ico { background: var(--error); }
+.pista-texto.mal .pista-ico svg { stroke: #FFF; }
+.juego-botones .pista.respuesta { background: var(--maia); box-shadow: inset 0 -4px 0 var(--maia-osc); }
 .celda.toc { animation: tiembla .3s; }
 /* Ficha puesta: pop con un poco de rebote (se combina con el titileo) */
 @keyframes pone { 0% { transform: scale(.72); } 55% { transform: scale(1.12); } 100% { transform: none; } }
@@ -694,3 +703,12 @@ button:focus-visible { outline: 3px solid var(--R); outline-offset: 2px; }
 .boton-peligro { background: var(--error); color: #FFF; box-shadow: inset 0 -4px 0 #C8353C; }
 .boton-peligro:active:not(:disabled) { box-shadow: inset 0 -1px 0 #C8353C; }
 .eliminar-hoja .texto { max-width: 320px; }
+
+/* ---------- Idioma (lista de los 8 idiomas) ---------- */
+.idiomas-hoja h2 { margin: 0 0 6px; font-size: 22px; font-weight: 900; }
+.idiomas-lista { list-style: none; margin: 0; padding: 0; }
+.idioma-op { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 15px 4px; border: 0; border-bottom: 2px solid var(--linea); background: none; font: inherit; font-size: 17px; font-weight: 800; color: inherit; text-align: left; cursor: pointer; }
+.idiomas-lista li:last-child .idioma-op { border-bottom: 0; }
+.idioma-op.sel b { color: var(--T); }
+.idioma-op .editar-check { position: static; flex: none; transform: scale(1); }
+.idioma-op .editar-check:empty { visibility: hidden; }

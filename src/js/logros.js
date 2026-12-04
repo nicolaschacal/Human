@@ -2,6 +2,7 @@
 // salvo los hitos de partida de perfil.js). revisarLogros() devuelve los recién desbloqueados.
 import { estrellasDe, mejorRacha, diasPresentes } from './progreso.js';
 import { perfil, logrosVistos, marcarLogrosVistos } from './perfil.js';
+import { tx } from './i18n.js';
 
 // Íconos de trazo 24×24 (se pintan en blanco sobre el color del logro, o gris si está bloqueado)
 const ICO = {
@@ -68,7 +69,7 @@ export function estadoLogros(mundos) {
   const r = resumen(mundos);
   return LOGROS.map(l => {
     const [actual, meta] = l.prog(r);
-    return { ...l, actual: Math.min(actual, meta), meta, ok: actual >= meta };
+    return { ...l, nombre: tx('logro.' + l.id + '.n', l.nombre), desc: tx('logro.' + l.id + '.d', l.desc), actual: Math.min(actual, meta), meta, ok: actual >= meta };
   });
 }
 

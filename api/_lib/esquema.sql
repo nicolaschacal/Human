@@ -1,0 +1,69 @@
+-- Esquema de la liga semanal (Neon Postgres, proyecto "humaia"). Ya aplicado en producción.
+CREATE SEQUENCE legajo_seq START 10000;
+
+CREATE TABLE jugadores (
+  id uuid PRIMARY KEY,                       -- uuid generado en el dispositivo
+  token_hash text NOT NULL UNIQUE,           -- SHA-256 del token Bearer (el token no se guarda)
+  legajo integer NOT NULL UNIQUE,            -- el sugerido por el cliente si está libre, si no legajo_seq
+  nombre text NOT NULL DEFAULT 'Empleado',
+  avatar text NOT NULL DEFAULT 'maia',
+  marco text NOT NULL DEFAULT 'ninguno',
+  division smallint NOT NULL DEFAULT 0,      -- 0 Pasante … 6 Directorio
+  division_max smallint NOT NULL DEFAULT 0,
+  proveedor text,                            -- gancho Apple/Google (DISENO.md §13)
+  proveedor_sub text,
+  creado timestamptz NOT NULL DEFAULT now(),
+  actualizado timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (proveedor, proveedor_sub)
+);
+
+CREATE TABLE grupos (
+  id serial PRIMARY KEY,
+  semana text NOT NULL,                      -- '2026-W49' (semana ISO, Montevideo)
+  division smallint NOT NULL,
+  numero integer NOT NULL,
+  miembros integer NOT NULL DEFAULT 0,       -- jugadores reales (máx. 30)
+  cerrado boolean NOT NULL DEFAULT false,
+  UNIQUE (semana, division, numero)
+);
+CREATE INDEX grupos_abiertos ON grupos (semana) WHERE NOT cerrado;
+
+CREATE TABLE inscripciones (
+  jugador_id uuid NOT NULL REFERENCES jugadores(id) ON DELETE CASCADE,
+  semana text NOT NULL,
+  grupo_id integer NOT NULL REFERENCES grupos(id),
+  puntos integer NOT NULL DEFAULT 0,         -- suma de los mejores puntajes por agenda de la semana
+  orden bigserial,                           -- desempate: llegó antes
+  PRIMARY KEY (jugador_id, semana)
+);
+CREATE INDEX inscripciones_grupo ON inscripciones (grupo_id);
+
+CREATE TABLE partidas (
+  jugador_id uuid NOT NULL REFERENCES jugadores(id) ON DELETE CASCADE,
+  semana text NOT NULL,
+  nivel_id text NOT NULL,
+  puntos integer NOT NULL,                   -- el mejor de la semana para esa agenda
+  desglose jsonb NOT NULL,
+  creado timestamptz NOT NULL DEFAULT now(),
+  actualizado timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (jugador_id, semana, nivel_id)
+);
+
+CREATE TABLE resultados (
+  jugador_id uuid NOT NULL REFERENCES jugadores(id) ON DELETE CASCADE,
+  semana text NOT NULL,
+  puesto integer NOT NULL,
+  tipo text NOT NULL,                        -- ascenso | descenso | permanece
+  de smallint NOT NULL,
+  a smallint NOT NULL,
+  visto boolean NOT NULL DEFAULT false,
+  creado timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (jugador_id, semana)
+);
+CREATE INDEX resultados_pendientes ON resultados (jugador_id) WHERE NOT visto;
+
+CREATE TABLE limites (                       -- límite de pedidos por minuto
+  clave text PRIMARY KEY,
+  ventana timestamptz NOT NULL,
+  cuenta integer NOT NULL
+);

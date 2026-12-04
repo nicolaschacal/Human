@@ -76,7 +76,12 @@ function leerDato(nombre) {
 const niveles = leerDato('niveles.json');
 const frases = leerDato('frases.json');
 const seguro = s => s.replace(/</g, '\\u003c');
-const datosScript = `<script>window.__HUMAN_DATOS__ = ${seguro(JSON.stringify({ niveles, frases }))};</script>`;
+// Diccionarios (data/i18n/<código>.json): cada uno va en su <script type="application/json"> y el juego parsea SOLO el del idioma elegido.
+// Las frases de MAIA viven dentro del diccionario (clave "frases"); si no hay diccionarios, se inyecta data/frases.json como antes.
+const dirI18n = join(RAIZ, 'data', 'i18n');
+const idiomas = existsSync(dirI18n) ? readdirSync(dirI18n).filter(f => f.endsWith('.json')).map(f => f.slice(0, -5)).sort() : [];
+const i18nScripts = idiomas.map(c => `<script type="application/json" id="i18n-${c}">${seguro(JSON.stringify(leerDato('i18n/' + c + '.json') || {}))}</script>`).join('\n');
+const datosScript = `<script>window.__HUMAN_DATOS__ = ${seguro(JSON.stringify({ niveles, frases: idiomas.length ? null : frases }))};</script>\n${i18nScripts}`;
 
 let html = readFileSync(join(SRC, 'index.html'), 'utf8');
 const conCSS = html.replace(/<link rel="stylesheet" href="estilos\.css">/, () => `<style>\n${css}\n</style>`);
@@ -93,4 +98,4 @@ writeFileSync(join(DIST, 'index.html'), html);
 const PUBLICO = join(SRC, 'publico');
 if (existsSync(PUBLICO)) for (const f of readdirSync(PUBLICO)) copyFileSync(join(PUBLICO, f), join(DIST, f));
 const kb = (Buffer.byteLength(html) / 1024).toFixed(1);
-console.log(`dist/index.html (${kb} KB) — módulos: ${orden.length}, niveles: ${niveles ? 'data/niveles.json' : 'ejemplo'}, frases: ${frases ? 'data/frases.json' : 'ejemplo'}`);
+console.log(`dist/index.html (${kb} KB) — módulos: ${orden.length}, niveles: ${niveles ? 'data/niveles.json' : 'ejemplo'}, frases: ${frases ? 'data/frases.json' : 'ejemplo'}, idiomas: ${idiomas.join(',') || '-'}`);

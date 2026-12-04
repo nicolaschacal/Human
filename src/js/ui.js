@@ -2,9 +2,10 @@
 import { maia, maiaMini, maiaCara, ficha, logotipo, ICONO, sello, insigniaDivision } from './arte.js';
 import {
   crearPartida, ciclar, cerrar, completa, sellosGanados,
-  siguientePaso, aplicarPaso, pendientes, vaciarPendientes, azar, NOMBRE
+  esFija, aplicarPaso, pendientes, vaciarPendientes, azar, NOMBRE
 } from './juego.js';
 import { crearTablero, etiquetas } from './tablero.js';
+import { crearAyuda } from './pistas.js';
 import { mostrarAnuncio } from './anuncios.js';
 import { obtenerLiga, registrarPuntos, calcularPuntos, formatoCierre, marcarResultadoVisto, nombreDivision, DIVISIONES } from './ranking.js';
 import {
@@ -903,7 +904,7 @@ function pantallaJuego(mi, ni) {
   const barra = el.querySelector('.progreso span');
   const pistaEl = el.querySelector('.pista-texto');
   const chips = el.querySelector('.reglas-chips');
-  let tab = null, estadoMaia = '', timerDecir = null;
+  let tab = null, estadoMaia = '', timerDecir = null, pistaPaso = null, ayuda = null, timerError = null;
 
   function caraMaia(estado) {
     if (estadoMaia === estado) return;
@@ -918,17 +919,26 @@ function pantallaJuego(mi, ni) {
     if (volverA) timerDecir = setTimeout(() => caraMaia(volverA), ms);
   }
 
-  function mostrarPista(paso) {
-    const { dias, horas } = etiquetas(m, nivel);
-    const dia = dias[paso.r] + (paso.r >= 7 ? ' 2' : ''), hora = horas[paso.c];
-    pistaEl.querySelector('.pista-titulo').textContent = `Pista: ${dia} a las ${hora} h va ${NOMBRE[paso.v]}`;
-    pistaEl.querySelector('.pista-porque').textContent = paso.porque || 'Esta casilla salía sola. Igual lo anotamos como capacitación.';
+  function mostrarCard(titulo, porque, mal = false) {
+    pistaEl.querySelector('.pista-titulo').textContent = titulo;
+    const pq = pistaEl.querySelector('.pista-porque');
+    pq.textContent = porque || '';
+    pq.hidden = !porque;
+    pistaEl.classList.toggle('mal', mal);
     pistaEl.hidden = false;
     chips.hidden = true;
     pistaEl.classList.remove('entra'); void pistaEl.offsetWidth; pistaEl.classList.add('entra');
   }
   function ocultarPista() { pistaEl.hidden = true; chips.hidden = false; }
-  pistaEl.querySelector('.pista-cerrar').addEventListener('click', ocultarPista);
+  function pintarBotonPista() {
+    const b = el.querySelector('.juego-botones .pista');
+    b.classList.toggle('respuesta', !!pistaPaso);
+    b.querySelector('span:not(.insignia-video)').textContent = pistaPaso ? 'RESPUESTA' : 'PISTA';
+  }
+  function soltarPista() { pistaPaso = null; if (tab) tab.limpiarZona(); pintarBotonPista(); }
+  function mostrarDonde() { mostrarCard(pistaPaso.donde, 'Si no lo ves, tocá RESPUESTA.'); }
+  const confirmadas = () => p.celdas.map(f => f.map(x => (x.estado === 'dada' || x.estado === 'fija') ? x.v : ''));
+  pistaEl.querySelector('.pista-cerrar').addEventListener('click', () => { ocultarPista(); soltarPista(); });
   chips.querySelectorAll('.chip').forEach(c => c.addEventListener('click', abrirReglas));
 
   function actualizarProgreso() {
@@ -955,7 +965,11 @@ function pantallaJuego(mi, ni) {
     bloqueado = false;
     inicio = Date.now();
     ocultarPista();
+    clearTimeout(timerError);
+    pistaPaso = null;
+    ayuda = crearAyuda(nivel, etiquetas(m, nivel).dias, etiquetas(m, nivel).horas);
     tab = crearTablero(caja, p, m, toque);
+    pintarBotonPista();
     tab.ajustar();
     actualizarProgreso();
     decir(azar(D.frases.inicioNivel), 'hablando', 'sospechosa', 3500);
@@ -994,8 +1008,13 @@ function pantallaJuego(mi, ni) {
       else sonar('fija');
       return;
     }
+    const expl = ayuda.explicarError(confirmadas(), r, c, vMal);
     tab.pintarError(r, c, vMal);
     tab.efecto(r, c, 'error', 760);
+    mostrarCard(expl.texto, '', true);
+    if (expl.vecina) tab.efecto(expl.vecina[0], expl.vecina[1], 'vecina', 2200);
+    clearTimeout(timerError);
+    timerError = setTimeout(() => { if (pistaPaso) mostrarDonde(); else ocultarPista(); }, 4500);
     sonar('error');
     vibrar('error');
     tab.maiaReacciona('decepcionada', 1800);
@@ -1029,24 +1048,43 @@ function pantallaJuego(mi, ni) {
     return (salvo) => enEspera.forEach(([r, c]) => { if (!salvo || salvo.r !== r || salvo.c !== c) programar(r, c); });
   }
 
+  // Pista en 2 toques: 1) ilumina la zona; 2) RESPUESTA llena la casilla y explica.
   async function pista() {
     if (bloqueado || completa(p)) return;
+    if (pistaPaso && esFija(p, pistaPaso.r, pistaPaso.c)) soltarPista(); // ya la resolviste vos
     bloqueado = true;
     const reanudar = pausarPendientes();
-    await mostrarAnuncio({ titulo: 'Video de capacitación', subtitulo: azar(D.frases.pista), frase: azar(D.frases.pausaPublicitaria), recompensa: 'Recompensa: 1 pista' });
+    await mostrarAnuncio({ titulo: 'Video de capacitación', subtitulo: azar(D.frases.pista), frase: azar(D.frases.pausaPublicitaria), recompensa: pistaPaso ? 'Recompensa: la respuesta' : 'Recompensa: 1 pista' });
     bloqueado = false;
-    const paso = siguientePaso(p);
+    clearTimeout(timerError);
+    if (!pistaPaso) {
+      const h = ayuda.buscar(confirmadas());
+      reanudar();
+      if (!h) return;
+      pistaPaso = h;
+      tab.resaltarZona(h.zona, h.fila, h.col);
+      pintarBotonPista();
+      mostrarDonde();
+      sonar('pista');
+      tab.mirar(h.r, h.c);
+      decir(azar(D.frases.pista), 'hablando', 'sospechosa');
+      return;
+    }
+    const paso = pistaPaso;
     reanudar(paso);
-    if (!paso) return;
+    soltarPista();
+    const { dias, horas } = etiquetas(m, nivel);
     aplicarPaso(p, paso);
     tab.actualizarCelda(paso.r, paso.c);
     tab.actualizarCupos();
-    tab.efecto(paso.r, paso.c, 'pista', 2600);
-    sonar('pista');
+    tab.efecto(paso.r, paso.c, 'pone', 340);
+    tab.efecto(paso.r, paso.c, 'brilla', 900);
+    sonar('fija');
+    vibrar('tap');
     tab.mirar(paso.r, paso.c);
     tab.maiaReacciona('hablando', 2200);
     actualizarProgreso();
-    mostrarPista(paso);
+    mostrarCard(`${dias[paso.r]}${paso.r >= 7 ? ' 2' : ''} a las ${horas[paso.c]} h va ${NOMBRE[paso.v]}`, paso.porque);
     decir(azar(D.frases.pista), 'hablando', 'sospechosa');
     if (completa(p)) ganar();
   }

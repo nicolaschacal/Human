@@ -150,6 +150,17 @@ export function crearTablero(envoltura, p, mundo, onToque) {
     if (col) for (let k = 0; k < n; k++) if (!fila || k !== r) marcar(celdas[k][c], Math.abs(k - r));
   }
 
+  // Zona de pista: brillo amarillo suave en las casillas y en los cupos de la fila/columna
+  function resaltarZona(zona, fila, colu) {
+    limpiarZona();
+    zona.forEach(([r, c]) => celdas[r][c].classList.add('zona'));
+    if (fila != null) cuposF[fila].classList.add('zona');
+    if (colu != null) cuposC[colu].classList.add('zona');
+  }
+  function limpiarZona() {
+    el.querySelectorAll('.zona').forEach(x => x.classList.remove('zona'));
+  }
+
   function ganar() { el.classList.add('ganado'); maiaBase('feliz'); }
 
   // Tamaño de casilla: todo el ancho disponible, sin pasarse del alto libre
@@ -170,6 +181,6 @@ export function crearTablero(envoltura, p, mundo, onToque) {
   actualizarTodo();
   return {
     el, celdas, actualizarCelda, actualizarCupos, actualizarTodo, titilar, apagar, efecto, ajustar,
-    pintarError, ganar, maiaReacciona, maiaBase, mirar, barrido
+    pintarError, resaltarZona, limpiarZona, ganar, maiaReacciona, maiaBase, mirar, barrido
   };
 }

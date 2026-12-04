@@ -1,6 +1,8 @@
 // Lógica pura de una agenda (nivel). Sin DOM.
+import { t } from './i18n.js';
 export const CICLO = ['', 'T', 'R', 'P'];
-export const NOMBRE = { T: 'Trabajo', R: 'Reunión', P: 'Pausa' };
+// Nombres de las actividades en el idioma elegido (getters: se leen al usarse)
+export const NOMBRE = { get T() { return t('act.T'); }, get R() { return t('act.R'); }, get P() { return t('act.P'); } };
 export const MAX_LLAMADOS = 3;
 
 export function crearPartida(mundo, nivel) {

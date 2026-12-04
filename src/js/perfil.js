@@ -1,5 +1,6 @@
 // Credencial del jugador (pestaña Legajo): número de legajo, nombre, foto (avatar), marco,
 // división más alta alcanzada y marcas de partidas para los logros. Persiste en localStorage.
+import { t } from './i18n.js';
 const CLAVE = 'human.perfil.v1';
 export const NOMBRE_MAX = 16;
 export const NOMBRE_DEFECTO = 'Empleado';
@@ -31,11 +32,13 @@ function guardar() {
 }
 
 export function perfil() { return { ...cargar() }; }
+// El nombre por defecto se muestra en el idioma elegido (se guarda siempre como NOMBRE_DEFECTO).
+export const nombreMostrado = n => (n === NOMBRE_DEFECTO ? t('perfil.empleado') : n);
 export const numeroLegajo = () => String(cargar().legajo).padStart(6, '0');
 
 export function limpiarNombre(txt) {
   const n = String(txt || '').replace(/\s+/g, ' ').trim().slice(0, NOMBRE_MAX);
-  return n || NOMBRE_DEFECTO;
+  return !n || n === t('perfil.empleado') ? NOMBRE_DEFECTO : n;
 }
 
 export function guardarCredencial({ nombre, avatar, marco }) {
@@ -48,6 +51,13 @@ export function guardarCredencial({ nombre, avatar, marco }) {
 }
 
 // La liga avisa la división actual: guardamos la más alta (desbloquea marcos y el logro Ascenso).
+// El servidor manda: si asignó otro N° de legajo (el sugerido ya estaba tomado), se guarda y se muestra ese.
+export function fijarLegajo(n) {
+  const e = cargar();
+  if (Number.isInteger(n) && n > 0 && n !== e.legajo) { e.legajo = n; guardar(); return true; }
+  return false;
+}
+
 export function notarDivision(nivel) {
   const e = cargar();
   if (nivel > (e.divisionMax || 0)) { e.divisionMax = nivel; guardar(); }

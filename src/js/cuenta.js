@@ -7,6 +7,7 @@
 //   Google → GoogleAuth (@codetrix-studio/capacitor-google-auth): signIn() → authentication.idToken
 // El token se manda a POST /api/v1/cuenta/vincular; el servidor lo valida, crea o recupera la
 // cuenta, le asocia el progreso del dispositivo y devuelve el progreso fusionado + un token de sesión.
+import { eliminarJugadorServidor } from './ranking.js';
 const CLAVE = 'human.cuenta.v1';
 const PREFIJO_DATOS = 'human.';           // todo el progreso local vive bajo este prefijo
 export const API_BASE = null;              // p. ej. 'https://api.chaccal.com/human' cuando exista el servidor
@@ -81,6 +82,7 @@ function importarLocal(o) {
 
 // Elimina la cuenta: en el servidor (si hay sesión) y todo el progreso local. Sin vuelta atrás.
 export async function eliminarCuenta() {
+  await eliminarJugadorServidor(); // jugador de la liga (si no hay red, se borra lo local igual)
   const d = leer();
   if (API_BASE && d && d.token) {
     try {

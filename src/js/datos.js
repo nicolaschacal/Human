@@ -3,6 +3,7 @@
 // - En desarrollo (servido por http) se buscan con fetch.
 // - Si no hay nada, se usan los datos de ejemplo.
 import { nivelesEjemplo, frasesEjemplo } from '../datos-ejemplo.js';
+import { ta } from './i18n.js';
 
 async function leerJSON(ruta) {
   try {
@@ -27,7 +28,8 @@ export async function cargarDatos() {
     [niveles, frases] = await Promise.all([leerJSON('../data/niveles.json'), leerJSON('../data/frases.json')]);
   }
   if (!nivelesValidos(niveles)) niveles = nivelesEjemplo;
-  // Las frases reales pisan a las de ejemplo clave por clave.
-  frases = Object.assign({}, frasesEjemplo, frases || {});
+  // Las frases del idioma elegido (diccionario, clave "frases") pisan a las de ejemplo clave por clave.
+  const dePack = ta('frases');
+  frases = Object.assign({}, frasesEjemplo, frases || {}, dePack && !Array.isArray(dePack) ? dePack : {});
   return { niveles, frases, ejemplo: niveles === nivelesEjemplo };
 }

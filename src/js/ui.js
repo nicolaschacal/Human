@@ -7,14 +7,15 @@ import {
 import { crearTablero, etiquetas } from './tablero.js';
 import { crearAyuda } from './pistas.js';
 import { mostrarAnuncio } from './anuncios.js';
-import { obtenerLiga, registrarPuntos, calcularPuntos, formatoCierre, marcarResultadoVisto, nombreDivision, DIVISIONES } from './ranking.js';
+import { obtenerLiga, registrarPuntos, calcularPuntos, formatoCierre, marcarResultadoVisto, DIVISIONES } from './ranking.js';
 import {
   estrellasDe, registrarVictoria, tutorialVisto, marcarTutorial, inicioVisto, marcarInicio, memoVisto, marcarMemo,
   mundoDesbloqueado, nivelDesbloqueado, siguientePendiente, sumarKPI, kpiTotal,
   registrarDia, rachaDias, mejorRacha, calendarioAsistencia, presenteHoy, primerDia
 } from './progreso.js';
-import { AVATARES, MARCOS, avatarHTML, marcoPorId } from './avatares.js';
-import { perfil, numeroLegajo, guardarCredencial, notarDivision, registrarPartida, NOMBRE_MAX } from './perfil.js';
+import { AVATARES, MARCOS, avatarHTML, marcoPorId, nombreAvatar, nombreMarco } from './avatares.js';
+import { perfil, numeroLegajo, guardarCredencial, notarDivision, registrarPartida, nombreMostrado, NOMBRE_MAX } from './perfil.js';
+import { t, tx, tn, ta, lang, LANGS, setLang, fmtNum, diaCorto, horaTxt } from './i18n.js';
 import { estadoLogros, revisarLogros, iconoLogro } from './logros.js';
 import { estadoCuenta, iniciarSesion, eliminarCuenta } from './cuenta.js';
 import { sonar, iniciarSonido } from './sonido.js';
@@ -26,16 +27,14 @@ import {
 
 const CONFIRMACION_MS = 2600;
 // Mapa calendario: columnas (días de la semana) por piso y bajada corta.
-const DIAS_CAL = ['LUN', 'MAR', 'MIÉ', 'JUE', 'VIE', 'SÁB', 'DOM'];
-const DIAS_LARGOS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+// (cabeceras y días largos: dia.cal / dia.largo del diccionario; nombres y bajadas de pisos: mundo.<id>.nombre / .sub)
 const COLS_PISO = { 5: 5, 6: 6 }; // respaldo para datos viejos (un tamaño por mundo)
-const SUB_PISO = {
-  1: 'Lunes a viernes. Como corresponde.',
-  2: 'Ahora la semana tiene seis días.',
-  3: 'El domingo también se abolió.',
-  4: 'Después del domingo, lunes. Sin nada raro.',
-  5: 'De 9 a 17. Voluntariamente.',
-};
+// Nombres de divisiones (div.<id>) y de los compañeros de relleno ("Legajo 1234")
+const nombreDivisionId = (id, def) => tx('div.' + id, def);
+const nombreDivision = id => nombreDivisionId(id, (DIVISIONES.find(x => x.id === id) || DIVISIONES[0]).nombre);
+const nombreBot = n => { const m = /^Legajo (\d+)$/.exec(n); return m ? t('liga.bot', { n: m[1] }) : n; };
+const nombrePiso = m => tx('mundo.' + m.id + '.nombre', m.nombre);
+const subPiso = m => tx('mundo.' + m.id + '.sub', m.sub || t('mundo.otro'));
 // Respaldo si data/frases.json no trae 'mapa'
 const FRASES_MAPA = { lunes: ['{dia} {n}. Te toca.'], cierre: ['{dia} {n}. Cerramos la semana y te dejo ir. Mentira.'], finde: ['{dia} {n}. Te toca.'], general: ['{dia} {n}. Te toca.'] };
 const ESTRELLA_MINI = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z" fill="currentColor"/></svg>';
@@ -78,20 +77,20 @@ export function iniciarUI(datos, app) {
 
 // ---------- Barra inferior (4 pestañas) ----------
 const PESTANAS = [
-  { id: 'agendas', txt: 'Agendas', ico: 'calendario', ir: () => pantallaMapa(pisoVisto == null ? undefined : pisoVisto) },
-  { id: 'liga', txt: 'Liga', ico: 'trofeo', ir: () => pantallaRanking({}) },
-  { id: 'asistencia', txt: 'Asistencia', ico: 'asistencia', ir: () => pantallaRacha() },
-  { id: 'legajo', txt: 'Legajo', ico: 'perfil', ir: () => pantallaPerfil() }
+  { id: 'agendas', txt: 'nav.agendas', ico: 'calendario', ir: () => pantallaMapa(pisoVisto == null ? undefined : pisoVisto) },
+  { id: 'liga', txt: 'nav.liga', ico: 'trofeo', ir: () => pantallaRanking({}) },
+  { id: 'asistencia', txt: 'nav.asistencia', ico: 'asistencia', ir: () => pantallaRacha() },
+  { id: 'legajo', txt: 'nav.legajo', ico: 'perfil', ir: () => pantallaPerfil() }
 ];
 let nav = null, pestanaActual = null;
 
 function crearNav() {
   nav = document.createElement('nav');
   nav.className = 'barra-nav oculta';
-  nav.setAttribute('aria-label', 'Secciones');
+  nav.setAttribute('aria-label', t('nav.secciones'));
   nav.innerHTML = '<span class="nav-pastilla" aria-hidden="true"></span>' + PESTANAS.map(p => `
     <button class="nav-tab" data-tab="${p.id}">
-      <span class="nav-ico">${ICONO[p.ico]}</span><span class="nav-txt">${p.txt}</span>
+      <span class="nav-ico">${ICONO[p.ico]}</span><span class="nav-txt">${t(p.txt)}</span>
       ${p.id === 'liga' ? '<span class="nav-insignia amarilla" hidden></span>' : p.id === 'asistencia' ? '<span class="nav-insignia verde" hidden></span>' : ''}
     </button>`).join('');
   raiz.appendChild(nav);
@@ -143,7 +142,7 @@ async function actualizarInsignias() {
   try {
     const liga = await obtenerLiga();
     const i = liga.jugadores.findIndex(j => j.esVos);
-    ponerInsignia(nav.querySelector('.nav-insignia.amarilla'), i >= 0 ? `${i + 1}°` : '');
+    ponerInsignia(nav.querySelector('.nav-insignia.amarilla'), i >= 0 ? t('liga.ord', { n: i + 1 }) : '');
   } catch (e) { /* sin liga: sin insignia */ }
 }
 
@@ -278,24 +277,24 @@ function abrirAjustes() {
     <div class="ajustes">
       <div class="ajustes-cab">
         <span class="ajustes-maia">${maiaMini('feliz')}</span>
-        <div><h2>Ajustes</h2><p>Cambiá lo que quieras. Nosotros también.</p></div>
+        <div><h2>${t('ajustes.titulo')}</h2><p>${t('ajustes.sub')}</p></div>
       </div>
       <div class="ajustes-interruptores">
-        ${tarjeta('musica', ICONO.musica, 'Música')}
-        ${tarjeta('sonidos', ICONO.altavoz, 'Sonidos')}
-        ${tarjeta('vibracion', ICONO.vibra, 'Vibración')}
+        ${tarjeta('musica', ICONO.musica, t('ajustes.musica'))}
+        ${tarjeta('sonidos', ICONO.altavoz, t('ajustes.sonidos'))}
+        ${tarjeta('vibracion', ICONO.vibra, t('ajustes.vibracion'))}
       </div>
       <div class="ajustes-filas">
-        ${fila('guardar', ICONO.nube, 'Guardar progreso', (estadoCuenta().vinculada ? '' : '<span class="ajuste-insignia">Sin guardar</span>') + chev)}
-        ${fila('idioma', ICONO.globo, 'Idioma', '<span class="ajuste-valor">Español</span>')}
-        ${fila('como', ICONO.reglas, 'Cómo se juega', chev)}
-        ${fila('soporte', ICONO.soporte, 'Soporte', chev, 'mailto:support@chaccal.com')}
+        ${fila('guardar', ICONO.nube, t('ajustes.guardar'), (estadoCuenta().vinculada ? '' : `<span class="ajuste-insignia">${t('ajustes.sinGuardar')}</span>`) + chev)}
+        ${fila('idioma', ICONO.globo, t('ajustes.idioma'), `<span class="ajuste-valor">${esc(LANGS.find(l => l.code === lang).name)}</span>`)}
+        ${fila('como', ICONO.reglas, t('ajustes.como'), chev)}
+        ${fila('soporte', ICONO.soporte, t('ajustes.soporte'), chev, 'mailto:support@chaccal.com')}
       </div>
       <div class="ajustes-legales">
-        <a href="https://chaccal.com/privacidad" target="_blank" rel="noopener">Privacidad</a>
-        <a href="https://chaccal.com/terminos" target="_blank" rel="noopener">Términos</a>
+        <a href="https://chaccal.com/privacidad" target="_blank" rel="noopener">${t('ajustes.privacidad')}</a>
+        <a href="https://chaccal.com/terminos" target="_blank" rel="noopener">${t('ajustes.terminos')}</a>
       </div>
-      <p class="ajustes-version">HUMAIA Inc. · versión ${VERSION}</p>
+      <p class="ajustes-version">${t('ajustes.version', { v: VERSION })}</p>
     </div>`, 'modal-ajustes', { hoja: true });
   m.capa.querySelectorAll('[data-ajuste]').forEach(b => b.addEventListener('click', () => {
     const clave = b.dataset.ajuste;
@@ -304,9 +303,24 @@ function abrirAjustes() {
     sonar('interruptor', v);
     if (clave === 'vibracion' && v) vibrar('medio');
   }));
-  m.capa.querySelector('.idioma').addEventListener('click', () => aviso('Por ahora, solo español. Lo decidió el algoritmo.'));
+  m.capa.querySelector('.idioma').addEventListener('click', () => { m.cerrar(); setTimeout(abrirIdiomas, 220); });
   m.capa.querySelector('.como').addEventListener('click', () => { m.cerrar(); setTimeout(abrirReglas, 220); });
   m.capa.querySelector('.guardar').addEventListener('click', () => { m.cerrar(); setTimeout(abrirGuardar, 220); });
+}
+
+// ---------- Idioma (lista de los 8 idiomas, nombres nativos) ----------
+function abrirIdiomas() {
+  const m = abrirModal(`
+    <div class="idiomas-hoja">
+      <h2>${t('ajustes.idioma')}</h2>
+      <ul class="idiomas-lista">
+        ${LANGS.map(l => `<li><button class="idioma-op ${l.code === lang ? 'sel' : ''}" data-lang="${l.code}" lang="${l.code}" aria-pressed="${l.code === lang}"><b>${esc(l.name)}</b><span class="editar-check" aria-hidden="true">${l.code === lang ? ICONO.check : ''}</span></button></li>`).join('')}
+      </ul>
+    </div>`, 'modal-idiomas', { hoja: true });
+  m.capa.querySelectorAll('[data-lang]').forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.lang === lang) { m.cerrar(); return; }
+    setLang(b.dataset.lang); // guarda y recarga
+  }));
 }
 
 // ---------- Guardar progreso (cuenta) ----------
@@ -317,21 +331,21 @@ function abrirGuardar() {
   const m = abrirModal(`
     <div class="guardar-hoja">
       <div class="guardar-maia pop">${maia('sospechosa', 'flota', 112)}</div>
-      <h2>Guardar progreso</h2>
-      <p>${c.vinculada ? `Tu legajo está guardado con ${c.proveedor === 'apple' ? 'Apple' : 'Google'}. Lo vigilamos de cerca.` : 'Si cambiás de teléfono, tu legajo viene con vos.<br>Todo. Absolutamente todo.'}</p>
-      <button class="boton boton-apple" data-prov="apple">${LOGO_APPLE}Continuar con Apple</button>
-      <button class="boton boton-google" data-prov="google">${LOGO_GOOGLE}Continuar con Google</button>
-      <button class="guardar-eliminar">Eliminar cuenta</button>
-      <p class="guardar-nota">Borra tu legajo de nuestros servidores. No hay vuelta atrás.</p>
+      <h2>${t('ajustes.guardar')}</h2>
+      <p>${c.vinculada ? t('guardar.vinculada', { prov: c.proveedor === 'apple' ? 'Apple' : 'Google' }) : t('guardar.invita')}</p>
+      <button class="boton boton-apple" data-prov="apple">${LOGO_APPLE}${t('guardar.apple')}</button>
+      <button class="boton boton-google" data-prov="google">${LOGO_GOOGLE}${t('guardar.google')}</button>
+      <button class="guardar-eliminar">${t('guardar.eliminar')}</button>
+      <p class="guardar-nota">${t('guardar.nota')}</p>
     </div>`, 'modal-guardar', { hoja: true });
   m.capa.querySelectorAll('[data-prov]').forEach(b => b.addEventListener('click', async () => {
     b.disabled = true;
     const r = await iniciarSesion(b.dataset.prov);
     b.disabled = false;
-    if (r.ok) { sonar('ascenso'); vibrar('exito'); m.cerrar(); aviso('Legajo guardado. Ahora te seguimos a todos lados.'); return; }
+    if (r.ok) { sonar('ascenso'); vibrar('exito'); m.cerrar(); aviso(t('guardar.ok')); return; }
     if (r.motivo === 'cancelado') return;
     vibrar('tap');
-    aviso(r.motivo === 'no-disponible' ? 'Disponible en la app. Acá todavía confiamos en tu memoria.' : 'No pudimos guardar. Probá de nuevo.');
+    aviso(r.motivo === 'no-disponible' ? t('guardar.noDisp') : t('guardar.error'));
   }));
   m.capa.querySelector('.guardar-eliminar').addEventListener('click', () => { m.cerrar(); setTimeout(confirmarEliminar, 220); });
 }
@@ -340,18 +354,19 @@ function confirmarEliminar() {
   const m = abrirModal(`
     <div class="hoja-centro eliminar-hoja">
       <div class="pop">${maia('decepcionada', '', 96)}</div>
-      <h2>¿Eliminar tu cuenta?</h2>
-      <p class="texto">Se borra todo: agendas, sellos, liga, logros y tu credencial. Volvés a tu primer día. No hay vuelta atrás.</p>
+      <h2>${t('eliminar.titulo')}</h2>
+      <p class="texto">${t('eliminar.texto')}</p>
       <div class="botones">
-        <button class="boton boton-peligro si">ELIMINAR TODO</button>
-        <button class="boton boton-fantasma no">CANCELAR</button>
+        <button class="boton boton-peligro si">${t('eliminar.si')}</button>
+        <button class="boton boton-fantasma no">${t('eliminar.no')}</button>
       </div>
     </div>`, 'modal-eliminar');
   m.capa.querySelector('.no').addEventListener('click', m.cerrar);
-  m.capa.querySelector('.si').addEventListener('click', async () => {
+  m.capa.querySelector('.si').addEventListener('click', async ev => {
+    ev.currentTarget.disabled = true;
     vibrar('error');
     sonar('error');
-    await eliminarCuenta();
+    await eliminarCuenta(); // avisa al servidor (si hay red) y borra lo local
     // Arranca de cero, como la primera vez (sin parámetros de depuración)
     setTimeout(() => { location.href = location.pathname; }, 250);
   });
@@ -389,27 +404,27 @@ function enlazarLegajo(el) {
           }
         }
       }
-      const t = w.querySelector('.legajo-texto');
-      if (t) t.textContent = i.marcas <= 0 ? '' : formatoCuenta(i.ms);
-      w.setAttribute('aria-label', `Legajo: ${i.marcas} de ${MAX_OPORTUNIDADES} marcas`);
+      const txt = w.querySelector('.legajo-texto');
+      if (txt) txt.textContent = i.marcas <= 0 ? '' : formatoCuenta(i.ms);
+      w.setAttribute('aria-label', t('legajo.aria', { m: i.marcas, max: MAX_OPORTUNIDADES }));
     });
   };
   pintar(info());
   limpiezas.push(suscribirLegajo(pintar));
   el.querySelectorAll('[data-legajo]').forEach(w => w.addEventListener('click', () => {
     const i = info();
-    if (i.marcas <= 0) { aviso('Tu legajo está impecable. Por ahora.'); return; }
+    if (i.marcas <= 0) { aviso(t('legajo.impecable')); return; }
     modalReeducar();
   }));
 }
-const widgetLegajo = (extra = '') => `<button class="legajo ${extra}" data-legajo><span class="legajo-rotulo">LEGAJO</span><span class="legajo-puntos"></span><span class="legajo-texto"></span></button>`;
+const widgetLegajo = (extra = '') => `<button class="legajo ${extra}" data-legajo><span class="legajo-rotulo">${t('legajo.rotulo')}</span><span class="legajo-puntos"></span><span class="legajo-texto"></span></button>`;
 
 async function verReeducacion() {
   await mostrarAnuncio({
-    titulo: 'Programa de Reeducación Laboral',
-    subtitulo: 'Al terminar, tu legajo queda como nuevo',
+    titulo: t('reeduc.titulo'),
+    subtitulo: t('reeduc.sub'),
     frase: azar(D.frases.pausaPublicitaria),
-    recompensa: 'Recompensa: legajo sin marcas'
+    recompensa: t('reeduc.recompensa')
   });
   reeducar();
   return azar(D.frases.reeducacion);
@@ -420,28 +435,28 @@ function modalReeducar() {
   const m = abrirModal(`
     <div class="hoja-centro">
       ${maia('sospechosa', '', 120)}
-      <p class="etiqueta">RECURSOS HUMANOS</p>
-      <h2>Tu legajo tiene ${i.marcas} ${i.marcas === 1 ? 'marca' : 'marcas'}</h2>
-      <p class="texto">Con 3, afuera. Se borra una cada 30 minutos. O podés reeducarte ahora con un video corto.</p>
+      <p class="etiqueta">${t('rrhh')}</p>
+      <h2>${tn('reeduc.tiene', i.marcas)}</h2>
+      <p class="texto">${t('reeduc.texto')}</p>
       <div class="botones">
-        <button class="boton boton-primario si">${ICONO.play}REEDUCARME</button>
-        <button class="boton boton-secundario no">AHORA NO</button>
+        <button class="boton boton-primario si">${ICONO.play}${t('reeduc.si')}</button>
+        <button class="boton boton-secundario no">${t('reeduc.no')}</button>
       </div>
     </div>`);
   m.capa.querySelector('.si').addEventListener('click', async () => { m.cerrar(); aviso(await verReeducacion()); });
   m.capa.querySelector('.no').addEventListener('click', m.cerrar);
 }
 
-function modalLegajoLleno({ alReeducar, alPrescribir, alSalir, textoSalir = 'VOLVER AL MAPA' } = {}) {
+function modalLegajoLleno({ alReeducar, alPrescribir, alSalir, textoSalir = t('lleno.volver') } = {}) {
   const m = abrirModal(`
     <div class="hoja-centro">
       ${maia('decepcionada', '', 130)}
-      <p class="etiqueta">RECURSOS HUMANOS · NOTIFICACIÓN</p>
-      <h2>Legajo lleno</h2>
+      <p class="etiqueta">${t('rrhh')} · ${t('lleno.notif')}</p>
+      <h2>${t('lleno.titulo')}</h2>
       <p class="texto">${esc(azar(D.frases.legajoLleno))}</p>
-      <p class="cuenta-regresiva">Se borra una marca en <b class="cr"></b></p>
+      <p class="cuenta-regresiva">${t('lleno.cuenta', { t: '<b class="cr"></b>' })}</p>
       <div class="botones">
-        <button class="boton boton-primario si">${ICONO.play}REEDUCARME (VIDEO)</button>
+        <button class="boton boton-primario si">${ICONO.play}${t('lleno.reeducar')}</button>
         <button class="boton boton-secundario no">${esc(textoSalir)}</button>
       </div>
     </div>`, 'modal-suspension');
@@ -493,12 +508,12 @@ function pantallaInicio() {
       <div class="pop" style="--del:150ms">${maia('feliz', 'flota', 210)}</div>
       <div class="sube" style="--del:350ms">
         <h1 class="inicio-titulo">${logotipo('grande')}</h1>
-        <p class="inicio-sub">Un puzzle de agendas.<br>Tu jefa es una IA.</p>
+        <p class="inicio-sub">${t('inicio.sub')}</p>
       </div>
     </div>
     <div class="botones sube" style="--del:500ms">
-      <button class="boton boton-primario principal">${nuevo ? 'EMPEZAR' : 'SEGUIR TRABAJANDO'}</button>
-      <button class="boton boton-secundario secundario">${nuevo ? 'YA TENGO LEGAJO' : 'VER MAPA'}</button>
+      <button class="boton boton-primario principal">${nuevo ? t('inicio.empezar') : t('inicio.seguir')}</button>
+      <button class="boton boton-secundario secundario">${nuevo ? t('inicio.yaTengo') : t('inicio.verMapa')}</button>
     </div>`, 'inicio');
   el.querySelector('.principal').addEventListener('click', () => {
     marcarInicio();
@@ -523,7 +538,7 @@ function filaFichas(tipos, tam, extra = '') {
 function pantallaOnboarding() {
   const el = montar(`
     <div class="onb-barra">
-      <button class="boton-icono volver" aria-label="Volver">${ICONO.atras}</button>
+      <button class="boton-icono volver" aria-label="${t('volver')}">${ICONO.atras}</button>
       <div class="progreso"><span></span></div>
     </div>
     <div class="onb-paso"></div>
@@ -542,72 +557,72 @@ function pantallaOnboarding() {
     barra.hidden = i === 1 || i === 6;
     prog.style.width = Math.round(((i - 1) / 5) * 100) + '%';
     if (i === 1) {
-      paso.innerHTML = `<div class="onb-centro sube">${maia('hablando', 'flota', 190)}<div class="burbuja burbuja-centro">¡Hola! Soy ${esc(nombreIA())}, el Departamento de Recursos Humanos. Desde hoy organizo tu vida. Con cariño.</div></div>`;
-      pie.innerHTML = boton('CONTINUAR');
+      paso.innerHTML = `<div class="onb-centro sube">${maia('hablando', 'flota', 190)}<div class="burbuja burbuja-centro">${esc(t('onb.hola', { ia: nombreIA() }))}</div></div>`;
+      pie.innerHTML = boton(t('continuar'));
     } else if (i === 2) {
-      paso.innerHTML = burbujaMaia('hablando', 'Tu trabajo es simple: completar agendas. Cada casilla es una hora.') + `
+      paso.innerHTML = burbujaMaia('hablando', t('onb.2')) + `
         <div class="onb-centro">
           <div class="fila-fichas grande">
             ${['T', 'R', 'P'].map((t, k) => `<span class="pop con-nombre" style="--del:${150 + k * 150}ms">${ficha(t, 84)}<b>${NOMBRE[t]}</b></span>`).join('')}
           </div>
           <div class="tarjeta-gris sube" style="--del:700ms">
             <div class="ciclo">${ficha('vacia', 36)}<i>${ICONO.flecha}</i>${ficha('T', 36)}<i>${ICONO.flecha}</i>${ficha('R', 36)}<i>${ICONO.flecha}</i>${ficha('P', 36)}</div>
-            <p>Tocá una casilla para cambiar su actividad.</p>
+            <p>${t('onb.2b')}</p>
           </div>
         </div>`;
-      pie.innerHTML = boton('CONTINUAR');
+      pie.innerHTML = boton(t('continuar'));
     } else if (i === 3) {
-      paso.innerHTML = burbujaMaia('sospechosa', 'Regla 1: nunca dos iguales seguidas. La monotonía está prohibida.') + `
+      paso.innerHTML = burbujaMaia('sospechosa', t('onb.3')) + `
         <div class="onb-centro estirado">
           <div class="ejemplo mal sube" style="--del:150ms">
-            <p>${ICONO.cerrar}Dos Trabajos seguidos: exceso de pasión</p>
+            <p>${ICONO.cerrar}${t('onb.3mal')}</p>
             <div class="fila-fichas tiembla"><span class="par-malo">${ficha('T', 62)}${ficha('T', 62)}</span>${ficha('R', 62)}</div>
           </div>
           <div class="ejemplo bien sube" style="--del:400ms">
-            <p>${ICONO.check}Así sí: cada hora cambia</p>
+            <p>${ICONO.check}${t('onb.3bien')}</p>
             <div class="fila-fichas">${ficha('T', 62)}${ficha('R', 62)}${ficha('T', 62)}</div>
           </div>
-          <p class="nota sube" style="--del:600ms">Vale de izquierda a derecha → y de arriba hacia abajo ↓</p>
+          <p class="nota sube" style="--del:600ms">${t('onb.3nota')}</p>
         </div>`;
-      pie.innerHTML = boton('CONTINUAR');
+      pie.innerHTML = boton(t('continuar'));
     } else if (i === 4) {
-      paso.innerHTML = burbujaMaia('hablando', 'Regla 2: cada día tiene su cupo de Reuniones. Ni una más. Ni una menos.') + `
+      paso.innerHTML = burbujaMaia('hablando', t('onb.4')) + `
         <div class="onb-centro">
           <div class="tarjeta-gris fila-cupo sube" style="--del:150ms">
             <span class="cupo-demo pop" style="--del:1100ms">2</span>
             ${['R', 'T', 'R', 'P'].map((t, k) => `<span class="pop" style="--del:${300 + k * 150}ms">${ficha(t, 54)}</span>`).join('')}
           </div>
-          <p class="nota sube" style="--del:400ms">El número al costado de cada día y arriba de cada hora dice cuántas Reuniones lleva. Se pone verde al completarse.</p>
+          <p class="nota sube" style="--del:400ms">${t('onb.4nota')}</p>
         </div>`;
-      pie.innerHTML = boton('CONTINUAR');
+      pie.innerHTML = boton(t('continuar'));
     } else if (i === 5) {
       const ok = celda === 'P', mal = celda === 'T' || celda === 'R';
       const estado = mal ? 'decepcionada' : ok ? 'feliz' : 'hablando';
       const cls = mal ? (intentos % 2 ? 'tiembla-a' : 'tiembla-b') : (celda ? '' : 'brilla-ring');
-      paso.innerHTML = burbujaMaia(estado, 'Tu primera agenda. Sin presión. Bueno, un poco.') + `
+      paso.innerHTML = burbujaMaia(estado, t('onb.5')) + `
         <div class="onb-centro">
           <div class="mini-agenda">
-            <span></span><b>9 h</b><b>10 h</b><b>11 h</b>
-            <b>Lun</b>${ficha('P', 72)}${ficha('R', 72)}${ficha('T', 72)}
-            <b>Mar</b>${ficha('T', 72)}${ficha('P', 72)}${ficha('R', 72)}
-            <b>Mié</b>${ficha('R', 72)}${ficha('T', 72)}
-            <button class="celda-prueba ${cls}" aria-label="Miércoles a las 11: tocá para cambiar">${ficha(celda || 'vacia', 72)}</button>
+            <span></span><b>${horaTxt(9)}</b><b>${horaTxt(10)}</b><b>${horaTxt(11)}</b>
+            <b>${diaCorto('Lun')}</b>${ficha('P', 72)}${ficha('R', 72)}${ficha('T', 72)}
+            <b>${diaCorto('Mar')}</b>${ficha('T', 72)}${ficha('P', 72)}${ficha('R', 72)}
+            <b>${diaCorto('Mié')}</b>${ficha('R', 72)}${ficha('T', 72)}
+            <button class="celda-prueba ${cls}" aria-label="${t('onb.5aria')}">${ficha(celda || 'vacia', 72)}</button>
           </div>
         </div>
-        ${!celda ? '<div class="feedback neutro">Tocá la casilla vacía hasta dar con la actividad correcta.</div>' : ''}
-        ${mal ? '<div class="feedback mal">Al lado hay Trabajo y arriba hay Reunión. No se repite: probá la que falta.</div>' : ''}
-        ${ok ? '<div class="feedback bien pop">¡Correcto! Queda Pausa. Tu legajo sonríe.</div>' : ''}`;
+        ${!celda ? `<div class="feedback neutro">${t('onb.5neutro')}</div>` : ''}
+        ${mal ? `<div class="feedback mal">${t('onb.5mal')}</div>` : ''}
+        ${ok ? `<div class="feedback bien pop">${t('onb.5bien')}</div>` : ''}`;
       paso.querySelector('.celda-prueba').addEventListener('click', () => { celda = CICLO[celda]; intentos++; pintar(); });
-      pie.innerHTML = boton('CONTINUAR', ok);
+      pie.innerHTML = boton(t('continuar'), ok);
     } else {
       paso.innerHTML = `
         <div class="onb-centro sube">
           <div class="pop">${maia('feliz', 'flota', 190)}</div>
-          <h2 class="titulo-grande">¡Bienvenido a la Inducción!</h2>
-          <p class="texto-centro">Tu legajo ya está abierto. Ahí anotamos todo lo bueno. Y todo lo otro.</p>
+          <h2 class="titulo-grande">${t('onb.6')}</h2>
+          <p class="texto-centro">${t('onb.6b')}</p>
           <div class="sellos">${[0, 1, 2].map(k => `<span class="pop" style="--del:${300 + k * 150}ms">${sello(true, 60)}</span>`).join('')}</div>
         </div>`;
-      pie.innerHTML = boton('IR AL MAPA');
+      pie.innerHTML = boton(t('onb.irMapa'));
     }
     const b = pie.querySelector('.seguir');
     if (b && !b.disabled) b.addEventListener('click', () => {
@@ -622,11 +637,11 @@ function pantallaOnboarding() {
 function abrirReglas() {
   const m = abrirModal(`
     <div class="reglas-hoja">
-      <div class="maia-fila">${maia('hablando', '', 72)}<div class="burbuja">Las políticas de la empresa. Son tres. Por ahora.</div></div>
-      <div class="regla-item"><div class="fila-fichas">${ficha('T', 40)}${ficha('R', 40)}${ficha('T', 40)}</div><div><b>Nunca dos iguales seguidas</b><p>La hora de después no repite a la de antes →</p></div></div>
-      <div class="regla-item"><div class="col-fichas">${ficha('P', 40)}${ficha('T', 40)}</div><div><b>El día siguiente tampoco</b><p>Misma hora, de arriba hacia abajo ↓</p></div></div>
-      <div class="regla-item"><div class="fila-fichas"><span class="cupo-demo chico">2</span>${ficha('R', 40)}${ficha('P', 40)}${ficha('R', 40)}</div><div><b>Respetá el cupo de Reuniones</b><p>El número dice cuántas lleva cada día y cada hora.</p></div></div>
-      <button class="boton boton-primario ok">ENTENDIDO</button>
+      <div class="maia-fila">${maia('hablando', '', 72)}<div class="burbuja">${t('reglas.intro')}</div></div>
+      <div class="regla-item"><div class="fila-fichas">${ficha('T', 40)}${ficha('R', 40)}${ficha('T', 40)}</div><div><b>${t('reglas.1')}</b><p>${t('reglas.1b')}</p></div></div>
+      <div class="regla-item"><div class="col-fichas">${ficha('P', 40)}${ficha('T', 40)}</div><div><b>${t('reglas.2')}</b><p>${t('reglas.2b')}</p></div></div>
+      <div class="regla-item"><div class="fila-fichas"><span class="cupo-demo chico">2</span>${ficha('R', 40)}${ficha('P', 40)}${ficha('R', 40)}</div><div><b>${t('reglas.3')}</b><p>${t('reglas.3b')}</p></div></div>
+      <button class="boton boton-primario ok">${t('entendido')}</button>
     </div>`);
   m.capa.querySelector('.ok').addEventListener('click', m.cerrar);
 }
@@ -645,7 +660,7 @@ function pantallaMapa(pisoInicial) {
   const F = Object.assign({}, FRASES_MAPA, D.frases.mapa || {});
   const fraseMapa = (col, cols, n) => {
     const lista = col === 0 ? F.lunes : col === cols - 1 ? F.cierre : col >= 5 ? F.finde : F.general;
-    return lista[n % lista.length].replace('{dia}', DIAS_LARGOS[col]).replace('{n}', n);
+    return lista[n % lista.length].replace('{dia}', ta('dia.largo')[col]).replace('{n}', n);
   };
 
   function paginaPiso(m, mi) {
@@ -662,32 +677,32 @@ function pantallaMapa(pisoInicial) {
       const clase = (actual ? 'actual' : est ? 'hecho' : ab ? 'abierto' : 'bloqueado') + (sella ? ' sellando' : '') + (actual && sellar ? ' llega' : '');
       // El tamaño del tablero es sorpresa: las hechas muestran sus sellos y el resto solo el número.
       const pie = est && !actual ? `<span class="cal-sellos" aria-hidden="true">${Array.from({ length: est }, (_, k) => `<i style="--s:${k}">${ESTRELLA_MINI}</i>`).join('')}</span>` : '';
-      return `<button class="cal-dia ${clase}" style="--k:${ni}" data-mundo="${mi}" data-nivel="${ni}" aria-label="Agenda ${nv.n}${est ? ', ' + est + ' sellos' : ''}${ab ? '' : ', bloqueada'}"><b>${nv.n}</b>${pie}</button>`;
+      return `<button class="cal-dia ${clase}" style="--k:${ni}" data-mundo="${mi}" data-nivel="${ni}" aria-label="${t('mapa.agenda', { n: nv.n })}${est ? t('mapa.sellos', { n: est }) : ''}${ab ? '' : t('mapa.bloqueada')}"><b>${nv.n}</b>${pie}</button>`;
     }).join('');
     // Línea de MAIA: la agenda actual si está en este piso; si no, la primera pendiente del piso.
     let linea;
     if (actualCol >= 0) linea = fraseMapa(actualCol, cols, actualN);
-    else if (!abierto) linea = azar(F.cerrado || ['Piso cerrado. Terminá el anterior y hablamos.']);
-    else if (hechos === m.niveles.length) linea = azar(F.completo || ['Piso completo. Nadie te lo pidió, pero gracias.']);
+    else if (!abierto) linea = azar(F.cerrado || [t('mapa.cerrado')]);
+    else if (hechos === m.niveles.length) linea = azar(F.completo || [t('mapa.completo')]);
     else {
       const ni = m.niveles.findIndex(nv => !estrellasDe(nv.id));
       linea = fraseMapa(ni % cols, cols, m.niveles[ni].n);
     }
-    const sub = m.sub || SUB_PISO[m.id] || 'Otro piso. Mismo sueldo.';
+    const sub = subPiso(m);
     return `
       <header class="mundo-tarjeta">
         <div>
-          <span class="mundo-etiqueta">PISO ${mi + 1}</span>
-          <b>${esc(m.nombre)}</b>
+          <span class="mundo-etiqueta">${t('mapa.piso', { n: mi + 1 })}</span>
+          <b>${esc(nombrePiso(m))}</b>
           <span class="mundo-sub">${esc(sub)}</span>
         </div>
         <div class="mundo-acciones">
           <span class="mundo-avance">${hechos}/${m.niveles.length}</span>
-          ${abierto ? `<button class="boton-memo" data-memo="${mi}" aria-label="Leer el memo de ${esc(m.nombre)}">${ICONO.memo}</button>` : `<span class="mundo-candado">${ICONO.candado}</span>`}
+          ${abierto ? `<button class="boton-memo" data-memo="${mi}" aria-label="${esc(t('mapa.leerMemo', { nombre: nombrePiso(m) }))}">${ICONO.memo}</button>` : `<span class="mundo-candado">${ICONO.candado}</span>`}
         </div>
       </header>
       <div class="cal" style="--cols:${cols}">
-        ${DIAS_CAL.slice(0, cols).map(d => `<span class="cal-cabeza">${d}</span>`).join('')}
+        ${ta('dia.cal').slice(0, cols).map(d => `<span class="cal-cabeza">${d}</span>`).join('')}
         ${celdas}
       </div>
       <div class="cal-maia">${maia(abierto ? 'hablando' : 'sospechosa', 'flota', 50)}<p class="burbuja cal-burbuja">${esc(linea)}</p></div>`;
@@ -703,17 +718,17 @@ function pantallaMapa(pisoInicial) {
   const posDe = i => bucle ? i + 1 : i;
   const el = montar(`
     <header class="mapa-barra">
-      <button class="boton-ajustes" aria-label="Ajustes">${ICONO.engranaje}</button>
+      <button class="boton-ajustes" aria-label="${t('ajustes.titulo')}">${ICONO.engranaje}</button>
       ${widgetLegajo()}
     </header>
-    <nav class="mapa-nav" aria-label="Pisos">
-      <button class="boton-icono nav-prev" aria-label="Piso anterior">${ICONO.atras}</button>
-      <div class="mapa-puntos">${muchos ? '<span class="mapa-cuenta"></span>' : ms.map((m, i) => `<button class="mapa-punto" data-ir="${i}" aria-label="Piso ${i + 1}: ${esc(m.nombre)}"></button>`).join('')}</div>
-      <button class="boton-icono nav-sig" aria-label="Piso siguiente">${ICONO.atras}</button>
+    <nav class="mapa-nav" aria-label="${t('mapa.pisos')}">
+      <button class="boton-icono nav-prev" aria-label="${t('mapa.anterior')}">${ICONO.atras}</button>
+      <div class="mapa-puntos">${muchos ? '<span class="mapa-cuenta"></span>' : ms.map((m, i) => `<button class="mapa-punto" data-ir="${i}" aria-label="${esc(t('mapa.pisoN', { n: i + 1, nombre: nombrePiso(m) }))}"></button>`).join('')}</div>
+      <button class="boton-icono nav-sig" aria-label="${t('mapa.siguiente')}">${ICONO.atras}</button>
     </nav>
     <div class="mapa-pisos">${Array.from({ length: posiciones }, (_, pos) => {
       const mi = real(pos), clon = bucle && (pos === 0 || pos === posiciones - 1);
-      return `<section class="mundo piso-pagina ${mundoDesbloqueado(ms, mi) ? '' : 'cerrado'}" data-i="${mi}" ${clon ? 'data-clon="1" aria-hidden="true"' : `aria-label="Piso ${mi + 1}"`}></section>`;
+      return `<section class="mundo piso-pagina ${mundoDesbloqueado(ms, mi) ? '' : 'cerrado'}" data-i="${mi}" ${clon ? 'data-clon="1" aria-hidden="true"' : `aria-label="${t('mapa.piso1', { n: mi + 1 })}"`}></section>`;
     }).join('')}</div>`, 'mapa', { pestana: 'agendas' });
   enlazarLegajo(el);
 
@@ -753,7 +768,7 @@ function pantallaMapa(pisoInicial) {
     for (let k = pos - 1; k <= pos + 1; k++) pintarPagina(k);
     puntos.forEach((p, k) => { p.classList.toggle('activo', k === i); p.setAttribute('aria-current', k === i ? 'true' : 'false'); });
     const cuenta = el.querySelector('.mapa-cuenta');
-    if (cuenta) cuenta.textContent = `PISO ${i + 1} / ${n}`;
+    if (cuenta) cuenta.textContent = t('mapa.pisoDeN', { i: i + 1, n });
     prev.disabled = !bucle;
     next.disabled = !bucle;
   }
@@ -834,10 +849,10 @@ function mostrarMemo(m, alCerrar) {
   const md = abrirModal(`
     <div class="hoja-centro">
       ${maia('hablando', '', 110)}
-      <p class="etiqueta">MEMO INTERNO · ${esc(m.nombre.toUpperCase())}</p>
+      <p class="etiqueta">${t('memo.rot')} · ${esc(nombrePiso(m).toUpperCase())}</p>
       <p class="memo-texto">${esc(D.frases.memoMundo[String(m.id)] || '')}</p>
-      <p class="memo-firma">— ${esc(nombreIA())}, Recursos Humanos</p>
-      <button class="boton boton-primario ok">FIRMAR DE CONFORMIDAD</button>
+      <p class="memo-firma">${esc(t('memo.firma', { ia: nombreIA() }))}</p>
+      <button class="boton boton-primario ok">${t('memo.firmar')}</button>
     </div>`);
   md.capa.querySelector('.ok').addEventListener('click', () => { md.cerrar(); if (alCerrar) alCerrar(); });
 }
@@ -848,7 +863,7 @@ function entrarANivel(mi, ni) {
     modalLegajoLleno({
       alReeducar: (frase) => { aviso(frase); entrarANivel(mi, ni); },
       alPrescribir: () => entrarANivel(mi, ni),
-      textoSalir: 'ESPERAR'
+      textoSalir: t('lleno.esperar')
     });
     return;
   }
@@ -868,7 +883,7 @@ function pantallaJuego(mi, ni) {
 
   const el = montar(`
     <header class="juego-barra">
-      <button class="boton-icono salir" aria-label="Salir al mapa">${ICONO.cerrar}</button>
+      <button class="boton-icono salir" aria-label="${t('juego.salir')}">${ICONO.cerrar}</button>
       <div class="progreso verde"><span></span></div>
       ${widgetLegajo('compacto')}
     </header>
@@ -881,19 +896,19 @@ function pantallaJuego(mi, ni) {
     </section>
     <div class="info-slot">
       <div class="reglas-chips">
-        <button class="chip">→ ↓ Nunca dos iguales</button>
-        <button class="chip"><span class="chip-punto"></span>Cupo de Reuniones</button>
+        <button class="chip">${t('juego.chip1')}</button>
+        <button class="chip"><span class="chip-punto"></span>${t('juego.chip2')}</button>
       </div>
       <div class="pista-texto" role="status" aria-live="polite" hidden>
         <span class="pista-ico">${ICONO.pista}</span>
         <div><b class="pista-titulo"></b><p class="pista-porque"></p></div>
-        <button class="boton-icono pista-cerrar" aria-label="Cerrar pista">${ICONO.cerrar}</button>
+        <button class="boton-icono pista-cerrar" aria-label="${t('juego.cerrarPista')}">${ICONO.cerrar}</button>
       </div>
     </div>
     <nav class="juego-botones">
-      <button class="boton boton-secundario reiniciar">${ICONO.reiniciar}<span>REINICIAR</span></button>
-      <button class="boton boton-secundario pista">${ICONO.pista}<span>PISTA</span><span class="insignia-video">${ICONO.play}</span></button>
-      <button class="boton boton-secundario vida" aria-label="Ver un video y borrar una marca del legajo">${ICONO.legajoMenos}<span>−1 MARCA</span><span class="insignia-video">${ICONO.play}</span></button>
+      <button class="boton boton-secundario reiniciar">${ICONO.reiniciar}<span>${t('juego.reiniciar')}</span></button>
+      <button class="boton boton-secundario pista">${ICONO.pista}<span>${t('juego.pista')}</span><span class="insignia-video">${ICONO.play}</span></button>
+      <button class="boton boton-secundario vida" aria-label="${t('juego.vidaAria')}">${ICONO.legajoMenos}<span>${t('juego.menosMarca')}</span><span class="insignia-video">${ICONO.play}</span></button>
     </nav>`, 'juego');
   enlazarLegajo(el);
 
@@ -933,10 +948,10 @@ function pantallaJuego(mi, ni) {
   function pintarBotonPista() {
     const b = el.querySelector('.juego-botones .pista');
     b.classList.toggle('respuesta', !!pistaPaso);
-    b.querySelector('span:not(.insignia-video)').textContent = pistaPaso ? 'RESPUESTA' : 'PISTA';
+    b.querySelector('span:not(.insignia-video)').textContent = pistaPaso ? t('juego.respuesta') : t('juego.pista');
   }
   function soltarPista() { pistaPaso = null; if (tab) tab.limpiarZona(); pintarBotonPista(); }
-  function mostrarDonde() { mostrarCard(pistaPaso.donde, 'Si no lo ves, tocá RESPUESTA.'); }
+  function mostrarDonde() { mostrarCard(pistaPaso.donde, t('juego.siNoLoVes')); }
   const confirmadas = () => p.celdas.map(f => f.map(x => (x.estado === 'dada' || x.estado === 'fija') ? x.v : ''));
   pistaEl.querySelector('.pista-cerrar').addEventListener('click', () => { ocultarPista(); soltarPista(); });
   chips.querySelectorAll('.chip').forEach(c => c.addEventListener('click', abrirReglas));
@@ -1054,7 +1069,7 @@ function pantallaJuego(mi, ni) {
     if (pistaPaso && esFija(p, pistaPaso.r, pistaPaso.c)) soltarPista(); // ya la resolviste vos
     bloqueado = true;
     const reanudar = pausarPendientes();
-    await mostrarAnuncio({ titulo: 'Video de capacitación', subtitulo: azar(D.frases.pista), frase: azar(D.frases.pausaPublicitaria), recompensa: pistaPaso ? 'Recompensa: la respuesta' : 'Recompensa: 1 pista' });
+    await mostrarAnuncio({ titulo: t('pista.video'), subtitulo: azar(D.frases.pista), frase: azar(D.frases.pausaPublicitaria), recompensa: pistaPaso ? t('pista.recRespuesta') : t('pista.rec1') });
     bloqueado = false;
     clearTimeout(timerError);
     if (!pistaPaso) {
@@ -1084,7 +1099,7 @@ function pantallaJuego(mi, ni) {
     tab.mirar(paso.r, paso.c);
     tab.maiaReacciona('hablando', 2200);
     actualizarProgreso();
-    mostrarCard(`${dias[paso.r]}${paso.r >= 7 ? ' 2' : ''} a las ${horas[paso.c]} h va ${NOMBRE[paso.v]}`, paso.porque);
+    mostrarCard(t('pista.va', { dia: diaCorto(dias[paso.r]) + (paso.r >= 7 ? ' 2' : ''), hora: horaTxt(horas[paso.c]), act: NOMBRE[paso.v] }), paso.porque);
     decir(azar(D.frases.pista), 'hablando', 'sospechosa');
     if (completa(p)) ganar();
   }
@@ -1094,7 +1109,7 @@ function pantallaJuego(mi, ni) {
   const pintarVida = (i) => {
     const limpio = i.marcas <= 0;
     botonVida.disabled = limpio;
-    botonVida.setAttribute('aria-label', limpio ? 'Legajo sin marcas' : 'Ver un video y borrar una marca del legajo');
+    botonVida.setAttribute('aria-label', limpio ? t('juego.sinMarcas') : t('juego.vidaAria'));
   };
   pintarVida(info());
   limpiezas.push(suscribirLegajo(pintarVida));
@@ -1103,10 +1118,10 @@ function pantallaJuego(mi, ni) {
     bloqueado = true;
     const reanudar = pausarPendientes();
     await mostrarAnuncio({
-      titulo: 'Reeducación express',
-      subtitulo: 'Borramos una marca de tu legajo',
+      titulo: t('vida.titulo'),
+      subtitulo: t('vida.sub'),
       frase: azar(D.frases.pausaPublicitaria),
-      recompensa: 'Recompensa: −1 marca'
+      recompensa: t('vida.rec')
     });
     bloqueado = false;
     borrarMarca();
@@ -1195,22 +1210,22 @@ function pantallaVictoria({ mi, est = 3, puntos, registro, linea, nuevoDia, seg 
       <span class="stat-cab">${rotulo}</span>
       <span class="stat-caja">${icono}<b class="stat-valor">${valor}</b></span>
     </div>`;
-  const nota = fallos === 0 ? 'Sin errores. Sospechoso.' : fallos === 1 ? '1 error. Quedó en tu legajo.' : `${fallos} errores. Quedaron en tu legajo.`;
+  const nota = fallos === 0 ? t('vic.sinErrores') : tn('vic.errores', fallos);
   const el = montar(`
     <div class="victoria-centro">
       <div class="victoria-maia"><div class="victoria-salto">${maia('feliz', 'flota', 160)}</div>${destellos}</div>
-      <h1 class="titulo-grande sube" style="--del:380ms">¡Agenda aprobada!</h1>
+      <h1 class="titulo-grande sube" style="--del:380ms">${t('vic.titulo')}</h1>
       <p class="victoria-linea sube" style="--del:480ms">${esc(linea)}</p>
-      <div class="sellos sellos-chicos" role="img" aria-label="${est} de 3 sellos">${[0, 1, 2].map(k => `<span class="estampa${k < est ? '' : ' vacia'}" style="--del:${T_SELLO + k * PASO_SELLO}ms">${sello(k < est, 40)}</span>`).join('')}</div>
-      <section class="stats-fila" aria-label="Resumen de la agenda">
-        ${tarjeta('stat-maia', 'PRODUCTIVIDAD', ICONO.rayo, '+' + puntos.total, 0)}
-        ${tarjeta('stat-t', 'PRECISIÓN', ICONO.diana, precision + '%', 1)}
-        ${tarjeta('stat-r', 'TIEMPO', ICONO.reloj, mmss(seg), 2)}
+      <div class="sellos sellos-chicos" role="img" aria-label="${t('vic.sellosAria', { n: est })}">${[0, 1, 2].map(k => `<span class="estampa${k < est ? '' : ' vacia'}" style="--del:${T_SELLO + k * PASO_SELLO}ms">${sello(k < est, 40)}</span>`).join('')}</div>
+      <section class="stats-fila" aria-label="${t('vic.resumen')}">
+        ${tarjeta('stat-maia', t('vic.productividad'), ICONO.rayo, '+' + puntos.total, 0)}
+        ${tarjeta('stat-t', t('vic.precision'), ICONO.diana, precision + '%', 1)}
+        ${tarjeta('stat-r', t('vic.tiempo'), ICONO.reloj, mmss(seg), 2)}
       </section>
       <p class="victoria-nota sube" style="--del:${T_STATS + 520}ms">${nota}</p>
     </div>
     <div class="botones sube" style="--del:${T_STATS + 620}ms">
-      <button class="boton boton-primario fichar">FICHAR</button>
+      <button class="boton boton-primario fichar">${t('vic.fichar')}</button>
     </div>`, 'victoria');
   confeti(el);
   const timers = [];
@@ -1258,7 +1273,7 @@ function fraseRanking(antes, despues, zonas, total) {
   if (zonas.reestructuracion && despues.puesto > total - zonas.reestructuracion) lista = R.riesgo;
   else if (zonas.ascenso && despues.puesto <= zonas.ascenso && antes.puesto > zonas.ascenso) lista = R.ascenso;
   else lista = n > 0 ? R.sube : R.igual;
-  return azar(lista).replace('{n}', n).replace('{puestos}', n === 1 ? 'puesto' : 'puestos');
+  return azar(lista).replace('{n}', n).replace('{puestos}', t(n === 1 ? 'liga.puesto.1' : 'liga.puesto.n'));
 }
 
 // Aviso único del cierre de la semana anterior (ascenso / reestructuración / permanencia).
@@ -1267,14 +1282,14 @@ function modalResultadoLiga(res) {
     const R = frasesRanking().resultado || {};
     const lista = R[res.tipo] || ['{div}.'];
     const nivel = Math.max(0, DIVISIONES.findIndex(x => x.id === res.a));
-    const titulo = res.tipo === 'ascenso' ? '¡Ascenso!' : res.tipo === 'descenso' ? 'Reestructuración' : 'Cierre de semana';
+    const titulo = t(res.tipo === 'ascenso' ? 'liga.res.ascenso' : res.tipo === 'descenso' ? 'liga.res.descenso' : 'liga.res.cierre');
     const md = abrirModal(`
       <div class="hoja-centro liga-resultado">
         <div class="liga-resultado-arte">${maia(res.tipo === 'descenso' ? 'decepcionada' : 'feliz', '', 96)}<span class="pop" style="--del:250ms">${insigniaDivision(nivel, 64)}</span></div>
-        <p class="etiqueta">TERMINASTE ${res.puesto}° · LIGA ${esc(nombreDivision(res.de).toUpperCase())}</p>
+        <p class="etiqueta">${esc(t('liga.terminaste', { p: t('liga.ord', { n: res.puesto }), div: nombreDivision(res.de).toUpperCase() }))}</p>
         <h2 class="liga-resultado-titulo">${titulo}</h2>
         <p class="memo-texto">${esc(azar(lista).replace('{div}', nombreDivision(res.a)))}</p>
-        <button class="boton boton-primario ok">ENTENDIDO</button>
+        <button class="boton boton-primario ok">${t('entendido')}</button>
       </div>`);
     marcarResultadoVisto();
     md.capa.querySelector('.ok').addEventListener('click', () => { md.cerrar(); resolver(); });
@@ -1295,14 +1310,14 @@ function pantallaRanking({ registro = null, ganados = 0, mi = 0 }) {
   const alMapa = () => pantallaMapa(animar ? sig.mi : mi);
   const el = montar(`
     <header class="rk-cab">
-      <span class="etiqueta rk-etiqueta"><span class="rk-div"></span><span class="rk-liga">LIGA SEMANAL</span></span>
-      <h1>Tabla de productividad</h1>
-      <p class="rk-cierre-txt">Cierre de semana en …</p>
+      <span class="etiqueta rk-etiqueta"><span class="rk-div"></span><span class="rk-liga">${t('liga.semanal')}</span></span>
+      <h1>${t('liga.tabla')}</h1>
+      <p class="rk-cierre-txt">${t('liga.cierreCarga')}</p>
     </header>
-    <ol class="rk-lista" aria-label="Tabla de productividad"></ol>
+    <ol class="rk-lista" aria-label="${t('liga.tabla')}"></ol>
     ${animar ? `<div class="botones rk-botones sube" style="--del:300ms">
-      ${haySiguiente ? `<button class="boton boton-primario siguiente">SIGUIENTE</button>` : ''}
-      <button class="boton ${haySiguiente ? 'boton-fantasma' : 'boton-primario'} al-mapa">VOLVER AL MAPA</button>
+      ${haySiguiente ? `<button class="boton boton-primario siguiente">${t('liga.siguiente')}</button>` : ''}
+      <button class="boton ${haySiguiente ? 'boton-fantasma' : 'boton-primario'} al-mapa">${t('lleno.volver')}</button>
     </div>` : ''}`, 'ranking' + (animar ? '' : ' rk-pestana'), { pestana: animar ? null : 'liga' });
   const lista = el.querySelector('.rk-lista');
   const cierre = el.querySelector('.rk-cierre-txt');
@@ -1313,19 +1328,19 @@ function pantallaRanking({ registro = null, ganados = 0, mi = 0 }) {
   let vivo = true;
   limpiezas.push(() => { vivo = false; });
 
-  const fmt = n => n.toLocaleString('es-AR');
+  const fmt = fmtNum;
   const yo = perfil();
   const zonaDe = (puesto, zonas, total) => zonas.ascenso && puesto <= zonas.ascenso ? 'ascenso' : zonas.reestructuracion && puesto > total - zonas.reestructuracion ? 'riesgo' : '';
   const filaHTML = (j, puesto, zonas, total) => `<li class="rk-fila ${j.esVos ? 'vos' : ''} ${zonaDe(puesto, zonas, total)}" data-id="${esc(j.id)}" style="--n:${puesto % 14}">
       <span class="rk-puesto">${puesto}</span>
       ${j.esVos ? avatarHTML(yo.avatar, 34, { marco: yo.marco, clase: 'rk-av' }) : `<span class="rk-avatar" style="--c:${j.color}">${esc(j.iniciales)}</span>`}
-      <span class="rk-nombre">${esc(j.esVos ? yo.nombre : j.nombre)}${j.esVos ? '<small class="rk-vos">VOS</small>' : ''}</span>
+      <span class="rk-nombre">${esc(j.esVos ? nombreMostrado(yo.nombre) : nombreBot(j.nombre))}${j.esVos ? `<small class="rk-vos">${t('liga.vos')}</small>` : ''}</span>
       <span class="rk-puntos">${fmt(j.puntos)}</span>
     </li>`;
   const SEP = {
-    ascenso: `<li class="rk-zona ascenso" aria-hidden="true">${ICONO.sube}CANDIDATOS A ASCENSO</li>`,
+    ascenso: `<li class="rk-zona ascenso" aria-hidden="true">${ICONO.sube}${t('liga.candidatos')}</li>`,
     corte: '<li class="rk-corte" aria-hidden="true"></li>',
-    riesgo: `<li class="rk-zona riesgo" aria-hidden="true">${ICONO.baja}ZONA DE REESTRUCTURACIÓN</li>`
+    riesgo: `<li class="rk-zona riesgo" aria-hidden="true">${ICONO.baja}${t('liga.reestructuracion')}</li>`
   };
   // Pinta la tabla con separadores de zona en sus lugares fijos (después del 5° y antes de los 5 últimos).
   function pintar(jugadores, zonas) {
@@ -1369,8 +1384,8 @@ function pantallaRanking({ registro = null, ganados = 0, mi = 0 }) {
     const total = liga.jugadores.length;
     const zonas = liga.zonas;
     el.querySelector('.rk-div').innerHTML = insigniaDivision(div.nivel, 18);
-    el.querySelector('.rk-liga').textContent = `LIGA ${div.nombre.toUpperCase()} · GRUPO ${grupoDe(liga.semana.id)}`;
-    const pintarCierre = () => { cierre.textContent = `Cierre de semana en ${formatoCierre(liga.semana.cierre - Date.now())} · ${total} compañeros`; };
+    el.querySelector('.rk-liga').textContent = t('liga.cab', { div: nombreDivisionId(div.id, div.nombre).toUpperCase(), g: grupoDe(liga.semana.id) });
+    const pintarCierre = () => { cierre.textContent = t('liga.cierre', { t: formatoCierre(liga.semana.cierre - Date.now()), n: total }); };
     pintarCierre();
     const iv = setInterval(pintarCierre, 30000);
     limpiezas.push(() => clearInterval(iv));
@@ -1399,10 +1414,17 @@ function pantallaRanking({ registro = null, ganados = 0, mi = 0 }) {
     // "+N" que salta de la fila y los puntos que suben con tic
     const mas = document.createElement('span');
     mas.className = 'rk-mas';
-    mas.textContent = '+' + fmt(ganados);
-    filaVos.appendChild(mas);
-    filaVos.classList.add('suma');
-    await contar(filaVos.querySelector('.rk-puntos'), res.antes.puntos, res.despues.puntos, 1000);
+    const mejoro = res.mejora !== false && res.despues.puntos > res.antes.puntos;
+    if (mejoro) {
+      mas.textContent = '+' + fmt(res.delta != null ? res.delta : ganados);
+      filaVos.appendChild(mas);
+      filaVos.classList.add('suma');
+      await contar(filaVos.querySelector('.rk-puntos'), res.antes.puntos, res.despues.puntos, 1000);
+    } else {
+      // No superó su mejor puntaje de esta agenda en la semana: nada de "+N" ni cuenta
+      aviso(t('liga.sinMejora'));
+      await espera(900);
+    }
     if (!vivo) return;
     await espera(200);
 
@@ -1462,7 +1484,7 @@ function pantallaRanking({ registro = null, ganados = 0, mi = 0 }) {
       vibrar('exito');
       setTimeout(() => lista.classList.remove('zona-flash'), 1600);
     } else if (!mover) reiniciarClase(filaVos, 'late-fila');
-    aviso(fraseRanking(res.antes, res.despues, zonas, total));
+    if (mejoro) aviso(fraseRanking(res.antes, res.despues, zonas, total));
   })();
 }
 
@@ -1488,11 +1510,11 @@ function confeti(contenedor) {
 function calendarioHTML(celdas, del = 200) {
   return `
     <div class="asistencia-grilla">
-      ${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map(l => `<b>${l}</b>`).join('')}
+      ${ta('dia.letras').map(l => `<b>${l}</b>`).join('')}
       ${celdas.map((c, k) => `<span class="dia dia-${c.estado} pop" style="--del:${del + k * 14}ms">${c.dia}</span>`).join('')}
     </div>
     <div class="asistencia-ley">
-      <span><i class="ley-presente"></i>Presente</span><span><i class="ley-hoy"></i>Hoy</span><span><i class="ley-ausente"></i>Ausente</span>
+      <span><i class="ley-presente"></i>${t('racha.presente')}</span><span><i class="ley-hoy"></i>${t('racha.hoy')}</span><span><i class="ley-ausente"></i>${t('racha.ausente')}</span>
     </div>`;
 }
 
@@ -1508,17 +1530,17 @@ function pantallaRacha({ alSeguir = null, celebrar = false } = {}) {
           <span class="racha-insignia">${ICONO.check}<span class="racha-chispas" aria-hidden="true">${chispas}</span></span>
           <span class="racha-num">${desde}</span>
         </div>
-        <span class="racha-txt">${dias === 1 ? 'día sin faltar' : 'días sin faltar'}</span>
-        <span class="racha-mejor">Tu mejor marca: ${mejorRacha()} ${mejorRacha() === 1 ? 'día' : 'días'}</span>
+        <span class="racha-txt">${tn('racha.sinFaltar', dias)}</span>
+        <span class="racha-mejor">${t('racha.mejor', { d: tn('racha.dia', mejorRacha(), { n: mejorRacha() }) })}</span>
       </div>
     </div>
     <section class="tarjeta-gris asistencia sube" style="--del:250ms">
-      <div class="asistencia-cab"><span>REGISTRO DE ASISTENCIA</span><span>5 semanas</span></div>
+      <div class="asistencia-cab"><span>${t('racha.registro')}</span><span>${t('racha.semanas')}</span></div>
       ${calendarioHTML(calendarioAsistencia())}
     </section>
-    <p class="lema sube" style="--del:500ms"><span class="verde">Disciplina</span> hoy. <span class="violeta">Más disciplina</span> mañana.</p>
+    <p class="lema sube" style="--del:500ms">${t('racha.lema').replace(/<g>(.*?)<\/g>/, '<span class="verde">$1</span>').replace(/<v>(.*?)<\/v>/, '<span class="violeta">$1</span>')}</p>
     <div class="espaciador"></div>
-    ${alSeguir ? '<div class="botones sube" style="--del:700ms"><button class="boton boton-primario seguir">SEGUIR TRABAJANDO</button></div>' : ''}`,
+    ${alSeguir ? `<div class="botones sube" style="--del:700ms"><button class="boton boton-primario seguir">${t('inicio.seguir')}</button></div>` : ''}`,
   'racha', { pestana: alSeguir ? null : 'asistencia' });
   if (alSeguir) el.querySelector('.seguir').addEventListener('click', alSeguir);
   if (celebrar && dias > desde) {
@@ -1537,8 +1559,7 @@ function pantallaRacha({ alSeguir = null, celebrar = false } = {}) {
 // ---------- LEGAJO (credencial de empleado) ----------
 // Credencial con clip, foto (avatar + marco), N° de legajo, nombre (lápiz → Editar credencial),
 // liga, fecha de ingreso y código de barras; 2×2 de datos y los logros (6 a la vista, VER TODOS → hoja).
-const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-function fechaCorta(f) { return `${f.getDate()} ${MESES[f.getMonth()]} ${f.getFullYear()}`; }
+function fechaCorta(f) { return t('fecha', { d: f.getDate(), m: ta('meses')[f.getMonth()], y: f.getFullYear() }); }
 function fechaIngreso() {
   const k = primerDia();
   if (k) { const [a, m, d] = k.split('-').map(Number); return fechaCorta(new Date(a, m - 1, d)); }
@@ -1577,16 +1598,16 @@ function siguienteLogro() {
   const l = colaLogros.shift();
   if (!l) { mostrandoLogro = false; return; }
   mostrandoLogro = true;
-  const t = document.createElement('div');
-  t.className = 'logro-toast';
-  t.setAttribute('role', 'status');
+  const toast = document.createElement('div');
+  toast.className = 'logro-toast';
+  toast.setAttribute('role', 'status');
   const chispas = Array.from({ length: 8 }, (_, k) => `<i style="--a:${k * 45}deg"></i>`).join('');
-  t.innerHTML = `<span class="logro-toast-ico" style="--c:${l.color}">${iconoLogro(l.ico)}<span class="racha-chispas" aria-hidden="true">${chispas}</span></span>
-    <div><span class="logro-toast-rot">¡LOGRO DESBLOQUEADO!</span><b>${esc(l.nombre)}</b><small>${esc(l.desc)}</small></div>`;
-  document.body.appendChild(t);
-  requestAnimationFrame(() => requestAnimationFrame(() => t.classList.add('visible')));
-  setTimeout(() => { sonar('logro'); vibrar('exito'); reiniciarClase(t.querySelector('.logro-toast-ico'), 'estalla'); }, 180);
-  setTimeout(() => { t.classList.remove('visible'); setTimeout(() => { t.remove(); siguienteLogro(); }, 420); }, 3400);
+  toast.innerHTML = `<span class="logro-toast-ico" style="--c:${l.color}">${iconoLogro(l.ico)}<span class="racha-chispas" aria-hidden="true">${chispas}</span></span>
+    <div><span class="logro-toast-rot">${t('logro.desbloqueado')}</span><b>${esc(l.nombre)}</b><small>${esc(l.desc)}</small></div>`;
+  document.body.appendChild(toast);
+  requestAnimationFrame(() => requestAnimationFrame(() => toast.classList.add('visible')));
+  setTimeout(() => { sonar('logro'); vibrar('exito'); reiniciarClase(toast.querySelector('.logro-toast-ico'), 'estalla'); }, 180);
+  setTimeout(() => { toast.classList.remove('visible'); setTimeout(() => { toast.remove(); siguienteLogro(); }, 420); }, 3400);
 }
 
 function pantallaPerfil() {
@@ -1604,30 +1625,30 @@ function pantallaPerfil() {
     </div>`;
   const el = montar(`
     <header class="perfil-cab sube">
-      <span class="etiqueta">RECURSOS HUMANOS · EXPEDIENTE</span>
-      <h1>Tu legajo</h1>
+      <span class="etiqueta">${t('rrhh')} · ${t('perfil.expediente')}</span>
+      <h1>${t('perfil.titulo')}</h1>
     </header>
-    <section class="credencial sube" style="--del:80ms" aria-label="Credencial de empleado">
+    <section class="credencial sube" style="--del:80ms" aria-label="${t('perfil.credencial')}">
       <span class="cred-clip" aria-hidden="true"><i></i></span>
       <div class="cred-fila">
         <span class="cred-foto">${avatarHTML(yo.avatar, 92, { marco: yo.marco })}</span>
         <div class="cred-datos">
-          <span class="cred-num">LEGAJO N° ${numeroLegajo()}</span>
-          <div class="cred-nombre"><b>${esc(yo.nombre)}</b><button class="cred-editar" aria-label="Editar credencial">${ICONO.lapiz}</button></div>
-          <span class="cred-liga">Liga …</span>
-          <span class="cred-ingreso">Ingreso: ${fechaIngreso()}</span>
+          <span class="cred-num">${t('perfil.legajoN', { n: numeroLegajo() })}</span>
+          <div class="cred-nombre"><b>${esc(nombreMostrado(yo.nombre))}</b><button class="cred-editar" aria-label="${t('perfil.editar')}">${ICONO.lapiz}</button></div>
+          <span class="cred-liga">${t('perfil.liga', { div: '…' })}</span>
+          <span class="cred-ingreso">${t('perfil.ingreso', { f: fechaIngreso() })}</span>
         </div>
       </div>
       ${codigoBarras(numeroLegajo())}
     </section>
     <section class="perfil-datos">
-      ${dato('d-sellos', ICONO.estrella, sellos, 'sellos', 0)}
-      ${dato('d-agendas', ICONO.calendario, hechas, hechas === 1 ? 'agenda' : 'agendas', 1)}
-      ${dato('d-racha', ICONO.check, mejorRacha(), 'mejor racha', 2)}
-      ${dato('d-kpi', ICONO.rayo, kpiTotal().toLocaleString('es-AR'), 'productividad', 3)}
+      ${dato('d-sellos', ICONO.estrella, sellos, t('perfil.sellos'), 0)}
+      ${dato('d-agendas', ICONO.calendario, hechas, tn('perfil.agendas', hechas), 1)}
+      ${dato('d-racha', ICONO.check, mejorRacha(), t('perfil.mejorRacha'), 2)}
+      ${dato('d-kpi', ICONO.rayo, fmtNum(kpiTotal()), t('perfil.productividad'), 3)}
     </section>
-    <div class="logros-cab sube" style="--del:260ms"><span>LOGROS · ${ganados} DE ${logros.length}</span><button class="ver-todos">VER TODOS</button></div>
-    <section class="logros-grilla" aria-label="Logros">${vista.map(logroHTML).join('')}</section>`, 'perfil', { pestana: 'legajo' });
+    <div class="logros-cab sube" style="--del:260ms"><span>${t('perfil.logros', { a: ganados, b: logros.length })}</span><button class="ver-todos">${t('perfil.verTodos')}</button></div>
+    <section class="logros-grilla" aria-label="${t('perfil.logrosAria')}">${vista.map(logroHTML).join('')}</section>`, 'perfil', { pestana: 'legajo' });
   let vivo = true;
   limpiezas.push(() => { vivo = false; });
   el.querySelector('.cred-editar').addEventListener('click', abrirEditarCredencial);
@@ -1635,7 +1656,14 @@ function pantallaPerfil() {
   obtenerLiga().then(liga => {
     if (!vivo) return;
     notarDivision(liga.division.nivel);
-    el.querySelector('.cred-liga').textContent = `Liga ${liga.division.nombre}`;
+    el.querySelector('.cred-liga').textContent = t('perfil.liga', { div: nombreDivisionId(liga.division.id, liga.division.nombre) });
+    // el servidor puede haber asignado otro N° de legajo (ranking.js lo guarda en el perfil)
+    const num = el.querySelector('.cred-num');
+    if (num && num.textContent !== t('perfil.legajoN', { n: numeroLegajo() })) {
+      num.textContent = t('perfil.legajoN', { n: numeroLegajo() });
+      const bc = el.querySelector('.cred-barras');
+      if (bc) bc.outerHTML = codigoBarras(numeroLegajo());
+    }
     festejarLogros();
   }).catch(() => {});
 }
@@ -1645,7 +1673,7 @@ function abrirLogros() {
   const ganados = logros.filter(l => l.ok).length;
   abrirModal(`
     <div class="logros-hoja">
-      <div class="logros-hoja-cab"><h2>Logros</h2><span>${ganados} de ${logros.length}</span></div>
+      <div class="logros-hoja-cab"><h2>${t('perfil.logrosAria')}</h2><span>${t('perfil.ganados', { a: ganados, b: logros.length })}</span></div>
       <ul class="logros-lista">
         ${logros.map((l, k) => `<li class="logro-fila ${l.ok ? 'ok' : 'bloq'} sube" style="--c:${l.color};--del:${60 + k * 35}ms">
           <span class="logro-ico">${iconoLogro(l.ico, l.ok ? '#FFF' : '#B8BACB')}</span>
@@ -1664,21 +1692,21 @@ function abrirEditarCredencial() {
   let avatar = yo.avatar, marco = yo.marco, pestana = 'foto';
   const m = abrirModal(`
     <div class="editar-cred">
-      <div class="editar-cab"><h2>Editar credencial</h2><button class="boton-cerrar" aria-label="Cerrar">${ICONO.cerrar}</button></div>
+      <div class="editar-cab"><h2>${t('perfil.editar')}</h2><button class="boton-cerrar" aria-label="${t('cerrar')}">${ICONO.cerrar}</button></div>
       <div class="editar-fila">
         <span class="editar-vista"></span>
-        <label class="editar-nombre"><span>NOMBRE</span>
-          <span class="campo"><input type="text" maxlength="${NOMBRE_MAX}" value="${esc(yo.nombre)}" autocomplete="off" autocapitalize="words" spellcheck="false" aria-label="Nombre">${ICONO.lapiz}</span>
+        <label class="editar-nombre"><span>${t('editar.nombre')}</span>
+          <span class="campo"><input type="text" maxlength="${NOMBRE_MAX}" value="${esc(nombreMostrado(yo.nombre))}" autocomplete="off" autocapitalize="words" spellcheck="false" aria-label="${t('editar.nombreAria')}">${ICONO.lapiz}</span>
         </label>
       </div>
       <div class="segmentado" role="tablist" style="--i:0">
         <span class="seg-pastilla" aria-hidden="true"></span>
-        <button role="tab" data-p="foto" aria-selected="true">Foto</button>
-        <button role="tab" data-p="marco" aria-selected="false">Marco</button>
+        <button role="tab" data-p="foto" aria-selected="true">${t('editar.foto')}</button>
+        <button role="tab" data-p="marco" aria-selected="false">${t('editar.marco')}</button>
       </div>
       <div class="editar-grilla" role="listbox"></div>
-      <p class="editar-nota">Los marcos se desbloquean con cada ascenso de liga.</p>
-      <button class="boton boton-primario guardar-cred">GUARDAR</button>
+      <p class="editar-nota">${t('editar.nota')}</p>
+      <button class="boton boton-primario guardar-cred">${t('editar.guardar')}</button>
     </div>`, 'modal-editar', { hoja: true });
   const c = m.capa;
   const input = c.querySelector('input');
@@ -1687,14 +1715,14 @@ function abrirEditarCredencial() {
   const pintarGrilla = (animar = true) => {
     const g = c.querySelector('.editar-grilla');
     if (pestana === 'foto') {
-      g.innerHTML = AVATARES.map((a, k) => `<button class="editar-op ${a.id === avatar ? 'sel' : ''} ${animar ? 'pop' : ''}" style="--del:${k * 30}ms" data-av="${a.id}" role="option" aria-selected="${a.id === avatar}" aria-label="${a.nombre}">
+      g.innerHTML = AVATARES.map((a, k) => `<button class="editar-op ${a.id === avatar ? 'sel' : ''} ${animar ? 'pop' : ''}" style="--del:${k * 30}ms" data-av="${a.id}" role="option" aria-selected="${a.id === avatar}" aria-label="${nombreAvatar(a)}">
           ${avatarHTML(a.id, 72)}<span class="editar-check" aria-hidden="true">${ICONO.check}</span></button>`).join('');
     } else {
       g.innerHTML = MARCOS.map((mc, k) => {
         const libre = mc.division <= divMax;
-        return `<button class="editar-op marco-op ${mc.id === marco ? 'sel' : ''} ${libre ? '' : 'bloq'} ${animar ? 'pop' : ''}" style="--del:${k * 30}ms" data-marco="${mc.id}" role="option" aria-selected="${mc.id === marco}" aria-label="${mc.nombre}${libre ? '' : ' (bloqueado)'}">
+        return `<button class="editar-op marco-op ${mc.id === marco ? 'sel' : ''} ${libre ? '' : 'bloq'} ${animar ? 'pop' : ''}" style="--del:${k * 30}ms" data-marco="${mc.id}" role="option" aria-selected="${mc.id === marco}" aria-label="${nombreMarco(mc)}${libre ? '' : t('editar.bloqueado')}">
           ${libre ? avatarHTML(avatar, 72, { marco: mc.id }) : `<span class="av av-bloq" style="--t:72px">${ICONO.candado}</span>`}
-          <small>${mc.nombre}</small><span class="editar-check" aria-hidden="true">${ICONO.check}</span></button>`;
+          <small>${nombreMarco(mc)}</small><span class="editar-check" aria-hidden="true">${ICONO.check}</span></button>`;
       }).join('');
     }
   };
@@ -1713,7 +1741,7 @@ function abrirEditarCredencial() {
     if (b.classList.contains('bloq')) {
       const mc = marcoPorId(b.dataset.marco);
       reiniciarClase(b, 'sacude'); sonar('selloVacio'); vibrar('error');
-      aviso(`Se desbloquea al llegar a Liga ${mc.nombre}. Seguí rindiendo.`);
+      aviso(t('editar.desbloquea', { m: nombreMarco(mc) }));
       return;
     }
     if (b.dataset.av) avatar = b.dataset.av; else marco = b.dataset.marco;

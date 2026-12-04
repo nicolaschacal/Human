@@ -2,6 +2,7 @@
 // Arte portado del canvas aprobado "Legajo y ajustes" (generadores mascot/sup.py y hmo/tools/lib.py):
 // no editar a mano. Cada instancia recibe ids de clipPath únicos (reemplazo de __ID__).
 import { maiaCuerpo } from './arte.js';
+import { tx } from './i18n.js';
 
 // Supervisores: viewBox 0 0 120 134
 const SUP = {
@@ -48,5 +49,8 @@ export const marcoPorId = id => MARCOS.find(m => m.id === id) || MARCOS[0];
 export function avatarHTML(id, tam = 72, { marco = 'ninguno', clase = '' } = {}) {
   const a = avatarPorId(id), m = marcoPorId(marco);
   const estilo = `--t:${tam}px;--fondo:${a.fondo}` + (m.color ? `;--marco:${m.color}` : '');
-  return `<span class="av ${m.color ? 'con-marco' : ''} ${m.doble ? 'marco-doble' : ''} ${clase}" style="${estilo}" role="img" aria-label="${a.nombre}"><span class="av-recorte">${a.arte(Math.round(tam * 0.82))}</span></span>`;
+  return `<span class="av ${m.color ? 'con-marco' : ''} ${m.doble ? 'marco-doble' : ''} ${clase}" style="${estilo}" role="img" aria-label="${nombreAvatar(a)}"><span class="av-recorte">${a.arte(Math.round(tam * 0.82))}</span></span>`;
 }
+
+export const nombreAvatar = a => tx('av.' + a.id, a.nombre);
+export const nombreMarco = m => tx('marco.' + m.id, m.nombre);

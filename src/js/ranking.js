@@ -2,7 +2,8 @@
 //
 // INTERFAZ (la UI solo usa estas funciones; las asíncronas devuelven promesas):
 //   obtenerLiga()                     → Liga
-//   registrarPuntos(nivelId, puntos)  → { antes: {puesto, puntos}, despues: {puesto, puntos}, liga: Liga }
+//   registrarPuntos(nivelId, puntos)  → { antes: {puesto, puntos}, despues: {puesto, puntos}, liga: Liga, mejora, delta }
+//                                       (mejora: false si no superó su mejor puntaje de esa agenda esta semana; delta: puntos que sumó)
 //   marcarResultadoVisto()            → void   (el aviso de ascenso/descenso se muestra una sola vez)
 // Liga = {
 //   semana: { id: '2026-W49', cierre: <ms epoch> },
@@ -16,7 +17,7 @@
 // las funciones puras (calcularPuntos, semanaDe, botsDe, ordenarTabla, zonasDe, DIVISIONES) para que la
 // fórmula y los bots sean idénticos en los dos lados. Todo lo que toca window/localStorage está en
 // funciones del cliente. Sin red: muestra la última tabla guardada y encola las partidas para reenviarlas.
-import { perfil } from './perfil.js';
+import { perfil, fijarLegajo } from './perfil.js';
 
 export const TAM_GRUPO = 30;
 export const ZONA = 5;
@@ -161,6 +162,7 @@ function asegurarJugador() {
     }
     if (r.token) d.token = r.token;
     d.legajo = r.legajo; d.sync = firma;
+    fijarLegajo(r.legajo);
     VIEJAS.forEach(k => { try { localStorage.removeItem(k); } catch (e) { /* nada */ } });
     escribir(d);
     return d;
@@ -229,7 +231,8 @@ export async function registrarPuntos(nivelId, puntos, desglose) {
     await vaciarCola(d);
     const r = await api('/liga/puntos', { metodo: 'POST', token: d.token, cuerpo: partida });
     d.liga = r.liga; escribir(d);
-    return { antes: r.antes, despues: r.despues, liga: r.liga };
+    const mejora = r.partida ? !!r.partida.mejora : r.despues.puntos > r.antes.puntos;
+    return { antes: r.antes, despues: r.despues, liga: r.liga, mejora, delta: Math.max(0, r.despues.puntos - r.antes.puntos) };
   } catch (e) {
     const d = leer();
     if (dz) { d.cola = (d.cola || []).filter(p => p.semana === s.id).concat([partida]).slice(-50); escribir(d); }
@@ -239,8 +242,15 @@ export async function registrarPuntos(nivelId, puntos, desglose) {
     if (vos) { vos.orden = 1e15; if (liga.local) vos.puntos -= delta; ordenarTabla(liga.jugadores); }
     const antes = puestoDe(liga);
     if (vos) { vos.puntos += delta; ordenarTabla(liga.jugadores); }
-    return { antes, despues: puestoDe(liga), liga };
+    return { antes, despues: puestoDe(liga), liga, mejora: delta > 0, delta };
   }
+}
+
+// Baja del jugador en el servidor (DELETE /jugador). Devuelve true si se borró; sin red o sin token: false (se borra lo local igual).
+export async function eliminarJugadorServidor() {
+  const d = leer();
+  if (!d.token) return false;
+  try { await api('/jugador', { metodo: 'DELETE', token: d.token }); return true; } catch (e) { return e.status === 401; }
 }
 
 export function marcarResultadoVisto() {

@@ -1,15 +1,18 @@
 // Pistas: la deducción más simple disponible ahora. Lógica pura, sin DOM.
 // Orden: sándwich (vecinas distintas) → cupo lleno → cupo justo → supuesto (probar y propagar).
-const NOM = { T: 'Trabajo', R: 'Reunión', P: 'Pausa' };
-const DIAS = { Lun: 'lunes', Mar: 'martes', 'Mié': 'miércoles', Jue: 'jueves', Vie: 'viernes', 'Sáb': 'sábado', Dom: 'domingo' };
+// Los textos viven en el diccionario del idioma (claves p.*). Los días largos van en minúscula (dia.nom).
+import { t, ta, horaTxt } from './i18n.js';
+const ORDEN_DIAS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'];
+const NOM = { get T() { return t('act.T'); }, get R() { return t('act.R'); }, get P() { return t('act.P'); } };
 
 export function crearAyuda(nivel, dias, horas) {
   const sol = nivel.solucion, cf = nivel.cupoFilas, cc = nivel.cupoCols, N = sol.length;
   const dia = r => {
-    const base = DIAS[dias[r]] || dias[r];
+    const i = ORDEN_DIAS.indexOf(dias[r]);
+    const base = i >= 0 ? ta('dia.nom')[i] || dias[r] : dias[r];
     return r >= 7 ? base + ' 2' : base;
   };
-  const hora = c => horas[c];
+  const hora = c => horaTxt(horas[c]);
   const vecinas = (r, c) => [[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]].filter(([a, b]) => a >= 0 && b >= 0 && a < N && b < N);
   const enFila = (G, r) => G[r].filter(v => v === 'R').length;
   const enCol = (G, c) => G.reduce((s, f) => s + (f[c] === 'R'), 0);
@@ -40,8 +43,8 @@ export function crearAyuda(nivel, dias, horas) {
       if (a.size === 1) {
         const v = [...a][0];
         const ns = [...new Set(vecinas(r, c).map(([x, y]) => G[x][y]).filter(Boolean))];
-        return { r, c, v, tipo: 'sandwich', zona: bloque(r, c), donde: 'Mirá la zona iluminada.',
-          porque: `El ${dia(r)} a las ${hora(c)} h tiene ${ns.map(x => NOM[x]).join(' y ')} al lado. Va ${NOM[v]}.` };
+        return { r, c, v, tipo: 'sandwich', zona: bloque(r, c), donde: t('p.donde.zona'),
+          porque: t('p.sandwich', { dia: dia(r), hora: hora(c), ns: ns.map(x => NOM[x]).join(t('p.y')), v: NOM[v] }) };
       }
     }
     for (const [r, c] of E) {
@@ -50,9 +53,8 @@ export function crearAyuda(nivel, dias, horas) {
         const v = [...s][0], porFila = enFila(G, r) >= cf[r];
         const otra = [...a].find(x => x !== 'R' && x !== v);
         return { r, c, v, tipo: 'lleno', zona: porFila ? fila(r) : col(c), fila: porFila ? r : null, col: porFila ? null : c,
-          donde: porFila ? `Mirá el ${dia(r)}.` : `Mirá las ${hora(c)} h.`,
-          porque: (porFila ? `El ${dia(r)} ya tiene sus ${cf[r]} Reuniones` : `A las ${hora(c)} ya hay ${cc[c]} Reuniones`)
-            + (otra ? `, y ${NOM[otra]} no puede por la de al lado` : '') + `. Va ${NOM[v]}.` };
+          donde: porFila ? t('p.donde.fila', { dia: dia(r) }) : t('p.donde.col', { hora: hora(c) }),
+          porque: t(porFila ? 'p.lleno.f' : 'p.lleno.c', { dia: dia(r), hora: hora(c), n: porFila ? cf[r] : cc[c], v: NOM[v], otra: otra ? t('p.lleno.otra', { act: NOM[otra] }) : '' }) };
       }
     }
     for (const esFila of [true, false]) for (let i = 0; i < N; i++) {
@@ -62,20 +64,20 @@ export function crearAyuda(nivel, dias, horas) {
       if (sp.length === falta) {
         const [r, c] = sp[0];
         return { r, c, v: 'R', tipo: 'justo', zona: esFila ? fila(i) : col(i), fila: esFila ? i : null, col: esFila ? null : i,
-          donde: esFila ? `Mirá el ${dia(i)}.` : `Mirá las ${hora(i)} h.`,
-          porque: (esFila ? `Al ${dia(i)}` : `A las ${hora(i)}`) + ` le faltan ${falta} Reunion${falta > 1 ? 'es' : ''} y tiene justo ${falta} lugar${falta > 1 ? 'es' : ''} posible${falta > 1 ? 's' : ''}. Van ahí.` };
+          donde: esFila ? t('p.donde.fila', { dia: dia(i) }) : t('p.donde.col', { hora: hora(i) }),
+          porque: t((esFila ? 'p.justo.f' : 'p.justo.c') + (falta > 1 ? '.n' : '.1'), { dia: dia(i), hora: hora(i), falta }) };
       }
     }
     return null;
   }
 
   function roto(G) {
-    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (!G[r][c] && cand(G, r, c).size === 0) return `el ${dia(r)} a las ${hora(c)} h se queda sin opción`;
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (!G[r][c] && cand(G, r, c).size === 0) return t('p.roto.sinOpcion', { dia: dia(r), hora: hora(c) });
     for (let i = 0; i < N; i++) {
-      if (enFila(G, i) > cf[i]) return `el ${dia(i)} se pasa de su cupo`;
-      if (enCol(G, i) > cc[i]) return `las ${hora(i)} se pasan de su cupo`;
-      if (cf[i] - enFila(G, i) > lugares(G, true, i).length) return `el ${dia(i)} no tiene lugar para sus Reuniones`;
-      if (cc[i] - enCol(G, i) > lugares(G, false, i).length) return `a las ${hora(i)} no entran sus Reuniones`;
+      if (enFila(G, i) > cf[i]) return t('p.roto.fPasa', { dia: dia(i) });
+      if (enCol(G, i) > cc[i]) return t('p.roto.cPasa', { hora: hora(i) });
+      if (cf[i] - enFila(G, i) > lugares(G, true, i).length) return t('p.roto.fSin', { dia: dia(i) });
+      if (cc[i] - enCol(G, i) > lugares(G, false, i).length) return t('p.roto.cSin', { hora: hora(i) });
     }
     return null;
   }
@@ -99,13 +101,13 @@ export function crearAyuda(nivel, dias, horas) {
       if (vivos.length === 1 && muertos.length) {
         const [v] = vivos[0], [m, b] = muertos[0];
         return { r, c, v, tipo: 'supuesto', zona: [...fila(r), ...col(c)], fila: r, col: c,
-          donde: `Mirá el ${dia(r)} y las ${hora(c)} h.`,
-          porque: `Si fuera ${NOM[m]}, ${b}.` + (muertos[1] ? ` ${NOM[muertos[1][0]]} tampoco.` : '') + ` Va ${NOM[v]}.` };
+          donde: t('p.donde.ambas', { dia: dia(r), hora: hora(c) }),
+          porque: t('p.sup', { m: NOM[m], b, m2: muertos[1] ? ' ' + t('p.tampoco', { m: NOM[muertos[1][0]] }) : '', v: NOM[v] }) };
       }
     }
     for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (!G[r][c]) {
       return { r, c, v: sol[r][c], tipo: 'respaldo', zona: [...fila(r), ...col(c)], fila: r, col: c,
-        donde: `Mirá el ${dia(r)} y las ${hora(c)} h.`, porque: `Va ${NOM[sol[r][c]]}.` };
+        donde: t('p.donde.ambas', { dia: dia(r), hora: hora(c) }), porque: t('p.va', { v: NOM[sol[r][c]] }) };
     }
     return null;
   }
@@ -113,12 +115,12 @@ export function crearAyuda(nivel, dias, horas) {
   // Explica por qué v no va en (r, c). Devuelve { texto, vecina: [r, c] | null }.
   function explicarError(G, r, c, v) {
     for (const [a, b] of vecinas(r, c)) if (G[a][b] === v) {
-      const dir = a < r ? 'arriba' : a > r ? 'abajo' : b < c ? 'a la izquierda' : 'a la derecha';
-      return { texto: `Acá no va ${NOM[v]}. Ya hay ${NOM[v]} ${dir}, y no pueden ir dos iguales juntas.`, vecina: [a, b] };
+      const dir = t('p.dir.' + (a < r ? 'arriba' : a > r ? 'abajo' : b < c ? 'izq' : 'der'));
+      return { texto: t('p.err.vecina', { v: NOM[v], dir }), vecina: [a, b] };
     }
-    if (v === 'R' && enFila(G, r) >= cf[r]) return { texto: `Acá no va Reunión. El ${dia(r)} ya tiene sus ${cf[r]} Reuniones.`, vecina: null };
-    if (v === 'R' && enCol(G, c) >= cc[c]) return { texto: `Acá no va Reunión. A las ${hora(c)} ya hay ${cc[c]} Reuniones.`, vecina: null };
-    return { texto: `Acá no va ${NOM[v]}. Fijate en sus vecinas y en el cupo del día y de la hora.`, vecina: null };
+    if (v === 'R' && enFila(G, r) >= cf[r]) return { texto: t('p.err.f', { dia: dia(r), n: cf[r] }), vecina: null };
+    if (v === 'R' && enCol(G, c) >= cc[c]) return { texto: t('p.err.c', { hora: hora(c), n: cc[c] }), vecina: null };
+    return { texto: t('p.err.gen', { v: NOM[v] }), vecina: null };
   }
 
   return { buscar, explicarError, dia, hora };

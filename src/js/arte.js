@@ -1,6 +1,8 @@
 // Arte en SVG inline: MAIA, fichas de actividad e íconos de interfaz.
 // Estilo "Tinta y papel": la interfaz es blanca y azul tinta; el color vive en el tablero y en MAIA.
 
+import { t } from './i18n.js';
+
 export const COLOR = {
   tinta: '#1E2140', tintaOscura: '#0B0D24', niebla: '#F5F4F9', gris: '#6B7090', linea: '#E7E6EE',
   maia: '#FFC83D', maiaOscuro: '#E2A91F', cachete: '#FF8FB1', corazon: '#F2545B',
@@ -82,7 +84,7 @@ function maiaDibujo(estado, { cuerpo = false, auricular = false, sombra = null, 
 
 // MAIA de cuerpo entero con auricular (pantallas, burbujas, victoria…)
 export function maia(estado = 'feliz', clase = '', tam = 160) {
-  return `<svg class="maia maia-${estado} ${clase}" viewBox="-19 0 238 238" width="${tam}" height="${tam}" role="img" aria-label="MAIA, la IA de Recursos Humanos">
+  return `<svg class="maia maia-${estado} ${clase}" viewBox="-19 0 238 238" width="${tam}" height="${tam}" role="img" aria-label="${t('arte.maia')}">
     <g class="maia-cuerpo">${maiaDibujo(estado, { cuerpo: true, auricular: true })}</g>
   </svg>`;
 }

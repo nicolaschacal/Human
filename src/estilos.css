@@ -703,3 +703,12 @@ button:focus-visible { outline: 3px solid var(--R); outline-offset: 2px; }
 .boton-peligro { background: var(--error); color: #FFF; box-shadow: inset 0 -4px 0 #C8353C; }
 .boton-peligro:active:not(:disabled) { box-shadow: inset 0 -1px 0 #C8353C; }
 .eliminar-hoja .texto { max-width: 320px; }
+
+/* ---------- Idioma (lista de los 8 idiomas) ---------- */
+.idiomas-hoja h2 { margin: 0 0 6px; font-size: 22px; font-weight: 900; }
+.idiomas-lista { list-style: none; margin: 0; padding: 0; }
+.idioma-op { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 15px 4px; border: 0; border-bottom: 2px solid var(--linea); background: none; font: inherit; font-size: 17px; font-weight: 800; color: inherit; text-align: left; cursor: pointer; }
+.idiomas-lista li:last-child .idioma-op { border-bottom: 0; }
+.idioma-op.sel b { color: var(--T); }
+.idioma-op .editar-check { position: static; flex: none; transform: scale(1); }
+.idioma-op .editar-check:empty { visibility: hidden; }

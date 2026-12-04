@@ -1,4 +1,5 @@
 // POST /api/v1/jugador — alta o actualización del jugador anónimo.
+// DELETE /api/v1/jugador (Bearer) — borra al jugador y todas sus filas (partidas, inscripciones, resultados) → 204.
 // Cuerpo: { id: uuid del dispositivo, nombre, avatar, marco, legajo? (sugerido por el cliente) }
 // Sin token y id nuevo → 201 { token, legajo, division }. Con token → 200 { legajo, division } (actualiza credencial).
 // Id existente sin token válido → 409 (el cliente genera otro id).
@@ -11,7 +12,18 @@ function limpiarNombre(v) {
   return n || 'Empleado';
 }
 
-export default endpoint(['POST'], async (req, { cuerpo }) => {
+export default endpoint(['POST', 'DELETE'], async (req, { cuerpo }) => {
+  if (req.method === 'DELETE') {
+    const yo = await autenticar(req);
+    await limitar(`baja|${yo.id}`, 5);
+    const db = sql();
+    // partidas, inscripciones y resultados caen por ON DELETE CASCADE; antes se libera el lugar en los grupos abiertos
+    await db.transaction([
+      db`UPDATE grupos SET miembros = GREATEST(0, miembros - 1) WHERE NOT cerrado AND id IN (SELECT grupo_id FROM inscripciones WHERE jugador_id = ${yo.id})`,
+      db`DELETE FROM jugadores WHERE id = ${yo.id}`
+    ]);
+    return { status: 204 };
+  }
   await cerrarSemanasPendientes();
   const nombre = limpiarNombre(cuerpo.nombre);
   const avatar = AVATAR_IDS.includes(cuerpo.avatar) ? cuerpo.avatar : 'maia';

@@ -1,10 +1,11 @@
-// Sonido de HUMAN: efectos diseñados (síntesis por capas renderizada fuera de línea, ver tools/audio/)
-// y música lounge en loop. Los efectos vienen embebidos (audio-datos.js, MP3 en base64, ~135 KB);
+// Sonido de HUMAN: efectos de foley real CC0 (clics, papel, madera; ver tools/audio/generar-efectos.py
+// y CREDITOS.md) y música lounge en loop. Los efectos vienen embebidos (audio-datos.js, MP3 en base64, ~82 KB);
 // la música (src/publico/musica.mp3) se descarga recién cuando se enciende "Música".
 // - iOS exige crear/reanudar el AudioContext dentro de un gesto: iniciarSonido() escucha el primero.
 // - Cadena: efectos → bus · música → atenuación (ducking) → compresor suave → limitador → salida.
 // - Respeta "Sonidos" y "Música" (apagada por defecto). Nada suena fuerte ni agudo: cada archivo ya
-//   viene nivelado por categoría (tools/audio/generar-audio.mjs) y el limitador es solo una red de seguridad.
+//   viene nivelado por categoría (tools/audio/generar-efectos.py) y el limitador es solo una red de seguridad.
+// - Criterio: secos, cortos y discretos; acompañan sin robar protagonismo.
 // Uso: sonar('colocar', 'T') · sonar('error') · sonar('paso', k) · ver NOMBRES abajo.
 import { ajuste, suscribirAjustes } from './ajustes.js';
 import { EFECTOS } from './audio-datos.js';
@@ -102,9 +103,9 @@ function reproducir(nombre, { vel = 1, vol = 1 } = {}) {
   s.onended = () => { activos[nombre]--; try { g.disconnect(); } catch (er) { /* nada */ } };
   s.start(0, e.o);
 }
-// Variación mínima (±10 cents) para que los toques repetidos no suenen a máquina
-const humano = () => 1 + (Math.random() - 0.5) * 0.012;
-const PREMIOS = { nivel: 1.8, logro: 1.4, ascenso: 2, sube: 1.4, racha: 1.3, linea: 0.8, borraMarca: 0.9 };
+// Variación de altura al azar para que los toques repetidos no cansen (colocar ±3 %, el resto ±1,5 %)
+const humano = (r = 0.015) => 1 + (Math.random() - 0.5) * 2 * r;
+const PREMIOS = { nivel: 0.9, logro: 0.8, ascenso: 1.2, sube: 0.8, racha: 0.7, linea: 0.4 };
 let ultimoTic = 0;
 const NOMBRES = {
   colocar: v => 'colocar' + (v === 'R' || v === 'P' ? v : 'T'),
@@ -112,22 +113,22 @@ const NOMBRES = {
   selloDing: k => 'selloDing' + Math.max(0, Math.min(2, k | 0)),
   paso: k => 'paso' + (Math.abs(k | 0) % 5)
 };
-const HUMANOS = new Set(['tap', 'boton', 'colocar', 'fija', 'vaciar', 'pestana', 'paso']);
+const HUMANOS = new Set(['tap', 'boton', 'fija', 'vaciar', 'pestana', 'error', 'marca', 'borraMarca', 'sello', 'selloVacio']);
 
 export function sonar(nombre, arg) {
   if (!ajuste('sonidos') || !ctx || !listo || ctx.state !== 'running') return;
   try {
-    if (nombre === 'tic') { // contadores: clic muy suave, limitado y con altura al azar
+    if (nombre === 'tic') { // contadores: clic muy suave, limitado (máx. ~14 por segundo) y con altura al azar
       const ahora = performance.now();
-      if (ahora - ultimoTic < 55) return;
+      if (ahora - ultimoTic < 70) return;
       ultimoTic = ahora;
-      reproducir('tic', { vel: 0.92 + Math.random() * 0.18, vol: 0.75 + Math.random() * 0.25 });
+      reproducir('tic', { vel: 0.95 + Math.random() * 0.1, vol: 0.7 + Math.random() * 0.3 });
       return;
     }
     const real = NOMBRES[nombre] ? NOMBRES[nombre](arg) : nombre;
-    if (nombre === 'selloDing') atenuar(0.9);
+    if (nombre === 'selloDing') atenuar(0.5);
     else if (PREMIOS[nombre]) atenuar(PREMIOS[nombre]);
-    reproducir(real, { vel: HUMANOS.has(nombre) ? humano() : 1 });
+    reproducir(real, { vel: nombre === 'colocar' ? humano(0.03) : HUMANOS.has(nombre) ? humano() : 1 });
   } catch (e) { /* un sonido nunca rompe el juego */ }
 }
 

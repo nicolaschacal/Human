@@ -125,6 +125,10 @@ export function sonar(nombre, arg) {
       reproducir('tic', { vel: 0.95 + Math.random() * 0.1, vol: 0.7 + Math.random() * 0.3 });
       return;
     }
+    if (nombre === 'pagina') { // cambio de mes en el mapa: la hoja, bajita y un poco más aguda
+      reproducir('hojaAbre', { vel: 1.12 * humano(0.03), vol: 0.32 });
+      return;
+    }
     const real = NOMBRES[nombre] ? NOMBRES[nombre](arg) : nombre;
     if (nombre === 'selloDing') atenuar(0.5);
     else if (PREMIOS[nombre]) atenuar(PREMIOS[nombre]);

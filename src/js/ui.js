@@ -539,97 +539,173 @@ function pantallaOnboarding() {
   const el = montar(`
     <div class="onb-barra">
       <button class="boton-icono volver" aria-label="${t('volver')}">${ICONO.atras}</button>
-      <div class="progreso"><span></span></div>
+      <div class="progreso" role="progressbar" aria-valuemin="0" aria-valuemax="5"><span></span></div>
     </div>
     <div class="onb-paso"></div>
-    <div class="onb-pie"></div>`, 'onboarding');
+    <div class="onb-pie"><button class="boton boton-primario seguir"></button></div>`, 'onboarding');
   const barra = el.querySelector('.onb-barra');
-  const prog = el.querySelector('.progreso span');
+  const progEl = el.querySelector('.progreso');
+  const prog = progEl.querySelector('span');
   const paso = el.querySelector('.onb-paso');
-  const pie = el.querySelector('.onb-pie');
+  const btn = el.querySelector('.seguir');
+  const reducido = movimientoReducido();
   let i = 1;
   let celda = '', intentos = 0;
   const CICLO = { '': 'T', T: 'R', R: 'P', P: '' };
 
-  const boton = (txt, activo = true) => `<button class="boton ${activo ? 'boton-primario' : 'boton-apagado'} seguir" ${activo ? '' : 'disabled'}>${txt}</button>`;
+  // El botón del pie es uno solo para todos los pasos: cambia texto y estado sin saltar.
+  function ponerBoton(txt, activo = true) {
+    if (btn.textContent !== txt) btn.textContent = txt;
+    btn.disabled = !activo;
+    btn.classList.toggle('boton-primario', activo);
+    btn.classList.toggle('boton-apagado', !activo);
+  }
 
-  function pintar() {
-    barra.hidden = i === 1 || i === 6;
-    prog.style.width = Math.round(((i - 1) / 5) * 100) + '%';
-    if (i === 1) {
-      paso.innerHTML = `<div class="onb-centro sube">${maia('hablando', 'flota', 190)}<div class="burbuja burbuja-centro">${esc(t('onb.hola', { ia: nombreIA() }))}</div></div>`;
-      pie.innerHTML = boton(t('continuar'));
-    } else if (i === 2) {
-      paso.innerHTML = burbujaMaia('hablando', t('onb.2')) + `
+  function contenido() {
+    if (i === 1) return `<div class="onb-centro">${`<div class="pop" style="--del:40ms">${maia('hablando', 'flota', 190)}</div>`}<div class="burbuja burbuja-centro globo" style="--del:140ms">${esc(t('onb.hola', { ia: nombreIA() }))}</div></div>`;
+    if (i === 2) return burbujaMaia('hablando', t('onb.2')) + `
         <div class="onb-centro">
           <div class="fila-fichas grande">
-            ${['T', 'R', 'P'].map((t, k) => `<span class="pop con-nombre" style="--del:${150 + k * 150}ms">${ficha(t, 84)}<b>${NOMBRE[t]}</b></span>`).join('')}
+            ${['T', 'R', 'P'].map((t, k) => `<span class="pop con-nombre" style="--del:${160 + k * 90}ms">${ficha(t, 84)}<b>${NOMBRE[t]}</b></span>`).join('')}
           </div>
-          <div class="tarjeta-gris sube" style="--del:700ms">
+          <div class="tarjeta-gris sube" style="--del:460ms">
             <div class="ciclo">${ficha('vacia', 36)}<i>${ICONO.flecha}</i>${ficha('T', 36)}<i>${ICONO.flecha}</i>${ficha('R', 36)}<i>${ICONO.flecha}</i>${ficha('P', 36)}</div>
             <p>${t('onb.2b')}</p>
           </div>
         </div>`;
-      pie.innerHTML = boton(t('continuar'));
-    } else if (i === 3) {
-      paso.innerHTML = burbujaMaia('sospechosa', t('onb.3')) + `
+    if (i === 3) return burbujaMaia('sospechosa', t('onb.3')) + `
         <div class="onb-centro estirado">
-          <div class="ejemplo mal sube" style="--del:150ms">
+          <div class="ejemplo mal sube" style="--del:140ms">
             <p>${ICONO.cerrar}${t('onb.3mal')}</p>
             <div class="fila-fichas tiembla"><span class="par-malo">${ficha('T', 62)}${ficha('T', 62)}</span>${ficha('R', 62)}</div>
           </div>
-          <div class="ejemplo bien sube" style="--del:400ms">
+          <div class="ejemplo bien sube" style="--del:300ms">
             <p>${ICONO.check}${t('onb.3bien')}</p>
             <div class="fila-fichas">${ficha('T', 62)}${ficha('R', 62)}${ficha('T', 62)}</div>
           </div>
-          <p class="nota sube" style="--del:600ms">${t('onb.3nota')}</p>
+          <p class="nota sube" style="--del:440ms">${t('onb.3nota')}</p>
         </div>`;
-      pie.innerHTML = boton(t('continuar'));
-    } else if (i === 4) {
-      paso.innerHTML = burbujaMaia('hablando', t('onb.4')) + `
+    if (i === 4) return burbujaMaia('hablando', t('onb.4')) + `
         <div class="onb-centro">
-          <div class="tarjeta-gris fila-cupo sube" style="--del:150ms">
-            <span class="cupo-demo pop" style="--del:1100ms">2</span>
-            ${['R', 'T', 'R', 'P'].map((t, k) => `<span class="pop" style="--del:${300 + k * 150}ms">${ficha(t, 54)}</span>`).join('')}
+          <div class="tarjeta-gris fila-cupo sube" style="--del:120ms">
+            <span class="cupo-demo pop" style="--del:760ms">2</span>
+            ${['R', 'T', 'R', 'P'].map((t, k) => `<span class="pop" style="--del:${240 + k * 100}ms">${ficha(t, 54)}</span>`).join('')}
           </div>
-          <p class="nota sube" style="--del:400ms">${t('onb.4nota')}</p>
+          <p class="nota sube" style="--del:320ms">${t('onb.4nota')}</p>
         </div>`;
-      pie.innerHTML = boton(t('continuar'));
-    } else if (i === 5) {
-      const ok = celda === 'P', mal = celda === 'T' || celda === 'R';
-      const estado = mal ? 'decepcionada' : ok ? 'feliz' : 'hablando';
-      const cls = mal ? (intentos % 2 ? 'tiembla-a' : 'tiembla-b') : (celda ? '' : 'brilla-ring');
-      paso.innerHTML = burbujaMaia(estado, t('onb.5')) + `
+    if (i === 5) return burbujaMaia('hablando', t('onb.5')) + `
         <div class="onb-centro">
-          <div class="mini-agenda">
+          <div class="mini-agenda sube" style="--del:100ms">
             <span></span><b>${horaTxt(9)}</b><b>${horaTxt(10)}</b><b>${horaTxt(11)}</b>
             <b>${diaCorto('Lun')}</b>${ficha('P', 72)}${ficha('R', 72)}${ficha('T', 72)}
             <b>${diaCorto('Mar')}</b>${ficha('T', 72)}${ficha('P', 72)}${ficha('R', 72)}
             <b>${diaCorto('Mié')}</b>${ficha('R', 72)}${ficha('T', 72)}
-            <button class="celda-prueba ${cls}" aria-label="${t('onb.5aria')}">${ficha(celda || 'vacia', 72)}</button>
+            <button class="celda-prueba brilla-ring" aria-label="${t('onb.5aria')}" data-sin-sonido>${ficha('vacia', 72)}</button>
           </div>
         </div>
-        ${!celda ? `<div class="feedback neutro">${t('onb.5neutro')}</div>` : ''}
-        ${mal ? `<div class="feedback mal">${t('onb.5mal')}</div>` : ''}
-        ${ok ? `<div class="feedback bien pop">${t('onb.5bien')}</div>` : ''}`;
-      paso.querySelector('.celda-prueba').addEventListener('click', () => { celda = CICLO[celda]; intentos++; pintar(); });
-      pie.innerHTML = boton(t('continuar'), ok);
-    } else {
-      paso.innerHTML = `
-        <div class="onb-centro sube">
+        <div class="feedback-caja" aria-live="polite"><div class="feedback neutro">${t('onb.5neutro')}</div></div>`;
+    return `
+        <div class="onb-centro">
           <div class="pop">${maia('feliz', 'flota', 190)}</div>
-          <h2 class="titulo-grande">${t('onb.6')}</h2>
-          <p class="texto-centro">${t('onb.6b')}</p>
-          <div class="sellos">${[0, 1, 2].map(k => `<span class="pop" style="--del:${300 + k * 150}ms">${sello(true, 60)}</span>`).join('')}</div>
+          <h2 class="titulo-grande sube" style="--del:120ms">${t('onb.6')}</h2>
+          <p class="texto-centro sube" style="--del:200ms">${t('onb.6b')}</p>
+          <div class="sellos">${[0, 1, 2].map(k => `<span class="pop" style="--del:${300 + k * 120}ms">${sello(true, 60)}</span>`).join('')}</div>
         </div>`;
-      pie.innerHTML = boton(t('onb.irMapa'));
-    }
-    const b = pie.querySelector('.seguir');
-    if (b && !b.disabled) b.addEventListener('click', () => {
-      if (i < 6) { i++; pintar(); } else { marcarTutorial(); pantallaMapa(); }
+  }
+
+  // Paso 5: la casilla de prueba se actualiza en el lugar (sin volver a pintar el paso: nada salta).
+  function enlazarPrueba(hoja) {
+    const b = hoja.querySelector('.celda-prueba');
+    const caja = hoja.querySelector('.feedback-caja');
+    const fila = hoja.querySelector('.maia-fila');
+    b.addEventListener('click', () => {
+      celda = CICLO[celda]; intentos++;
+      const ok = celda === 'P', mal = celda === 'T' || celda === 'R';
+      b.innerHTML = ficha(celda || 'vacia', 72);
+      b.classList.remove('brilla-ring', 'tiembla-a', 'tiembla-b', 'acierta');
+      void b.offsetWidth;
+      b.classList.add(mal ? (intentos % 2 ? 'tiembla-a' : 'tiembla-b') : ok ? 'acierta' : 'brilla-ring');
+      if (celda) { sonar('colocar', celda); vibrar(mal ? 'error' : 'tap'); } else sonar('vaciar');
+      if (ok) { setTimeout(() => { sonar('fija'); vibrar('medio'); }, 120); }
+      const viejaMaia = fila.querySelector('svg');
+      const estado = mal ? 'decepcionada' : ok ? 'feliz' : 'hablando';
+      if (fila.dataset.estado !== estado) {
+        fila.dataset.estado = estado;
+        const tmp = document.createElement('div');
+        tmp.innerHTML = maia(estado, 'flota', 100);
+        viejaMaia.replaceWith(tmp.firstElementChild);
+      }
+      const clase = mal ? 'mal' : ok ? 'bien' : 'neutro';
+      const texto = mal ? t('onb.5mal') : ok ? t('onb.5bien') : t('onb.5neutro');
+      const actual = caja.querySelector('.feedback');
+      if (!actual || actual.dataset.clase !== clase) {
+        const nuevo = document.createElement('div');
+        nuevo.className = 'feedback ' + clase + ' cambia';
+        nuevo.dataset.clase = clase;
+        nuevo.innerHTML = texto;
+        caja.replaceChildren(nuevo);
+      } else reiniciarClase(actual, 'cambia');
+      ponerBoton(t('continuar'), ok);
+      if (ok) reiniciarClase(btn, 'aparece');
     });
   }
-  el.querySelector('.volver').addEventListener('click', () => { if (i > 1) { i--; celda = ''; pintar(); } });
+
+  // Tipeo de MAIA: el texto completo ya ocupa su lugar (no hay saltos); se va revelando letra por letra.
+  function tipear(globo) {
+    if (!globo || reducido) return;
+    const texto = globo.textContent;
+    const ya = document.createElement('span'), falta = document.createElement('span');
+    falta.className = 'tipeo-falta';
+    globo.replaceChildren(ya, falta);
+    let k = 0;
+    const porLetra = Math.max(9, Math.min(22, 900 / texto.length));
+    const t0 = performance.now() + (parseFloat(globo.style.getPropertyValue('--del')) || 120) + 90;
+    let raf = 0;
+    const tic = ahora => {
+      if (!globo.isConnected) return;
+      const n = Math.max(0, Math.min(texto.length, Math.floor((ahora - t0) / porLetra)));
+      if (n !== k) { k = n; ya.textContent = texto.slice(0, k); falta.textContent = texto.slice(k); }
+      if (k < texto.length) raf = requestAnimationFrame(tic);
+    };
+    ya.textContent = ''; falta.textContent = texto;
+    raf = requestAnimationFrame(tic);
+    const completar = () => { cancelAnimationFrame(raf); k = texto.length; ya.textContent = texto; falta.textContent = ''; };
+    globo.addEventListener('pointerdown', completar, { once: true });
+    limpiezas.push(() => cancelAnimationFrame(raf));
+  }
+
+  let hojaActual = null;
+  function pintar(dir = 0) {
+    barra.classList.toggle('oculta', i === 1 || i === 6);
+    prog.style.transform = `scaleX(${((i - 1) / 5).toFixed(3)})`;
+    progEl.setAttribute('aria-valuenow', String(i - 1));
+    if (dir > 0 && i > 1 && i < 6) reiniciarClase(progEl, 'avanza');
+    const hoja = document.createElement('div');
+    hoja.className = 'onb-hoja';
+    hoja.innerHTML = contenido();
+    hoja.querySelectorAll('.burbuja').forEach(b => b.classList.add('globo'));
+    const vieja = hojaActual;
+    hojaActual = hoja;
+    paso.appendChild(hoja);
+    if (vieja) {
+      if (reducido || !dir) vieja.remove();
+      else {
+        vieja.classList.add('saliendo', dir > 0 ? 'sale-izq' : 'sale-der');
+        vieja.inert = true;
+        hoja.classList.add(dir > 0 ? 'entra-der' : 'entra-izq');
+        setTimeout(() => vieja.remove(), 240);
+      }
+    }
+    tipear(hoja.querySelector('.burbuja'));
+    if (i === 5) { celda = ''; intentos = 0; enlazarPrueba(hoja); ponerBoton(t('continuar'), false); }
+    else ponerBoton(i === 6 ? t('onb.aTrabajar') : t('continuar'));
+  }
+  btn.addEventListener('click', () => {
+    if (btn.disabled) return;
+    if (i < 6) { i++; pintar(1); }
+    else { marcarTutorial(); const s = siguientePendiente(mundos()); entrarANivel(s.mi, s.ni); }
+  });
+  el.querySelector('.volver').addEventListener('click', () => { if (i > 1) { i--; pintar(-1); } });
   pintar();
 }
 
@@ -677,8 +753,10 @@ function pantallaMapa(pisoInicial) {
       const clase = (actual ? 'actual' : est ? 'hecho' : ab ? 'abierto' : 'bloqueado') + (sella ? ' sellando' : '') + (actual && sellar ? ' llega' : '');
       // El tamaño del tablero es sorpresa: las hechas muestran sus sellos y el resto solo el número.
       const pie = est && !actual ? `<span class="cal-sellos" aria-hidden="true">${Array.from({ length: est }, (_, k) => `<i style="--s:${k}">${ESTRELLA_MINI}</i>`).join('')}</span>` : '';
-      return `<button class="cal-dia ${clase}" style="--k:${ni}" data-mundo="${mi}" data-nivel="${ni}" aria-label="${t('mapa.agenda', { n: nv.n })}${est ? t('mapa.sellos', { n: est }) : ''}${ab ? '' : t('mapa.bloqueada')}"><b>${nv.n}</b>${pie}</button>`;
-    }).join('');
+      return `<button class="cal-dia ${clase}" style="--k:${ni};--d:${Math.floor(ni / cols) + ni % cols}" data-mundo="${mi}" data-nivel="${ni}" aria-label="${t('mapa.agenda', { n: nv.n })}${est ? t('mapa.sellos', { n: est }) : ''}${ab ? '' : t('mapa.bloqueada')}"><b>${nv.n}</b>${pie}</button>`;
+    }).join('')
+      // Siempre 5 semanas (35 casillas): todos los meses miden lo mismo; las que sobran son huecos que no se tocan
+      + Array.from({ length: Math.max(0, Math.ceil(Math.max(35, m.niveles.length) / cols) * cols - m.niveles.length) }, () => '<span class="cal-dia vacio" aria-hidden="true"></span>').join('');
     // Línea de MAIA: la agenda actual si está en este piso; si no, la primera pendiente del piso.
     let linea;
     if (actualCol >= 0) linea = fraseMapa(actualCol, cols, actualN);
@@ -693,7 +771,7 @@ function pantallaMapa(pisoInicial) {
       <header class="mundo-tarjeta">
         <div>
           <span class="mundo-etiqueta">${t('mapa.piso', { n: mi + 1 })}</span>
-          <b>${esc(nombrePiso(m))}</b>
+          <b class="${nombrePiso(m).length > 20 ? 'largo' : ''}">${esc(nombrePiso(m))}</b>
           <span class="mundo-sub">${esc(sub)}</span>
         </div>
         <div class="mundo-acciones">
@@ -708,14 +786,11 @@ function pantallaMapa(pisoInicial) {
       <div class="cal-maia">${maia(abierto ? 'hablando' : 'sospechosa', 'flota', 50)}<p class="burbuja cal-burbuja">${esc(linea)}</p></div>`;
   }
 
-  const muchos = ms.length > 12;
   const n = ms.length;
-  // Carrusel infinito: [clon del último] piso 1 … piso N [clon del primero]. Al asentarse en un
-  // clon se salta (sin animación) a la página real equivalente, así el giro no se nota.
   const bucle = n > 1;
-  const posiciones = bucle ? n + 2 : n;
-  const real = pos => bucle ? (pos - 1 + n) % n : pos;
-  const posDe = i => bucle ? i + 1 : i;
+  // Carrusel propio (sin scroll nativo): cada mes es una página absoluta que se mueve con transform.
+  // `pos` es continuo y sin tope (gira infinito: después del 12 viene el 1). Arrastre con impulso,
+  // y al soltar un resorte crítico-amortiguado (con un pelito de rebote) lo asienta en el mes.
   const el = montar(`
     <header class="mapa-barra">
       <button class="boton-ajustes" aria-label="${t('ajustes.titulo')}">${ICONO.engranaje}</button>
@@ -723,30 +798,30 @@ function pantallaMapa(pisoInicial) {
     </header>
     <nav class="mapa-nav" aria-label="${t('mapa.pisos')}">
       <button class="boton-icono nav-prev" aria-label="${t('mapa.anterior')}">${ICONO.atras}</button>
-      <div class="mapa-puntos">${muchos ? '<span class="mapa-cuenta"></span>' : ms.map((m, i) => `<button class="mapa-punto" data-ir="${i}" aria-label="${esc(t('mapa.pisoN', { n: i + 1, nombre: nombrePiso(m) }))}"></button>`).join('')}</div>
+      <div class="mapa-puntos" style="--n:${n}">${ms.map((m, i) => `<button class="mapa-punto" data-ir="${i}" aria-label="${esc(t('mapa.pisoN', { n: i + 1, nombre: nombrePiso(m) }))}"></button>`).join('')}<i class="mapa-gusano" aria-hidden="true"></i></div>
       <button class="boton-icono nav-sig" aria-label="${t('mapa.siguiente')}">${ICONO.atras}</button>
     </nav>
-    <div class="mapa-pisos">${Array.from({ length: posiciones }, (_, pos) => {
-      const mi = real(pos), clon = bucle && (pos === 0 || pos === posiciones - 1);
-      return `<section class="mundo piso-pagina ${mundoDesbloqueado(ms, mi) ? '' : 'cerrado'}" data-i="${mi}" ${clon ? 'data-clon="1" aria-hidden="true"' : `aria-label="${t('mapa.piso1', { n: mi + 1 })}"`}></section>`;
-    }).join('')}</div>`, 'mapa', { pestana: 'agendas' });
+    <div class="mapa-pisos">${ms.map((m, mi) => `<section class="mundo piso-pagina ${mundoDesbloqueado(ms, mi) ? '' : 'cerrado'}" data-i="${mi}" aria-label="${t('mapa.piso1', { n: mi + 1 })}" hidden></section>`).join('')}</div>`, 'mapa', { pestana: 'agendas' });
   enlazarLegajo(el);
 
   const carril = el.querySelector('.mapa-pisos');
   const paginas = [...carril.children];
   const puntos = [...el.querySelectorAll('.mapa-punto')];
+  const gusano = el.querySelector('.mapa-gusano');
   const prev = el.querySelector('.nav-prev'), next = el.querySelector('.nav-sig');
-  let actual = -1; // posición en el carril (no el índice del piso)
+  const reducido = movimientoReducido();
+  const mod = k => ((k % n) + n) % n;
+  let pos = 0, actual = -1, W = Math.max(1, carril.clientWidth);
+  const visibles = new Set();
 
-  function pintarPagina(pos, entrada = false) {
-    const pg = paginas[pos];
+  function pintarPagina(mi, entrada = false) {
+    const pg = paginas[mi];
     if (!pg || pg.dataset.lista) return;
-    const mi = real(pos);
     pg.innerHTML = paginaPiso(ms[mi], mi);
     pg.dataset.lista = '1';
     // Entrada: las casillas aparecen escalonadas (solo la página que se ve al abrir el mapa)
     // (al abrir la app, espera a que se vaya la bienvenida amarilla)
-    if (entrada && !movimientoReducido()) {
+    if (entrada && !reducido) {
       const cal = pg.querySelector('.cal');
       const espera = Math.max(0, finBienvenida - performance.now() - 150);
       const t1 = espera > 0 ? setTimeout(() => cal.classList.add('entra'), espera) : (cal.classList.add('entra'), 0);
@@ -757,78 +832,183 @@ function pantallaMapa(pisoInicial) {
       setTimeout(() => { if (pg.isConnected) { sonar('sello'); vibrar('sello'); } }, 520);
       setTimeout(() => pg.querySelectorAll('.sellando, .llega').forEach(c => c.classList.remove('sellando', 'llega')), 2000);
     }
-    const obj = pg.querySelector('.cal-dia.actual');
-    if (obj && obj.offsetTop > pg.clientHeight * 0.6) pg.scrollTop = obj.offsetTop - pg.clientHeight * 0.45;
   }
-  function marcar(pos) {
-    if (pos === actual) return;
-    actual = pos;
-    const i = real(pos);
+  // Las casillas del mes que asoma entran en cascada (diagonal, ~24 ms por paso, opacidad + escala)
+  function asomar(mi) {
+    if (reducido) return;
+    const cal = paginas[mi].querySelector('.cal');
+    if (!cal || cal.classList.contains('entra')) return;
+    cal.classList.remove('asoma');
+    void cal.offsetWidth;
+    cal.classList.add('asoma');
+    clearTimeout(cal._t);
+    cal._t = setTimeout(() => cal.classList.remove('asoma'), 700);
+  }
+  // Coloca las páginas visibles (la actual y las que asoman) según `pos`, con paralaje en la tarjeta y la línea de MAIA.
+  function pintar() {
+    const base = Math.floor(pos);
+    const ahora = new Set();
+    for (let k = base - 1; k <= base + 2; k++) {
+      const o = k - pos;
+      if (Math.abs(o) >= 0.999 || (!bucle && (k < 0 || k >= n))) continue;
+      const mi = mod(k);
+      if (ahora.has(mi)) continue;
+      ahora.add(mi);
+      const pg = paginas[mi];
+      if (!visibles.has(mi)) { pintarPagina(mi); pg.hidden = false; if (actual >= 0 && Math.abs(o) > 0.02) asomar(mi); }
+      pg.style.transform = `translate3d(${(o * W).toFixed(2)}px,0,0)`;
+      const a = Math.min(1, Math.abs(o));
+      const tarjeta = pg.querySelector('.mundo-tarjeta'), linea = pg.querySelector('.cal-maia');
+      if (reducido || a < 0.001) {
+        if (tarjeta) { tarjeta.style.transform = ''; tarjeta.style.opacity = ''; }
+        if (linea) linea.style.transform = '';
+      } else {
+        // Profundidad: la tarjeta (capa de adelante) se adelanta al calendario y se achica un poco; la línea de
+        // MAIA va a medio camino. Se adelanta (no se atrasa) para que el recorte de la página quede fuera de pantalla.
+        if (tarjeta) { tarjeta.style.transform = `translate3d(${(o * W * 0.22).toFixed(1)}px,0,0) scale(${(1 - a * 0.05).toFixed(3)})`; tarjeta.style.opacity = (1 - a * 0.3).toFixed(2); }
+        if (linea) linea.style.transform = `translate3d(${(o * W * 0.12).toFixed(1)}px,0,0)`;
+      }
+    }
+    for (const mi of visibles) if (!ahora.has(mi)) { paginas[mi].hidden = true; paginas[mi].style.transform = ''; }
+    visibles.clear();
+    ahora.forEach(mi => visibles.add(mi));
+    // Gusano de los puntos: la cabeza se adelanta y la cola la sigue (solo transform)
+    const f = pos - base, i0 = mod(base);
+    let cola, cabeza;
+    if (!bucle) { cola = cabeza = mod(Math.round(pos)); }
+    else if (i0 === n - 1) { // giro 12 → 1: se encoge en el último y crece en el primero
+      cola = cabeza = f < 0.5 ? n - 1 : 0;
+    } else { cabeza = i0 + Math.min(1, f * 2); cola = i0 + Math.max(0, f * 2 - 1); }
+    const ancho = (cabeza - cola) * 22 + 22;
+    const giro = bucle && i0 === n - 1 ? Math.abs(f - 0.5) * 2 : 1;
+    gusano.style.transform = `translate3d(${(cola * 22).toFixed(2)}px,0,0) scaleX(${(ancho / 22).toFixed(3)})`;
+    gusano.style.opacity = (0.25 + 0.75 * giro).toFixed(2);
+    marcar(mod(Math.round(pos)));
+  }
+  function marcar(i) {
+    if (i === actual) return;
+    const primera = actual < 0;
+    actual = i;
     pisoVisto = i;
-    for (let k = pos - 1; k <= pos + 1; k++) pintarPagina(k);
+    // Las vecinas quedan pintadas (ocultas) para que el arrastre no tenga que construir nada
+    if (bucle) { pintarPagina(mod(i - 1)); pintarPagina(mod(i + 1)); }
     puntos.forEach((p, k) => { p.classList.toggle('activo', k === i); p.setAttribute('aria-current', k === i ? 'true' : 'false'); });
-    const cuenta = el.querySelector('.mapa-cuenta');
-    if (cuenta) cuenta.textContent = t('mapa.pisoDeN', { i: i + 1, n });
-    prev.disabled = !bucle;
-    next.disabled = !bucle;
-  }
-  const ancho = () => Math.max(1, carril.clientWidth);
-  const ir = (pos, suave = true) => {
-    pos = Math.max(0, Math.min(posiciones - 1, pos));
-    pintarPagina(pos);
-    carril.scrollTo({ left: pos * ancho(), behavior: suave && !movimientoReducido() ? 'smooth' : 'auto' });
-  };
-  // Si quedó parado en un clon, saltar a la página real (misma posición vertical).
-  function enderezar() {
-    if (!bucle) return;
-    const pos = Math.round(carril.scrollLeft / ancho());
-    if (pos !== 0 && pos !== posiciones - 1) return;
-    const destino = posDe(real(pos));
-    pintarPagina(destino);
-    paginas[destino].scrollTop = paginas[pos].scrollTop;
-    carril.scrollLeft = destino * ancho();
-    marcar(destino);
+    paginas.forEach((p, k) => p.setAttribute('aria-hidden', k === i ? 'false' : 'true'));
+    if (!primera) { sonar('pagina'); vibrar('tap'); }
   }
 
-  let pendiente = false, tAsienta = null;
-  // Paralaje al deslizar: la tarjeta del piso y la línea de MAIA se quedan un poco atrás del calendario.
-  const reducido = movimientoReducido();
-  function paralaje() {
-    if (reducido) return;
-    const W = ancho(), x = carril.scrollLeft;
-    for (let k = actual - 1; k <= actual + 1; k++) {
-      const pg = paginas[k];
-      if (!pg || !pg.dataset.lista) continue;
-      const o = (k * W - x) / W;
-      const quieto = Math.abs(o) < 0.001;
-      const tarjeta = pg.querySelector('.mundo-tarjeta'), linea = pg.querySelector('.cal-maia');
-      if (tarjeta) { tarjeta.style.transform = quieto ? '' : `translate3d(${(-o * W * 0.32).toFixed(1)}px,0,0) scale(${(1 - Math.min(1, Math.abs(o)) * 0.06).toFixed(3)})`; tarjeta.style.opacity = quieto ? '' : (1 - Math.min(1, Math.abs(o)) * 0.5).toFixed(2); }
-      if (linea) linea.style.transform = quieto ? '' : `translate3d(${(-o * W * 0.18).toFixed(1)}px,0,0)`;
-    }
+  // ---- Resorte (física simple; ~60 fps, solo transform) ----
+  let anim = 0, vel = 0, destino = 0;
+  const RIGIDEZ = 420, AMORT = 36; // ζ ≈ 0,88: asienta en ~300 ms con un rebote apenas perceptible
+  function parar() { cancelAnimationFrame(anim); anim = 0; }
+  function asentar(k, v0 = vel) {
+    destino = k;
+    parar();
+    if (reducido) { pos = destino; vel = 0; pintar(); return; }
+    vel = v0;
+    let previo = performance.now();
+    const paso = ahora => {
+      const dt = Math.min(0.032, (ahora - previo) / 1000);
+      previo = ahora;
+      // dos subpasos para estabilidad con dt grandes
+      for (let s = 0; s < 2; s++) {
+        const h = dt / 2, acc = -RIGIDEZ * (pos - destino) - AMORT * vel;
+        vel += acc * h; pos += vel * h;
+      }
+      if (Math.abs(pos - destino) < 0.0005 && Math.abs(vel) < 0.01) { pos = destino; vel = 0; anim = 0; normalizar(); pintar(); return; }
+      pintar();
+      anim = requestAnimationFrame(paso);
+    };
+    anim = requestAnimationFrame(paso);
   }
-  carril.addEventListener('scroll', () => {
-    clearTimeout(tAsienta);
-    tAsienta = setTimeout(enderezar, 140); // respaldo donde no hay 'scrollend'
-    if (pendiente) return;
-    pendiente = true;
-    requestAnimationFrame(() => { pendiente = false; marcar(Math.round(carril.scrollLeft / ancho())); paralaje(); });
-  }, { passive: true });
-  carril.addEventListener('scrollend', () => { clearTimeout(tAsienta); enderezar(); });
-  limpiezas.push(() => clearTimeout(tAsienta));
+  // Mantiene `pos` cerca de 0..n-1 (el giro infinito no acumula números grandes)
+  function normalizar() { if (!bucle) return; const m = mod(Math.round(pos)); const d = m - Math.round(pos); pos += d; destino += d; }
+  function ir(k) {
+    if (!bucle) k = Math.max(0, Math.min(n - 1, k));
+    asentar(k, vel);
+  }
+  const irA = i => { // al punto i por el camino más corto (girando si conviene)
+    const base = Math.round(destino);
+    let d = mod(i - base);
+    if (bucle && d > n / 2) d -= n;
+    ir(base + d);
+  };
+
+  // ---- Arrastre con impulso ----
+  let toque = null, arrastro = false;
+  carril.addEventListener('pointerdown', ev => {
+    if (ev.button > 0 || !bucle) return;
+    toque = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, p0: pos, eje: null, hist: [[performance.now(), ev.clientX]] };
+    arrastro = false;
+  });
+  carril.addEventListener('pointermove', ev => {
+    if (!toque || ev.pointerId !== toque.id) return;
+    const dx = ev.clientX - toque.x, dy = ev.clientY - toque.y;
+    if (!toque.eje) {
+      if (Math.abs(dx) < 7 && Math.abs(dy) < 7) return;
+      toque.eje = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+      if (toque.eje === 'y') { toque = null; return; }
+      parar();
+      toque.p0 = pos; toque.x = ev.clientX;
+      arrastro = true;
+      try { carril.setPointerCapture(ev.pointerId); } catch (e) { /* nada */ }
+      carril.classList.add('arrastrando');
+    }
+    const ddx = ev.clientX - toque.x;
+    let p = toque.p0 - ddx / W;
+    if (!bucle) { const min = 0, max = n - 1; if (p < min) p = min - (min - p) * 0.35; if (p > max) p = max + (p - max) * 0.35; }
+    pos = p;
+    const h = toque.hist; h.push([performance.now(), ev.clientX]); if (h.length > 6) h.shift();
+    pintar();
+  });
+  function soltar(ev) {
+    if (!toque || ev.pointerId !== toque.id) return;
+    const t0 = toque;
+    toque = null;
+    carril.classList.remove('arrastrando');
+    if (!arrastro) return;
+    const h = t0.hist, a = h[0], b = h[h.length - 1];
+    const dt = Math.max(16, b[0] - a[0]);
+    const v = performance.now() - b[0] > 90 ? 0 : -(b[1] - a[1]) / dt * 1000 / W; // páginas por segundo
+    const base = Math.round(t0.p0);
+    let k = base;
+    const recorrido = pos - base;
+    if (Math.abs(v) > 0.45) k = base + Math.sign(v);
+    else if (Math.abs(recorrido) > 0.22) k = base + Math.sign(recorrido);
+    asentar(k, Math.max(-6, Math.min(6, v)));
+  }
+  carril.addEventListener('pointerup', soltar);
+  carril.addEventListener('pointercancel', soltar);
+  // Un arrastre no es un toque: que no abra la agenda que quedó abajo del dedo
+  carril.addEventListener('click', ev => { if (arrastro) { ev.stopPropagation(); ev.preventDefault(); arrastro = false; } }, true);
 
   const inicial = Number.isInteger(pisoInicial) ? pisoInicial : sig.mi;
-  pintarPagina(posDe(inicial), true);
-  marcar(posDe(inicial));
-  carril.scrollLeft = posDe(inicial) * ancho();
+  pos = destino = inicial;
+  pintarPagina(inicial, true);
+  pintar();
+  {
+    const pg = paginas[inicial], obj = pg.querySelector('.cal-dia.actual');
+    if (obj && obj.offsetTop > pg.clientHeight * 0.6) pg.scrollTop = obj.offsetTop - pg.clientHeight * 0.45;
+  }
+  prev.disabled = next.disabled = !bucle;
 
-  prev.addEventListener('click', () => ir(actual - 1));
-  next.addEventListener('click', () => ir(actual + 1));
-  puntos.forEach(p => p.addEventListener('click', () => ir(posDe(+p.dataset.ir))));
+  const empujar = (b, d) => { reiniciarClase(b, d < 0 ? 'empuja-izq' : 'empuja-der'); ir(Math.round(destino) + d); };
+  prev.addEventListener('click', () => empujar(prev, -1));
+  next.addEventListener('click', () => empujar(next, 1));
+  puntos.forEach(p => p.addEventListener('click', () => irA(+p.dataset.ir)));
+  const teclas = ev => {
+    if (document.querySelector('.capa')) return;
+    if (ev.key === 'ArrowLeft') ir(Math.round(destino) - 1);
+    else if (ev.key === 'ArrowRight') ir(Math.round(destino) + 1);
+  };
+  document.addEventListener('keydown', teclas);
+  limpiezas.push(() => { parar(); document.removeEventListener('keydown', teclas); });
 
   el.querySelector('.boton-ajustes').addEventListener('click', abrirAjustes);
   carril.addEventListener('click', ev => {
     const nodo = ev.target.closest('.cal-dia');
     if (nodo) {
+      if (nodo.classList.contains('vacio')) return;
       if (nodo.classList.contains('bloqueado')) { reiniciarClase(nodo, 'niega'); sonar('vaciar'); vibrar('error'); return; }
       sonar('tap');
       vibrar('tap');
@@ -838,8 +1018,8 @@ function pantallaMapa(pisoInicial) {
     const memo = ev.target.closest('[data-memo]');
     if (memo) mostrarMemo(ms[+memo.dataset.memo]);
   });
-  // Si cambia el ancho (rotación), quedarse en el mismo piso.
-  const ro = new ResizeObserver(() => { carril.scrollLeft = actual * ancho(); });
+  // Si cambia el ancho (rotación), quedarse en el mismo mes.
+  const ro = new ResizeObserver(() => { W = Math.max(1, carril.clientWidth); pintar(); });
   ro.observe(carril);
   limpiezas.push(() => ro.disconnect());
 }
@@ -850,7 +1030,7 @@ function mostrarMemo(m, alCerrar) {
     <div class="hoja-centro">
       ${maia('hablando', '', 110)}
       <p class="etiqueta">${t('memo.rot')} · ${esc(nombrePiso(m).toUpperCase())}</p>
-      <p class="memo-texto">${esc(D.frases.memoMundo[String(m.id)] || '')}</p>
+      <p class="memo-texto">${esc(D.frases.memoMundo[String(m.id)] || subPiso(m))}</p>
       <p class="memo-firma">${esc(t('memo.firma', { ia: nombreIA() }))}</p>
       <button class="boton boton-primario ok">${t('memo.firmar')}</button>
     </div>`);

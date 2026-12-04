@@ -171,12 +171,25 @@ export function crearTablero(envoltura, p, mundo, onToque) {
     const H = zonaEl ? zonaEl.clientHeight - 24 : 0;
     if (!W) return;
     const gap = GAPS[n] || 3;
-    const porAncho = (W - ESQUINA - gap * n) / n;
-    const porAlto = H ? (H - CABECERA - gap * n) / n : porAncho;
-    const lado = Math.max(24, Math.min(58, Math.floor(Math.min(porAncho, porAlto))));
+    // Columna de días: escala con la casilla (más angosta en tableros grandes), entre 24 y 30 px
+    const esq = Math.max(24, Math.min(ESQUINA, Math.round(W / (n + 1) * 0.62)));
+    const lateral = esq + gap;
+    const porAlto = H ? (H - CABECERA - gap * n) / n : Infinity;
+    // Sin compensar: la columna de días come de un solo lado y la grilla queda corrida a la derecha.
+    const libre = (W - lateral - gap * (n - 1)) / n;
+    // Compensada: el mismo hueco del otro lado → las casillas quedan centradas en la tarjeta.
+    const centrada = (W - 2 * lateral - gap * (n - 1)) / n;
+    // En tableros chicos sobra lugar, así que se centra del todo; en los grandes se prioriza el tamaño
+    // de la casilla (el desbalance relativo es chico) y se compensa con lo que sobre.
+    const tope = n <= 6 ? 0.88 : n === 7 ? 0.94 : 1;
+    const ideal = Math.max(centrada, libre * tope);
+    const lado = Math.max(24, Math.min(58, Math.floor(Math.min(ideal, porAlto))));
+    const ancho = lateral + n * lado + gap * (n - 1);
+    const compensa = Math.max(0, Math.min(lateral, W - ancho));
     el.style.setProperty('--celda', lado + 'px');
     el.style.setProperty('--gap', gap + 'px');
-    el.style.setProperty('--esq', ESQUINA + 'px');
+    el.style.setProperty('--esq', esq + 'px');
+    el.style.marginRight = compensa ? compensa + 'px' : '';
   }
 
   actualizarTodo();

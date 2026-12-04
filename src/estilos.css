@@ -3,7 +3,7 @@
 :root {
   --tinta: #1E2140; --tinta-osc: #0B0D24; --texto-2: #4A4F6E; --gris: #6B7090; --gris-2: #8A8EA8;
   --papel: #FFFFFF; --niebla: #F5F4F9; --linea: #E7E6EE; --vacia: #EEEDF4;
-  --maia: #FFC83D; --maia-osc: #E2A91F; --error: #F2545B;
+  --maia: #FFC83D; --maia-osc: #E2A91F; --cta: #FFC83D; --cta-labio: #F0AE1F; --error: #F2545B;
   --T: #1FB59A; --T-osc: #14917A; --R: #8B6CF6; --R-osc: #6A4BD8; --P: #FF8A5B; --P-osc: #E2683A;
   --seguro-arr: env(safe-area-inset-top, 0px); --seguro-aba: env(safe-area-inset-bottom, 0px);
   --nav-pie: max(10px, calc(var(--seguro-aba) + 2px)); --nav-h: calc(78px + var(--nav-pie));
@@ -55,7 +55,7 @@ button:focus-visible { outline: 3px solid var(--R); outline-offset: 2px; }
 /* Al apretar: baja y el "labio" inferior se achica; al soltar vuelve con resorte */
 .boton { height: 54px; border: 0; border-radius: 16px; font-size: 17px; font-weight: 800; letter-spacing: .04em; display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; flex-shrink: 0; transition: transform .38s var(--resorte); }
 .boton:active:not(:disabled) { transform: translate3d(0,3px,0) scale(.985); transition-duration: .06s; }
-.boton-primario:active:not(:disabled) { box-shadow: inset 0 -1px 0 var(--tinta-osc); }
+.boton-primario:active:not(:disabled) { box-shadow: inset 0 -1px 0 var(--cta-labio); }
 .boton-secundario:active:not(:disabled) { box-shadow: inset 0 0 0 2px var(--linea), inset 0 -1px 0 var(--linea); }
 .boton-claro:active:not(:disabled) { box-shadow: inset 0 -1px 0 var(--maia-osc); }
 .boton.late { animation: late 1.8s ease-in-out infinite; }
@@ -63,7 +63,9 @@ button:focus-visible { outline: 3px solid var(--R); outline-offset: 2px; }
 .boton-icono, .boton-memo, .boton-ajustes, .legajo, .chip, .ajuste-fila, .ajuste-tarjeta, .nav-tab { transition: transform .38s var(--resorte); }
 .boton-icono:active:not(:disabled), .boton-memo:active, .chip:active, .legajo:active { transform: scale(.9); transition-duration: .06s; }
 .boton svg { width: 20px; height: 20px; }
-.boton-primario { background: var(--tinta); color: #FFF; box-shadow: inset 0 -4px 0 var(--tinta-osc); }
+/* CTA principal = amarillo MAIA con tinta (contraste ≈ 11:1); los secundarios siguen blancos/fantasma */
+.boton-primario { background: var(--cta); color: var(--tinta); box-shadow: inset 0 -4px 0 var(--cta-labio); font-weight: 900; }
+.boton-primario svg { color: var(--tinta); }
 .boton-secundario { background: var(--papel); color: var(--tinta); box-shadow: inset 0 0 0 2px var(--linea), inset 0 -4px 0 var(--linea); }
 .boton-fantasma { background: none; color: var(--gris); height: 44px; font-size: 15px; letter-spacing: .08em; }
 .boton-fantasma:active:not(:disabled) { color: var(--tinta); }
@@ -118,11 +120,40 @@ button:focus-visible { outline: 3px solid var(--R); outline-offset: 2px; }
 /* ---------- ONBOARDING ---------- */
 .onboarding { gap: 18px; }
 .onb-barra { display: flex; align-items: center; gap: 14px; height: 44px; flex-shrink: 0; }
-.onb-barra[hidden] { display: none; }
+.onb-barra { transition: opacity var(--dur-2) var(--suave), transform var(--dur-3) var(--resorte-suave); }
+.onb-barra.oculta { opacity: 0; transform: translate3d(0,-8px,0); pointer-events: none; }
 .progreso { flex: 1; height: 16px; border-radius: 8px; background: var(--vacia); overflow: hidden; }
 .progreso span { display: block; height: 100%; width: 0; border-radius: 8px; background: var(--maia); box-shadow: inset 0 -4px 0 rgba(0,0,0,.08); transition: width .5s cubic-bezier(.3,1.3,.5,1); }
+/* Onboarding: la barra crece con transform (resorte) y late al avanzar */
+.onboarding .progreso span { width: 100%; transform: scaleX(0); transform-origin: 0 50%; transition: transform .52s var(--resorte-suave); will-change: transform; }
+.onboarding .progreso.avanza { animation: prog-late .42s var(--resorte); }
+@keyframes prog-late { 40% { transform: scaleY(1.25); } }
 .progreso.verde span { background: var(--T); }
-.onb-paso { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 18px; }
+.onb-paso { flex: 1; min-height: 0; position: relative; }
+.onb-hoja { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 18px; }
+.onb-hoja.entra-der { animation: onb-entra-der var(--dur-3) var(--resorte-suave) both; }
+.onb-hoja.entra-izq { animation: onb-entra-izq var(--dur-3) var(--resorte-suave) both; }
+.onb-hoja.saliendo { pointer-events: none; }
+.onb-hoja.sale-izq { animation: onb-sale-izq var(--dur-1) var(--sale) both; }
+.onb-hoja.sale-der { animation: onb-sale-der var(--dur-1) var(--sale) both; }
+@keyframes onb-entra-der { from { opacity: 0; transform: translate3d(36px,0,0); } }
+@keyframes onb-entra-izq { from { opacity: 0; transform: translate3d(-36px,0,0); } }
+@keyframes onb-sale-izq { to { opacity: 0; transform: translate3d(-36px,0,0); } }
+@keyframes onb-sale-der { to { opacity: 0; transform: translate3d(36px,0,0); } }
+/* Globo de MAIA: aparece con un pop desde la cola (abajo a la izquierda) y el texto se tipea */
+.globo { animation: globo .34s var(--resorte-suave) both; animation-delay: var(--del, 90ms); transform-origin: 12px 100%; }
+.burbuja-centro.globo { transform-origin: 50% 0; }
+@keyframes globo { from { opacity: 0; transform: scale(.6) translate3d(0,6px,0); } }
+.tipeo-falta { color: transparent; }
+.feedback-caja { min-height: 74px; flex-shrink: 0; display: flex; flex-direction: column; justify-content: flex-end; }
+.feedback.cambia { animation: fb-cambia .28s var(--resorte-suave) both; }
+@keyframes fb-cambia { from { opacity: 0; transform: translate3d(0,8px,0) scale(.97); } }
+.celda-prueba { transition: transform .32s var(--resorte); }
+.celda-prueba:active { transform: scale(.9); transition-duration: .06s; }
+.celda-prueba.acierta { animation: acierta .5s var(--resorte); }
+@keyframes acierta { 30% { transform: scale(.86); } 65% { transform: scale(1.12); } }
+.onb-pie .boton { transition: transform .38s var(--resorte), background-color var(--dur-2) ease, color var(--dur-2) ease, box-shadow var(--dur-2) ease; }
+.onb-pie .boton.aparece { animation: pop .42s var(--resorte); }
 .onb-pie { flex-shrink: 0; }
 .onb-centro { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; }
 .onb-centro.estirado { align-items: stretch; gap: 16px; }
@@ -212,26 +243,35 @@ button:focus-visible { outline: 3px solid var(--R); outline-offset: 2px; }
 .boton-ajustes svg { width: 24px; height: 24px; transition: transform .6s var(--resorte); }
 .boton-ajustes:active { transform: scale(.9); transition-duration: .06s; }
 .boton-ajustes:active svg { transform: rotate(60deg); transition-duration: .2s; }
-/* Pisos: carrusel horizontal con scroll-snap; cada página scrollea en vertical si hace falta */
+/* Meses: carrusel propio (transform + resorte); cada página scrollea en vertical si hace falta */
 .mapa-nav { display: flex; align-items: center; justify-content: center; gap: 6px; height: 36px; flex-shrink: 0; padding: 0 12px 6px; }
-.mapa-nav .boton-icono { width: 36px; height: 36px; color: var(--tinta); }
-.mapa-nav .boton-icono svg { width: 20px; height: 20px; }
+.mapa-nav .boton-icono { width: 36px; height: 36px; color: var(--tinta); border-radius: 12px; }
+.mapa-nav .boton-icono svg { width: 20px; height: 20px; transition: transform .32s var(--resorte); }
+.mapa-nav .boton-icono:active:not(:disabled) { transform: scale(.84); background: var(--niebla); }
+.mapa-nav .boton-icono.empuja-izq svg { animation: empuja-izq .32s var(--resorte); }
+.mapa-nav .boton-icono.empuja-der svg { animation: empuja-der .32s var(--resorte); }
+@keyframes empuja-izq { 40% { transform: translate3d(-4px,0,0); } }
+@keyframes empuja-der { 40% { transform: scaleX(-1) translate3d(-4px,0,0); } }
 .mapa-nav .boton-icono:disabled { color: #D3D4E0; cursor: default; }
 .nav-sig svg { transform: scaleX(-1); }
-.mapa-puntos { display: flex; align-items: center; gap: 2px; }
+.mapa-puntos { position: relative; display: flex; align-items: center; }
 .mapa-punto { width: 22px; height: 28px; border: 0; padding: 0; background: none; display: flex; align-items: center; justify-content: center; }
-.mapa-punto::before { content: ''; width: 8px; height: 8px; border-radius: 4px; background: #D3D4E0; transition: width .25s ease, background-color .25s ease; }
-.mapa-punto.activo::before { width: 22px; background: var(--tinta); }
-.mapa-cuenta { font-size: 12px; font-weight: 900; letter-spacing: .12em; color: var(--gris); }
-.mapa-pisos { flex: 1; min-height: 0; display: flex; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
-.mapa-pisos::-webkit-scrollbar { display: none; }
-.piso-pagina { flex: 0 0 100%; width: 100%; min-width: 0; scroll-snap-align: center; scroll-snap-stop: always; overflow-y: auto; overflow-x: hidden; overscroll-behavior-y: contain; padding: 4px 14px 16px; contain: content; }
+.mapa-punto::before { content: ''; width: 8px; height: 8px; border-radius: 4px; background: #D3D4E0; transition: transform .25s var(--resorte); }
+.mapa-punto:active::before { transform: scale(1.4); }
+/* El "gusano": una pastilla que se estira hacia el mes siguiente y la cola la alcanza (solo transform) */
+.mapa-gusano { position: absolute; left: 0; top: 10px; width: 22px; height: 8px; pointer-events: none; transform-origin: 0 50%; will-change: transform; }
+.mapa-gusano::before { content: ''; position: absolute; inset: 0 3px; border-radius: 4px; background: var(--tinta); }
+.mapa-pisos { flex: 1; min-height: 0; position: relative; overflow: hidden; touch-action: pan-y; }
+.piso-pagina { position: absolute; inset: 0; width: 100%; overflow-y: auto; overflow-x: hidden; overscroll-behavior-y: contain; padding: 4px 14px 16px; contain: content; will-change: transform; touch-action: pan-y; backface-visibility: hidden; }
+.mapa-pisos.arrastrando .cal-dia { pointer-events: none; }
 .mundo-tarjeta { will-change: transform; background: var(--tinta); color: #FFF; border-radius: 22px; padding: 14px 16px 14px 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.mundo-tarjeta > div { display: flex; flex-direction: column; gap: 3px; }
+.mundo-tarjeta { height: 104px; box-sizing: border-box; }
+.mundo-tarjeta > div { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .mundo-etiqueta { font-size: 12px; font-weight: 800; letter-spacing: .12em; color: var(--maia); }
 .mundo-tarjeta > .mundo-acciones { flex-direction: row; }
-.mundo-tarjeta b { font-size: 21px; font-weight: 900; line-height: 1.15; }
-.mundo-sub { font-size: 13px; font-weight: 700; color: #C9CBE0; }
+.mundo-tarjeta b { font-size: 20px; font-weight: 900; line-height: 1.12; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.mundo-tarjeta b.largo { font-size: 17.5px; }
+.mundo-sub { font-size: 13px; font-weight: 700; color: #C9CBE0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .boton-memo { width: 44px; height: 44px; border: 0; border-radius: 14px; background: rgba(255,255,255,.12); color: #FFF; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .boton-memo svg, .mundo-candado svg { width: 22px; height: 22px; } .mundo-candado { color: #C9CBE0; }
 .mundo.cerrado .mundo-tarjeta { background: #C9CBDA; }
@@ -261,6 +301,10 @@ button:focus-visible { outline: 3px solid var(--R); outline-offset: 2px; }
 .cal-sellos i { display: flex; }
 .cal-sellos svg { width: 10px; height: 10px; }
 /* Entrada del mapa: las casillas aparecen escalonadas */
+.cal-dia.vacio { background: none; box-shadow: none; pointer-events: none; visibility: hidden; }
+/* Mes que asoma al deslizar: casillas en cascada diagonal, rápidas (opacidad + escala) */
+.cal.asoma .cal-dia { animation: asoma .34s var(--resorte-suave) both; animation-delay: calc(var(--d, 0) * 24ms); }
+@keyframes asoma { from { opacity: 0; transform: scale(.82); } to { opacity: 1; transform: none; } }
 .cal.entra .cal-dia { animation: pop .42s var(--resorte) both; animation-delay: calc(var(--k) * 14ms + 60ms); }
 /* Agenda recién aprobada: la casilla amarilla se vuelve verde con un golpe de sello y los sellos caen */
 .cal-dia b { position: relative; z-index: 1; }
@@ -271,7 +315,7 @@ button:focus-visible { outline: 3px solid var(--R); outline-offset: 2px; }
 .cal-dia.sellando .cal-sellos i { animation: estampa .45s var(--resorte) both; animation-delay: calc(.75s + var(--s) * .12s); }
 .cal-dia.llega { animation: pop .5s var(--resorte) 1.05s both; }
 .cal.entra .cal-dia.sellando, .cal.entra .cal-dia.llega { animation-delay: .45s; }
-.cal-maia { display: flex; align-items: center; gap: 10px; padding: 14px 0 0; will-change: transform; }
+.cal-maia { display: flex; align-items: center; gap: 10px; padding: 14px 0 0; will-change: transform; min-height: 64px; }
 .cal-maia > svg { width: 50px; height: 50px; flex-shrink: 0; }
 .cal-burbuja { margin: 0; background: var(--papel); border: 2px solid var(--linea); border-radius: 16px 16px 16px 4px; padding: 8px 12px; font-size: 13px; font-weight: 800; line-height: 1.3; }
 

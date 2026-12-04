@@ -152,11 +152,11 @@ Liga semanal al estilo Duolingo, dentro de la ficción. **Una sola liga por juga
 - **Cierre de semana**: al abrir la tabla después del cambio de semana, un aviso único de MAIA con la insignia nueva ("Te ascendieron a Junior. Mismo sueldo.", "Reestructuración: volvés a Pasante…", "Seguís en Senior…"). Frases en `frases.json → ranking.resultado.{ascenso,descenso,permanece}` con `{div}`.
 - **Puntos por agenda** (`calcularPuntos` en `src/js/ranking.js`, pura): base por tamaño (5×5 100, 6×6 150, 7×7 220, 8×8 300, 9×9 400) + 10 % de la base por sello + hasta 50 % por tiempo (completo si se termina en ≤ 3 s por casilla, baja a 0 en el doble) − 10 % por error − 20 % por pista. Mínimo: 10 % de la base.
 - **Victoria** (estilo "lección completa" de Duolingo; v3 vuelve al diseño anterior, preferido por el cliente): MAIA (cabeza con auricular + cuerpito) con destellos, "¡Agenda aprobada!", la línea de MAIA debajo, la **fila de 3 sellos** (ganados en amarillo, faltantes en gris), **tres tarjetas** con ícono: PRODUCTIVIDAD (rayo, puntos, amarillo), PRECISIÓN (diana, % de casillas resueltas a mano sin error, verde) y TIEMPO (reloj, m:ss, violeta), y una **nota** corta debajo ("Sin errores. Sospechoso." / "1 error. Quedó en tu legajo." / "N errores. Quedaron en tu legajo."). Un solo botón: **FICHAR** (nunca "reportar").
-- **Flujo**: victoria → FICHAR → (Asistencia si es la primera agenda del día: el número sube con estallido) → tabla: aparece con el jugador en su puesto anterior, salta "+N", cuenta los puntos y la fila se levanta y sube a su puesto nuevo (FLIP con Web Animations) y MAIA comenta en un aviso → **SIGUIENTE** (entra directo a la próxima pendiente) o **VOLVER AL MAPA** (botón fantasma). La pestaña **Liga** muestra la misma tabla sin animación. Encabezado: "LIGA JUNIOR · GRUPO n", título y "Cierre de semana en … · 30 compañeros" (el grupo es simulado).
+- **Flujo**: victoria → FICHAR → (Asistencia si es la primera agenda del día: el número sube con estallido) → tabla: aparece con el jugador en su puesto anterior, salta "+N", cuenta los puntos y la fila se levanta y sube a su puesto nuevo (FLIP con Web Animations) y MAIA comenta en un aviso → **SIGUIENTE** (entra directo a la próxima pendiente) o **VOLVER AL MAPA** (botón fantasma). La pestaña **Liga** muestra la misma tabla sin animación. Encabezado: "LIGA JUNIOR · GRUPO n", título y "Cierre de semana en … · 30 compañeros" (grupo real del servidor, §14).
 
 ### Servicio (`src/js/ranking.js`)
 
-La UI solo llama a estas funciones; hoy las implementa un **simulacro local** (29 compañeros determinísticos por semana y división, guardados en `localStorage` como `human.liga.v2`, cuyos puntos crecen a distinto ritmo durante la semana; al cambiar la semana calcula ascenso/descenso). La clave vieja por piso (`human.ranking.v1`) se migra una vez: los puntos de la semana en curso se suman a la liga y la clave se borra. Para pasar a servidor se reemplaza el cuerpo de estas funciones por `fetch` y nada más cambia.
+La UI solo llama a estas funciones; desde dic 2026 las implementa el **servidor real** (§14). `ranking.js` es **compartido**: el servidor importa sus funciones puras (`calcularPuntos`, `semanaDe`, `botsDe`, `ordenarTabla`, `zonasDe`, `DIVISIONES`), así la fórmula, la semana y los bots son idénticos en los dos lados.
 
 ```
 obtenerLiga()                    → Liga
@@ -165,19 +165,17 @@ marcarResultadoVisto()           → void
 
 Liga = { semana: { id: "2026-W49", cierre: <ms epoch> },
          division: { id: "junior", nombre: "Junior", nivel: 1, total: 7 },
+         grupo: { numero }, inscripto,                          // inscripto = ya sumó esta semana
          zonas: { ascenso: 5, reestructuracion: 5 },          // 0 en los extremos
-         jugadores: [{ id, nombre, iniciales, color, puntos, esVos }],   // ordenados, 1° primero
+         jugadores: [{ id, nombre, iniciales, color, avatar, marco, puntos, esVos, bot }],   // ordenados, 1° primero
          resultadoAnterior: null | { semana, puesto, tipo: "ascenso"|"descenso"|"permanece", de, a } }
 ```
 
-### Contrato de API previsto (REST)
-
-- `GET /api/v1/liga/actual` → `Liga`. El servidor asigna al jugador a un grupo de 30 **de su división** al primer pedido de la semana (grupos llenados por orden de llegada, mezclando jugadores reales y, si faltan, bots). Incluye `resultadoAnterior` mientras no se haya marcado como visto.
-- `POST /api/v1/liga/puntos` con `{ nivelId, desglose: {tamano, sellos, seg, fallos, pistas}, puntos, idPartida }` → `{ antes, despues, liga }`. El servidor **recalcula** los puntos con `calcularPuntos(desglose)` (no confía en `puntos`), aplica topes razonables (tiempo mínimo por casilla) y usa `idPartida` (UUID del cliente) como clave de idempotencia.
-- `POST /api/v1/liga/resultado-anterior/visto` → `204`. Apaga el aviso de cierre de semana.
-- Autenticación: token anónimo de dispositivo (`Authorization: Bearer …`), migrable a cuenta.
-- Cierre semanal (job del servidor, lunes 00:00 por zona horaria del grupo): por cada grupo, top 5 sube una división y últimos 5 bajan una (con los topes de Pasante y Directorio; sin puntos = sin cambio), guarda `resultadoAnterior`, archiva la semana y arranca grupos nuevos.
-- Sin red: el cliente guarda las partidas en una cola y las envía después; la tabla muestra el último estado conocido.
+- `registrarPuntos` manda al servidor el **desglose** de la partida (el último `calcularPuntos()` que hizo la UI), no el total.
+- **Puntos de la semana = suma del mejor puntaje de cada agenda**: repetir una agenda solo suma si mejora (el "+N" de la tabla muestra lo ganado en la partida; el contador sube solo lo que mejoró).
+- **Sin red**: muestra la última tabla guardada (`human.liga.v3`), encola la partida (máx. 50, solo de la semana en curso) y la reenvía antes del próximo pedido. Si nunca hubo conexión arma una tabla local con los mismos bots.
+- **Identidad**: al arrancar (y antes de cada pedido) registra al jugador con `POST /jugador` y, si cambiaron nombre/foto/marco del Legajo, los manda (compara con lo último sincronizado).
+- Base de la API: `/api/v1` en la web (mismo origen); `https://human-ecru.vercel.app/api/v1` dentro de Capacitor (`window.Capacitor`).
 
 ## 10. Navegación (v6, dic 2026)
 
@@ -254,4 +252,35 @@ En la app (Capacitor) se enchufan `SignInWithApple` (`@capacitor-community/apple
 - `PUT /api/v1/cuenta/progreso` (Bearer) `{ progreso, version }` → `{ version }` (sincronización; conflicto 409 → el cliente pide y fusiona).
 - `PUT /api/v1/cuenta/credencial` (Bearer) `{ nombre, avatar, marco }` → `204` (el nombre se modera; el marco se valida contra la división máxima).
 - `DELETE /api/v1/cuenta` (Bearer) → `204`: borra cuenta, progreso, credencial y lo saca de la liga (grupos de la semana: queda como bot anónimo hasta el cierre). Revoca el token de Apple (`/auth/revoke`) cuando corresponda.
+
+## 14. Servidor de la liga (dic 2026)
+
+**Infra gratuita**: Vercel Hobby (Functions en `api/`, Node ESM, región `gru1` São Paulo) + Neon Postgres free (proyecto `humaia`, `aws-sa-east-1`). Variables en Vercel (production/preview/development): `DATABASE_URL`, `CRON_SECRET`. Esquema: `api/_lib/esquema.sql`. Código común: `api/_lib/comun.js`.
+
+### Endpoints (`/api/v1`, JSON, CORS para `human-*.vercel.app`, `capacitor://localhost`, `https://localhost`, `http://localhost:*`)
+| Método y ruta | Auth | Qué hace |
+|---|---|---|
+| `POST /jugador` `{ id, nombre, avatar, marco, legajo? }` | sin token → alta (201 `{ token, legajo, division }`); con Bearer → actualiza credencial (200) | `id` = uuid del dispositivo. Nombre limpio (máx. 16, vacío = "Empleado"); avatar validado; marco validado contra `division_max`. El legajo sugerido por el cliente se respeta si está libre; si no, se asigna desde 10000. Id ya usado sin token → 409 (el cliente genera otro). |
+| `GET /liga/actual` | Bearer | `Liga` (ver §9). Si todavía no jugó en la semana, muestra el grupo al que entraría, con él en 0. |
+| `POST /liga/puntos` `{ nivelId, tamano, sellos, seg, fallos, pistas, semana? }` | Bearer | Valida (agenda existente en `niveles.json` y su tamaño; sellos 0–3; tope de 1 s por casilla), **recalcula** con `calcularPuntos` y guarda el **mejor por (jugador, agenda, semana)** (idempotente). → `{ antes, despues, liga, partida: { puntos, mejora } }`. Partida de una semana ya cerrada → 409. |
+| `POST /liga/resultado-anterior/visto` | Bearer | Apaga el aviso de cierre → 204. |
+| `GET /cron/cierre` | `Bearer $CRON_SECRET` | Respaldo diario del cierre (Vercel Cron 03:30 UTC) + limpieza de límites. |
+
+- **Identidad**: uuid del dispositivo + token secreto de 32 bytes emitido en el alta; en la base solo se guarda su SHA-256. **Gancho Apple/Google**: columnas `jugadores.proveedor` / `proveedor_sub` para `POST /cuenta/vincular` (§13), comentado en `comun.js`.
+- **Límites**: 20 partidas/min por jugador, 20 cambios de credencial/min, 10 altas/min por IP (tabla `limites`).
+
+### Grupos y semana
+- Semana: lunes 00:00 America/Montevideo (= 03:00 UTC, sin horario de verano) → id ISO `2026-W49`.
+- El jugador entra al grupo de su división **con su primera partida de la semana**: primer grupo con lugar (máx. 30 reales); si están todos llenos se crea uno nuevo (bajo `pg_advisory_xact_lock` por semana+división).
+- **Bots de relleno**: mientras falten jugadores reales, la tabla se completa hasta 30 con bots ("Legajo 0417", avatar y color al azar) determinísticos por (semana, división, n° de grupo), cuyos puntos crecen durante la semana a distinto ritmo y son más exigentes en divisiones altas (`botsDe`). Salen marcados `bot: true` en la API (la UI no los distingue). A medida que entran reales, se retiran bots (siempre suman 30). Los reales compiten contra ellos en el puesto, pero los bots nunca suben ni bajan.
+
+### Cierre semanal
+- **Perezoso**: cada pedido verifica si quedan grupos abiertos de semanas anteriores y los cierra antes de responder (una consulta por instancia y semana).
+- Por grupo, la tabla final (bots con la semana completa) define: top 5 sube, últimos 5 bajan (Pasante no baja, Directorio no sube), sin puntos no se evalúa. Se guarda `resultados` (puesto, tipo, de, a) para el aviso de MAIA y se actualiza `division` / `division_max`.
+- Cada grupo se cierra en **una sola sentencia** (marca `cerrado`, inserta resultados y mueve divisiones) que solo tiene efecto si el grupo seguía abierto: idempotente y segura con pedidos concurrentes o con el cron.
+- **Cron de respaldo** (`vercel.json`): `30 3 * * *` → `/api/v1/cron/cierre` (Hobby solo permite crons diarios).
+
+### Pendiente
+- Moderación de nombres (hoy solo se limpian), `DELETE /cuenta` y `/cuenta/vincular` (§13).
+- El número de legajo que muestra la credencial es el local; el servidor respeta el sugerido salvo choque (en ese caso asigna otro ≥ 10000 que hoy la app no muestra).
 

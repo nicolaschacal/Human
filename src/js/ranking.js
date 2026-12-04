@@ -7,22 +7,19 @@
 // Liga = {
 //   semana: { id: '2026-W49', cierre: <ms epoch> },
 //   division: { id: 'junior', nombre: 'Junior', nivel: 1, total: 7 },
-//   zonas: { ascenso: 5, reestructuracion: 5 },        // 0 donde no se puede subir/bajar más
-//   jugadores: [{ id, nombre, iniciales, color, puntos, esVos }],   // ordenados (1° primero)
+//   grupo: { numero }, zonas: { ascenso: 5, reestructuracion: 5 },   // 0 donde no se puede subir/bajar más
+//   jugadores: [{ id, nombre, iniciales, color, avatar, marco, puntos, esVos, bot }],   // ordenados (1° primero)
 //   resultadoAnterior: null | { semana, puesto, tipo: 'ascenso'|'descenso'|'permanece', de, a }  // ids de división
 // }
 //
-// IMPLEMENTACIÓN ACTUAL: simulación local. 29 compañeros determinísticos por (semana, división),
-// guardados en localStorage, cuyos puntos crecen a distinto ritmo durante la semana. Al cambiar la
-// semana se cierra la anterior: top 5 asciende, últimos 5 se reestructuran (si jugó algo).
-// Para usar un servidor real: reemplazar el cuerpo de estas funciones por fetch() al contrato de
-// DISENO.md §9 y dejar el resto igual. calcularPuntos es pura y el servidor debería recalcularla.
+// IMPLEMENTACIÓN: servidor real (api/v1, Vercel + Neon). Este archivo es COMPARTIDO: el servidor importa
+// las funciones puras (calcularPuntos, semanaDe, botsDe, ordenarTabla, zonasDe, DIVISIONES) para que la
+// fórmula y los bots sean idénticos en los dos lados. Todo lo que toca window/localStorage está en
+// funciones del cliente. Sin red: muestra la última tabla guardada y encola las partidas para reenviarlas.
+import { perfil } from './perfil.js';
 
-const CLAVE = 'human.liga.v2';
-const CLAVE_VIEJA = 'human.ranking.v1'; // tablas por piso (v1): se migran los puntos de la semana
-const TAM_LIGA = 30;
-const ZONA = 5;
-const LATENCIA_MS = 0; // subir para simular red
+export const TAM_GRUPO = 30;
+export const ZONA = 5;
 export const DIVISIONES = [
   { id: 'pasante', nombre: 'Pasante' },
   { id: 'junior', nombre: 'Junior' },
@@ -32,17 +29,13 @@ export const DIVISIONES = [
   { id: 'director', nombre: 'Director' },
   { id: 'directorio', nombre: 'Directorio' }
 ];
+export const AVATAR_IDS = ['maia', 'maia-sospechosa', 'reloj', 'cafetera', 'impresora', 'bidon', 'archivo', 'maia-auricular'];
+export const MARCO_IDS = ['ninguno', 'junior', 'semi-senior', 'senior', 'gerente', 'director', 'directorio']; // índice = división
 const COLORES = ['#1FB59A', '#8B6CF6', '#FF8A5B', '#1E2140', '#F0AE1F', '#4A4F6E'];
-const NOMBRES = [
-  'Martina G.', 'Facundo R.', 'Lucía P.', 'Joaquín S.', 'Camila B.', 'Nahuel T.', 'Valentina M.',
-  'Santiago L.', 'Florencia D.', 'Tomás A.', 'Agustina F.', 'Matías C.', 'Sofía H.', 'Bruno V.',
-  'Micaela O.', 'Gonzalo I.', 'Rocío N.', 'Franco E.', 'Julieta Q.', 'Ezequiel K.', 'Daniela Z.',
-  'Andrés U.', 'Mariana J.', 'Ramiro Y.', 'Carolina W.', 'Diego X.', 'Belén R.', 'Lautaro M.',
-  'Paula S.', 'Iván G.', 'Milagros T.', 'Emiliano P.'
-];
 
-// ---------- Puntos de una partida (pura) ----------
+// ---------- Puntos de una partida (pura; el servidor la recalcula) ----------
 const BASE = { 5: 100, 6: 150, 7: 220, 8: 300, 9: 400, 10: 500 };
+let ultimoDesglose = null; // lo último que calculó la UI: registrarPuntos lo manda al servidor
 export function calcularPuntos({ tamano, sellos, seg, fallos = 0, pistas = 0 }) {
   const base = BASE[tamano] || 100 + (tamano - 5) * 100;
   const objetivo = tamano * tamano * 3; // segundos "esperados"
@@ -54,20 +47,20 @@ export function calcularPuntos({ tamano, sellos, seg, fallos = 0, pistas = 0 }) 
   lineas.push({ clave: 'errores', texto: `Errores ×${fallos}`, valor: -Math.round(base * 0.1) * fallos });
   lineas.push({ clave: 'pistas', texto: `Pistas ×${pistas}`, valor: -Math.round(base * 0.2) * pistas });
   const suma = lineas.reduce((s, l) => s + l.valor, 0);
-  return { lineas, total: Math.max(Math.round(base * 0.1), suma) };
+  const total = Math.max(Math.round(base * 0.1), suma);
+  ultimoDesglose = { tamano, sellos, seg, fallos, pistas, total };
+  return { lineas, total };
 }
 
-// ---------- Semana laboral (lunes 00:00 local → lunes siguiente) ----------
-function inicioSemana(ahora = new Date()) {
-  const f = new Date(ahora); f.setHours(0, 0, 0, 0);
-  f.setDate(f.getDate() - ((f.getDay() + 6) % 7));
-  return f;
-}
-function idSemana(ini) {
-  const jue = new Date(ini); jue.setDate(ini.getDate() + 3);
-  const ene1 = new Date(jue.getFullYear(), 0, 1);
-  const n = 1 + Math.floor((jue - ene1) / 864e5 / 7);
-  return `${jue.getFullYear()}-W${String(n).padStart(2, '0')}`;
+// ---------- Semana laboral: lunes 00:00 America/Montevideo (UTC−3 fijo, sin horario de verano) ----------
+const OFFSET = 3 * 36e5;
+export function semanaDe(ms = Date.now()) {
+  const l = new Date(ms - OFFSET); // los campos UTC de l son la hora local de Montevideo
+  const dia = (l.getUTCDay() + 6) % 7;
+  const ini = Date.UTC(l.getUTCFullYear(), l.getUTCMonth(), l.getUTCDate() - dia);
+  const jue = new Date(ini + 3 * 864e5);
+  const n = 1 + Math.floor((jue - Date.UTC(jue.getUTCFullYear(), 0, 1)) / (7 * 864e5));
+  return { id: `${jue.getUTCFullYear()}-W${String(n).padStart(2, '0')}`, inicio: ini + OFFSET, cierre: ini + OFFSET + 7 * 864e5 };
 }
 export function formatoCierre(ms) {
   const h = Math.max(0, Math.floor(ms / 36e5));
@@ -77,125 +70,186 @@ export function formatoCierre(ms) {
   return h > 0 ? `${h} h ${m} min` : `${m} min`;
 }
 
-// ---------- Azar sembrado ----------
+// ---------- Bots de relleno (puros y determinísticos) ----------
 function fnv(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 function rng(semilla) {
   let a = semilla >>> 0;
   return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
-const iniciales = n => n.startsWith('Legajo') ? n.slice(-2) : n.split(/\s+/).map(p => p[0]).join('').slice(0, 2).toUpperCase();
-const acotar = n => Math.max(0, Math.min(DIVISIONES.length - 1, n | 0));
-const zonasDe = div => ({ ascenso: div < DIVISIONES.length - 1 ? ZONA : 0, reestructuracion: div > 0 ? ZONA : 0 });
+export const iniciales = n => /^Legajo/.test(n) ? n.slice(-2) : n.split(/\s+/).map(p => p[0]).join('').slice(0, 2).toUpperCase();
+export const zonasDe = div => ({ ascenso: div < DIVISIONES.length - 1 ? ZONA : 0, reestructuracion: div > 0 ? ZONA : 0 });
 
-// ---------- Almacenamiento del simulacro ----------
-function leer(clave) {
-  try { return JSON.parse(localStorage.getItem(clave)) || null; } catch (e) { return null; }
+// `cantidad` bots para la semilla (semana|división|grupo). frac = parte de la semana transcurrida (0..1):
+// sus puntos crecen durante la semana a distinto ritmo. Son más exigentes cuanto más alta la división.
+export function botsDe(semilla, division, cantidad, frac) {
+  const r = rng(fnv(`bots|${semilla}`));
+  const porPartida = 260 * (1 + 0.35 * division);
+  const bots = [];
+  for (let i = 0; i < TAM_GRUPO - 1; i++) {
+    const nombre = `Legajo ${String(Math.floor(r() * 9900) + 100).padStart(4, '0')}`;
+    const objetivo = Math.round(porPartida * (0.4 + 12 * Math.pow(r(), 1.9)));
+    const ritmo = 0.55 + r() * 1.0; // < 1 madruga, > 1 junta todo el viernes
+    const color = COLORES[Math.floor(r() * COLORES.length)];
+    const avatar = AVATAR_IDS[Math.floor(r() * AVATAR_IDS.length)];
+    const marco = r() < 0.5 ? MARCO_IDS[division] : 'ninguno';
+    if (i < cantidad) bots.push({
+      id: `b${i}`, nombre, iniciales: iniciales(nombre), color, avatar, marco, esVos: false, bot: true,
+      puntos: Math.round(objetivo * (0.03 + 0.97 * Math.pow(Math.max(0, Math.min(1, frac)), ritmo))), orden: -1
+    });
+  }
+  return bots;
+}
+// Más puntos primero; a igual puntaje, quien llegó antes (los bots "llegaron" primero).
+export const ordenarTabla = js => js.sort((a, b) => b.puntos - a.puntos || (a.orden ?? 0) - (b.orden ?? 0));
+
+// =====================================================================================
+// Cliente
+// =====================================================================================
+const CLAVE = 'human.liga.v3';
+const VIEJAS = ['human.liga.v2', 'human.ranking.v1'];
+const enNavegador = typeof window !== 'undefined' && typeof localStorage !== 'undefined';
+export const API_BASE = enNavegador && window.Capacitor ? 'https://human-ecru.vercel.app/api/v1' : '/api/v1';
+
+function leer() {
+  try { return JSON.parse(localStorage.getItem(CLAVE)) || {}; } catch (e) { return {}; }
 }
 function escribir(d) {
   try { localStorage.setItem(CLAVE, JSON.stringify(d)); } catch (e) { /* sin almacenamiento */ }
 }
+function uuid() {
+  if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+    const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16);
+  });
+}
 
-// Compañeros de una (semana, división): más exigentes cuanto más alta la división.
-function crearPlantel(semana, div) {
-  const r = rng(fnv(`${semana}|liga|${div}`));
-  const nombres = NOMBRES.slice();
-  for (let i = nombres.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [nombres[i], nombres[j]] = [nombres[j], nombres[i]]; }
-  const porPartida = 260 * (1 + 0.35 * div);
-  const plantel = [];
-  for (let i = 0; i < TAM_LIGA - 1; i++) {
-    const nombre = r() < 0.18 ? `Legajo ${String(Math.floor(r() * 9000) + 100).padStart(4, '0')}` : nombres[i];
-    plantel.push({
-      id: `c${div}-${i}`, nombre, color: COLORES[Math.floor(r() * COLORES.length)],
-      objetivo: Math.round(porPartida * (0.4 + 12 * Math.pow(r(), 1.9))), // puntos "de" la semana
-      ritmo: 0.55 + r() * 1.0 // < 1 madruga, > 1 junta todo el viernes
+async function api(ruta, { metodo = 'GET', cuerpo, token } = {}) {
+  const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const t = ctl && setTimeout(() => ctl.abort(), 8000);
+  try {
+    const resp = await fetch(API_BASE + ruta, {
+      method: metodo, signal: ctl && ctl.signal,
+      headers: { ...(cuerpo ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: cuerpo ? JSON.stringify(cuerpo) : undefined
     });
-  }
-  return plantel;
+    const datos = resp.status === 204 ? null : await resp.json().catch(() => null);
+    if (!resp.ok) { const e = new Error((datos && datos.error) || `HTTP ${resp.status}`); e.status = resp.status; throw e; }
+    return datos;
+  } finally { if (t) clearTimeout(t); }
 }
 
-function ordenar(d, frac) {
-  const jugadores = d.plantel.map(c => ({
-    id: c.id, nombre: c.nombre, iniciales: iniciales(c.nombre), color: c.color, esVos: false,
-    puntos: Math.round(c.objetivo * (0.03 + 0.97 * Math.pow(frac, c.ritmo)))
-  }));
-  jugadores.push({ id: 'vos', nombre: 'Vos', iniciales: 'VOS', color: '#FFC83D', esVos: true, puntos: d.vos || 0 });
-  // A igual puntaje queda arriba quien llegó antes: el jugador va último en el empate.
-  jugadores.sort((a, b) => b.puntos - a.puntos || (a.esVos ? 1 : b.esVos ? -1 : 0));
-  return jugadores;
-}
-
-// Estado de la semana actual. Si cambió la semana, cierra la anterior (ascenso/descenso).
-function datosLiga() {
-  const ini = inicioSemana();
-  const id = idSemana(ini);
-  const fin = new Date(ini); fin.setDate(ini.getDate() + 7);
-  let d = leer(CLAVE);
-  if (!d || d.v !== 2) {
-    // Primera vez (o datos viejos): arranca en Pasante. Los puntos de esta semana en las
-    // tablas por piso (v1) se suman a la liga única; después se borra la clave vieja.
-    const viejo = leer(CLAVE_VIEJA);
-    const vos = viejo && viejo.semana === id && viejo.pisos
-      ? Object.values(viejo.pisos).reduce((s, p) => s + (p && p.vos || 0), 0) : 0;
-    try { localStorage.removeItem(CLAVE_VIEJA); } catch (e) { /* nada */ }
-    d = { v: 2, semana: id, division: 0, vos, plantel: crearPlantel(id, 0), resultado: null };
-  } else if (d.semana !== id) {
-    let div = acotar(d.division);
-    if ((d.vos || 0) > 0 && Array.isArray(d.plantel)) {
-      // Solo se evalúa a quien jugó: si no sumaste nada, la semana no cuenta (ni para bien ni para mal).
-      const final = ordenar(d, 1);
-      const puesto = final.findIndex(j => j.esVos) + 1;
-      const z = zonasDe(div);
-      const de = div;
-      if (puesto <= z.ascenso) div = acotar(div + 1);
-      else if (puesto > final.length - z.reestructuracion) div = acotar(div - 1);
-      const tipo = div > de ? 'ascenso' : div < de ? 'descenso' : 'permanece';
-      d.resultado = { semana: d.semana, puesto, tipo, de: DIVISIONES[de].id, a: DIVISIONES[div].id };
+// Alta / actualización del jugador anónimo (uuid del dispositivo + token). Además manda los cambios
+// de nombre, foto y marco del Legajo: se compara con lo último sincronizado en cada llamada.
+let enCurso = null;
+function asegurarJugador() {
+  if (enCurso) return enCurso;
+  enCurso = (async () => {
+    const d = leer();
+    const yo = perfil();
+    const cred = { nombre: yo.nombre, avatar: yo.avatar, marco: yo.marco };
+    const firma = JSON.stringify(cred);
+    if (d.token && d.sync === firma) return d;
+    if (!d.id) d.id = uuid();
+    let r;
+    try {
+      r = await api('/jugador', { metodo: 'POST', token: d.token, cuerpo: { id: d.id, legajo: yo.legajo, ...cred } });
+    } catch (e) {
+      if (e.status === 409 || e.status === 401) { // id tomado o token perdido: identidad nueva
+        d.id = uuid(); d.token = null;
+        r = await api('/jugador', { metodo: 'POST', cuerpo: { id: d.id, legajo: yo.legajo, ...cred } });
+      } else throw e;
     }
-    d = { v: 2, semana: id, division: div, vos: 0, plantel: crearPlantel(id, div), resultado: d.resultado || null };
+    if (r.token) d.token = r.token;
+    d.legajo = r.legajo; d.sync = firma;
+    VIEJAS.forEach(k => { try { localStorage.removeItem(k); } catch (e) { /* nada */ } });
+    escribir(d);
+    return d;
+  })().finally(() => { enCurso = null; });
+  return enCurso;
+}
+
+// Partidas pendientes (sin red): se reenvían en orden antes de cualquier otro pedido.
+async function vaciarCola(d) {
+  while (d.cola && d.cola.length) {
+    const p = d.cola[0];
+    try {
+      await api('/liga/puntos', { metodo: 'POST', token: d.token, cuerpo: p });
+    } catch (e) {
+      if (e.status && e.status < 500 && e.status !== 429) { /* inválida o de otra semana: se descarta */ } else throw e;
+    }
+    d.cola.shift(); escribir(d);
   }
-  d.division = acotar(d.division);
-  if (!Array.isArray(d.plantel)) d.plantel = crearPlantel(id, d.division);
-  return { d, ini: ini.getTime(), fin: fin.getTime() };
 }
 
-function armarLiga(d, ini, fin, ahora = Date.now()) {
-  const frac = Math.max(0, Math.min(1, (ahora - ini) / (fin - ini)));
-  const div = DIVISIONES[d.division];
-  return {
-    semana: { id: d.semana, cierre: fin },
-    division: { id: div.id, nombre: div.nombre, nivel: d.division, total: DIVISIONES.length },
-    zonas: zonasDe(d.division),
-    jugadores: ordenar(d, frac),
-    resultadoAnterior: d.resultado ? { ...d.resultado } : null
-  };
+// Tabla sin servidor (primera vez sin red): bots + vos. Solo para mostrar.
+function ligaLocal(d) {
+  const s = semanaDe();
+  const yo = perfil();
+  const mis = d.mejores && d.mejores.semana === s.id ? Object.values(d.mejores.niveles).reduce((a, b) => a + b, 0) : 0;
+  const frac = (Date.now() - s.inicio) / (s.cierre - s.inicio);
+  const jugadores = ordenarTabla([...botsDe(`${s.id}|local`, 0, TAM_GRUPO - 1, frac),
+    { id: 'vos', nombre: yo.nombre, iniciales: 'VOS', color: '#FFC83D', avatar: yo.avatar, marco: yo.marco, puntos: mis, esVos: true, orden: 1 }]);
+  return { semana: { id: s.id, cierre: s.cierre }, division: { id: 'pasante', nombre: 'Pasante', nivel: 0, total: DIVISIONES.length },
+    grupo: { numero: 1 }, zonas: zonasDe(0), jugadores, resultadoAnterior: null, sinConexion: true, local: true };
 }
-
-const esperar = () => new Promise(r => setTimeout(r, LATENCIA_MS));
-const puestoDe = t => { const i = t.jugadores.findIndex(j => j.esVos); return { puesto: i + 1, puntos: t.jugadores[i].puntos }; };
+function ligaCacheada(d) {
+  const s = semanaDe();
+  if (d.liga && d.liga.semana && d.liga.semana.id === s.id) return { ...d.liga, jugadores: d.liga.jugadores.map(j => ({ ...j })), sinConexion: true };
+  return ligaLocal(d);
+}
+const puestoDe = t => { const i = t.jugadores.findIndex(j => j.esVos); return { puesto: i + 1, puntos: i >= 0 ? t.jugadores[i].puntos : 0 }; };
 
 // ---------- Servicio ----------
 export async function obtenerLiga() {
-  await esperar();
-  const { d, ini, fin } = datosLiga();
-  escribir(d);
-  return armarLiga(d, ini, fin);
+  try {
+    const d = await asegurarJugador();
+    await vaciarCola(d);
+    const liga = await api('/liga/actual', { token: d.token });
+    d.liga = liga; escribir(d);
+    return liga;
+  } catch (e) {
+    return ligaCacheada(leer());
+  }
 }
 
-// nivelId queda para el servidor (validación/idempotencia); la liga es la misma en todos los pisos.
-export async function registrarPuntos(nivelId, puntos) {
-  await esperar();
-  const { d, ini, fin } = datosLiga();
-  const ahora = Date.now();
-  const antes = puestoDe(armarLiga(d, ini, fin, ahora));
-  d.vos = (d.vos || 0) + Math.max(0, Math.round(puntos));
-  escribir(d);
-  const liga = armarLiga(d, ini, fin, ahora);
-  return { antes, despues: puestoDe(liga), liga };
+// La UI pasa el total; el desglose (lo que el servidor recalcula) es el último calcularPuntos().
+export async function registrarPuntos(nivelId, puntos, desglose) {
+  const dz = desglose || (ultimoDesglose && ultimoDesglose.total === puntos ? ultimoDesglose : null);
+  const s = semanaDe();
+  const partida = { nivelId, semana: s.id, ...(dz ? { tamano: dz.tamano, sellos: dz.sellos, seg: dz.seg, fallos: dz.fallos, pistas: dz.pistas } : {}) };
+  // Mejor puntaje por agenda en la semana (igual que el servidor): sirve para la tabla sin red.
+  const d0 = leer();
+  if (!d0.mejores || d0.mejores.semana !== s.id) d0.mejores = { semana: s.id, niveles: {} };
+  const previo = d0.mejores.niveles[nivelId] || 0;
+  d0.mejores.niveles[nivelId] = Math.max(previo, Math.round(puntos));
+  escribir(d0);
+  try {
+    if (!dz) throw new Error('sin desglose');
+    const d = await asegurarJugador();
+    await vaciarCola(d);
+    const r = await api('/liga/puntos', { metodo: 'POST', token: d.token, cuerpo: partida });
+    d.liga = r.liga; escribir(d);
+    return { antes: r.antes, despues: r.despues, liga: r.liga };
+  } catch (e) {
+    const d = leer();
+    if (dz) { d.cola = (d.cola || []).filter(p => p.semana === s.id).concat([partida]).slice(-50); escribir(d); }
+    const liga = ligaCacheada(d);
+    const delta = Math.max(0, Math.round(puntos) - previo);
+    const vos = liga.jugadores.find(j => j.esVos);
+    if (vos) { vos.orden = 1e15; if (liga.local) vos.puntos -= delta; ordenarTabla(liga.jugadores); }
+    const antes = puestoDe(liga);
+    if (vos) { vos.puntos += delta; ordenarTabla(liga.jugadores); }
+    return { antes, despues: puestoDe(liga), liga };
+  }
 }
 
 export function marcarResultadoVisto() {
-  const d = leer(CLAVE);
-  if (d && d.resultado) { d.resultado = null; escribir(d); }
+  const d = leer();
+  if (d.liga && d.liga.resultadoAnterior) { d.liga.resultadoAnterior = null; escribir(d); }
+  if (d.token) api('/liga/resultado-anterior/visto', { metodo: 'POST', token: d.token }).catch(() => { /* se reintenta al volver */ });
 }
 
 export const nombreDivision = id => (DIVISIONES.find(x => x.id === id) || DIVISIONES[0]).nombre;
+
+// Primer arranque: registra al jugador en segundo plano (si no hay red, se reintenta en el próximo pedido).
+if (enNavegador) setTimeout(() => { asegurarJugador().catch(() => { /* sin red */ }); }, 1500);

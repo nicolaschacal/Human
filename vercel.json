@@ -2,5 +2,9 @@
   "buildCommand": "node tools/build.mjs",
   "outputDirectory": "dist",
   "framework": null,
-  "installCommand": ""
+  "installCommand": "npm install --no-audit --no-fund",
+  "regions": ["gru1"],
+  "crons": [
+    { "path": "/api/v1/cron/cierre", "schedule": "30 3 * * *" }
+  ]
 }

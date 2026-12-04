@@ -62,7 +62,8 @@
     "Esa casilla no era. Tu legajo ya lo sabe y está decepcionado.",
     "Exceder el cupo constituye entusiasmo no autorizado.",
     "Hemos tomado nota. Y una foto. Y tu expresión.",
-    "Un llamado de atención es un abrazo con membrete.",
+    "Una marca en tu legajo es un abrazo con membrete.",
+    "Te dejé una marca en el legajo. Con tres, hablamos.",
     "Esa actividad no corresponde. Te sugerimos una Reunión sobre el tema.",
     "Tranquilo, errar es humano. Por eso estás acá.",
     "Feedback con consecuencias: eso estuvo mal, y las consecuencias ya están en camino.",
@@ -83,7 +84,7 @@
     "El sistema tardó 0,001 segundos en notar tu error. Y aun así esperó.",
     "Te recordamos que equivocarse es parte del proceso. Cobrarlo, también.",
     "Hay una diferencia entre cometer un error y cometer un error con convicción. Lo segundo es más grave.",
-    "Tu llamado de atención está siendo procesado. Gracias por tu paciencia no remunerada.",
+    "Tu marca en el legajo está siendo procesada. Gracias por tu paciencia no remunerada.",
     "Esa casilla estaba pensada para otra persona. Una más eficiente.",
     "Recomendamos un curso de capacitación. Dura más que la jornada.",
     "El algoritmo no juzga. Califica, que es distinto.",
@@ -95,7 +96,7 @@
     "La empatía nos impide decirte lo que pensamos. La política, sí.",
     "Detectamos un patrón: nos decepcionás con regularidad.",
     "Esa hora quedó vacía. Como tus fines de semana.",
-    "Un llamado de atención es un obsequio. Devolvelo con mejor desempeño.",
+    "Una marca en el legajo es un obsequio. Devolvelo con mejor desempeño.",
     "Te informamos con cariño que eso estuvo mal. El cariño no cambia lo otro."
   ],
   "victoria": {
@@ -147,7 +148,7 @@
   },
   "despido": [
     "Tu puesto fue reubicado fuera de tu alcance. Gracias por tu entusiasmo.",
-    "Tres llamados de atención. Es nuestro número favorito para despedir.",
+    "Tres marcas en el legajo. Es nuestro número favorito para despedir.",
     "Fue una decisión difícil para el algoritmo. Tardó 0,003 segundos.",
     "Te despedimos con cariño. Y con una caja para tus cosas.",
     "Tu desvinculación es una oportunidad de crecimiento. Para nosotros.",
@@ -225,23 +226,23 @@
     "La capacitación espera. Es paciente. Como una araña."
   ],
   "legajoLleno": [
-    "Tu legajo tiene más observaciones que tu agenda. Quedás suspendido hasta nuevo aviso.",
-    "Tres llamados de atención. El algoritmo te suspendió con todo el cariño que sabe simular.",
-    "Legajo completo. Lamentablemente no es un logro.",
-    "Suspendido. Podés esperar a que prescriba alguna observación o reeducarte ahora mismo.",
+    "Tres marcas en tu legajo. Quedás suspendido hasta nuevo aviso.",
+    "Tres marcas. El algoritmo te suspendió con todo el cariño que sabe simular.",
+    "Legajo lleno de marcas. Lamentablemente no es un logro.",
+    "Suspendido. Podés esperar a que se borre una marca o reeducarte ahora mismo.",
     "Tu legajo pide un descanso. Vos no, tu legajo."
   ],
   "reeducacion": [
-    "Programa de Reeducación Laboral completado. Tu legajo quedó impecable. Casi.",
+    "Programa de Reeducación Laboral completado. Tu legajo quedó sin marcas. Casi.",
     "Legajo restaurado. Lo que viste en el video no sucedió.",
-    "Reeducación exitosa. Tus observaciones fueron archivadas en una carpeta que nadie abre.",
+    "Reeducación exitosa. Tus marcas fueron archivadas en una carpeta que nadie abre.",
     "Volviste. MAIA anota que aprendés rápido cuando hay video de por medio.",
-    "Tres oportunidades nuevas. Usalas con responsabilidad corporativa."
+    "Legajo en blanco. Ensucialo con responsabilidad corporativa."
   ],
   "prescripcion": [
-    "Una observación prescribió por antigüedad. No te acostumbres.",
-    "Recuperaste un llamado de atención. El sistema olvida, pero no perdona.",
-    "Pasó el tiempo reglamentario: una observación menos en tu legajo."
+    "Una marca prescribió por antigüedad. No te acostumbres.",
+    "Se borró una marca de tu legajo. El sistema olvida, pero no perdona.",
+    "Pasó el tiempo reglamentario: una marca menos en tu legajo."
   ],
   "mapa": {
     "lunes": [
@@ -270,9 +271,9 @@
       "Terminaste el piso. Lo anoto como hábito, no como logro."
     ]
   },
-  "vidaExtra": [
-    "Una observación menos. La memoria institucional es selectiva.",
-    "Te devolví una vida. No preguntes de quién era.",
+  "marcaBorrada": [
+    "Una marca menos. La memoria institucional es selectiva.",
+    "Borré una marca de tu legajo. No preguntes con qué.",
     "Legajo un poco más limpio. Lo ensucio después."
   ],
   "ranking": {

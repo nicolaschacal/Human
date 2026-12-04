@@ -6,7 +6,7 @@ const CLAVE = 'human.progreso.v1';
 const DESBLOQUEAR_TODO = true;
 
 function vacio() {
-  return { estrellas: {}, tutorialVisto: false, memosVistos: [], kpi: 0, sonido: true, dias: [], mejorRacha: 0 };
+  return { estrellas: {}, tutorialVisto: false, inicioVisto: false, memosVistos: [], kpi: 0, sonido: true, dias: [], mejorRacha: 0 };
 }
 
 let estado = vacio();
@@ -43,6 +43,15 @@ export function registrarVictoria(idNivel, estrellas) {
 }
 
 export function tutorialVisto() { return !!estado.tutorialVisto; }
+
+// Pantalla de título (HUMAIA Inc. · "Un puzzle de agendas…"): solo en el primer arranque.
+// Después: bienvenida amarilla → directo al mapa. Quien ya hizo el tutorial la cuenta como vista.
+// Depuración: ?inicio la fuerza.
+export function inicioVisto() {
+  try { if (new URLSearchParams(location.search).has('inicio')) return false; } catch (e) { /* nada */ }
+  return !!(estado.inicioVisto || estado.tutorialVisto);
+}
+export function marcarInicio() { if (!estado.inicioVisto) { estado.inicioVisto = true; guardar(); } }
 export function marcarTutorial() { estado.tutorialVisto = true; guardar(); }
 
 export function memoVisto(idMundo) { return estado.memosVistos.includes(String(idMundo)); }

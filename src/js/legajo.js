@@ -1,10 +1,11 @@
-// Legajo persistente (DISENO.md §3 v2): las 3 oportunidades NO se reinician entre agendas.
-// - Cada error confirmado suma un llamado de atención (resta una oportunidad).
-// - Prescripción: se recupera 1 oportunidad cada 30 minutos, hasta 3. Se calcula con marcas
-//   de tiempo, así que sigue corriendo con la app cerrada.
-// - Reeducación (video simulado): devuelve las 3.
-// - Con 0 oportunidades (legajo lleno) no se puede empezar ni seguir una agenda.
-// Depuración: ?legajo=0|1|2|3 fija las oportunidades restantes.
+// Legajo persistente (DISENO.md §3 v3): las MARCAS del legajo NO se reinician entre agendas.
+// En pantalla son 3 puntos que arrancan vacíos (grises): cada error confirmado agrega una marca roja.
+// Con 3 marcas el legajo está lleno (despido/suspensión). Internamente se guarda como
+// "vidas" = oportunidades que quedan (marcas = 3 − vidas), para no romper el progreso guardado.
+// - Prescripción: se borra 1 marca cada 30 minutos. Se calcula con marcas de tiempo, así que
+//   sigue corriendo con la app cerrada.
+// - Reeducación (video simulado): borra las 3. "−1 MARCA" (video del juego): borra una.
+// Depuración: ?marcas=0|1|2|3 fija las marcas (o ?legajo=0|1|2|3, las oportunidades restantes).
 export const MAX_OPORTUNIDADES = 3;
 export const PRESCRIPCION_MS = 30 * 60 * 1000;
 const CLAVE = 'human.legajo.v1';
@@ -41,7 +42,8 @@ export function cargarLegajo() {
     }
   } catch (e) { /* legajo limpio */ }
   try {
-    const q = new URLSearchParams(location.search).get('legajo');
+    const qs = new URLSearchParams(location.search);
+    const qm = qs.get('marcas'), q = qm !== null ? (/^[0-3]$/.test(qm) ? String(MAX_OPORTUNIDADES - +qm) : null) : qs.get('legajo');
     if (q !== null && /^[0-3]$/.test(q)) {
       estado.vidas = +q;
       estado.desde = estado.vidas < MAX_OPORTUNIDADES ? Date.now() : null;
@@ -71,7 +73,8 @@ export function info() {
   const vidas = estado.vidas;
   const ms = vidas < MAX_OPORTUNIDADES && estado.desde != null
     ? Math.max(0, estado.desde + PRESCRIPCION_MS - Date.now()) : 0;
-  return { vidas, llamados: MAX_OPORTUNIDADES - vidas, ms, lleno: vidas <= 0 };
+  const marcas = MAX_OPORTUNIDADES - vidas;
+  return { vidas, marcas, llamados: marcas, ms, lleno: vidas <= 0 };
 }
 
 export function oportunidades() { return estado.vidas; }
@@ -92,8 +95,8 @@ export function reeducar() {
   emitir();
 }
 
-// Video con recompensa "+1 vida": devuelve UNA oportunidad (no las 3).
-export function sumarOportunidad() {
+// Video con recompensa "−1 MARCA": borra UNA marca del legajo (no las 3).
+export function borrarMarca() {
   if (estado.vidas >= MAX_OPORTUNIDADES) return estado.vidas;
   estado.vidas += 1;
   if (estado.vidas >= MAX_OPORTUNIDADES) estado.desde = null;
@@ -101,6 +104,7 @@ export function sumarOportunidad() {
   emitir();
   return estado.vidas;
 }
+export const sumarOportunidad = borrarMarca; // nombre viejo
 
 export function formatoCuenta(ms) {
   const s = Math.ceil(ms / 1000);

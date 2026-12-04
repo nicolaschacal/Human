@@ -138,9 +138,22 @@ const SONIDOS = {
   },
   sello: () => { tono({ f: 180, f2: 70, dur: 0.16, vol: 0.12, tipo: 'sine' }); ruido({ dur: 0.07, vol: 0.04, f1: 2000, f2: 900 }); campana(N.E6, 0.06, 0.25, 0.04); },
   racha: () => { campana(N.G5, 0, 0.25, 0.07); campana(N.C6, 0.09, 0.3, 0.07); campana(N.E6, 0.18, 0.5, 0.07); ruido({ t: 0.16, dur: 0.3, vol: 0.03, f1: 3000, f2: 6000 }); },
-  // Vidas del legajo
-  vidaMenos: () => { tono({ f: N.E5, f2: N.C5, dur: 0.14, vol: 0.06, tipo: 'triangle' }); tono({ f: N.A4, f2: 330, t: 0.12, dur: 0.2, vol: 0.05, tipo: 'triangle' }); },
-  vidaMas: () => { tono({ f: N.C5, f2: N.G5, dur: 0.12, vol: 0.06, tipo: 'sine' }); campana(N.C6, 0.1, 0.3, 0.07); }
+  // Sellos de la victoria: un "ding" por sello ganado, cada uno un poco más agudo (k = 0, 1, 2).
+  // Los que faltan suenan apagados (golpe sordo, sin campana).
+  selloDing: (k = 0) => {
+    const f = [N.E6, N.G6, N.C7][Math.max(0, Math.min(2, k))];
+    tono({ f: 200, f2: 90, dur: 0.1, vol: 0.07, tipo: 'sine' });
+    campana(f, 0.02, 0.42, 0.075);
+    tono({ f: f * 1.5, t: 0.05, dur: 0.12, vol: 0.02, tipo: 'sine' });
+  },
+  selloVacio: () => tono({ f: 240, f2: 150, dur: 0.09, vol: 0.05, tipo: 'triangle' }),
+  // Marcas del legajo: marca nueva (zumbido de error + golpe de sello) y marca borrada (sube alegre)
+  marca: () => {
+    tono({ f: 180, f2: 80, dur: 0.14, vol: 0.1, tipo: 'sine' });
+    tono({ f: 146, f2: 116, dur: 0.22, vol: 0.05, tipo: 'sawtooth', t: 0.03 });
+    tono({ f: 150, f2: 118, dur: 0.22, vol: 0.04, tipo: 'square', t: 0.03 });
+  },
+  borraMarca: () => { ruido({ dur: 0.18, vol: 0.03, f1: 2600, f2: 900 }); tono({ f: N.C5, f2: N.G5, t: 0.08, dur: 0.12, vol: 0.06, tipo: 'sine' }); campana(N.C6, 0.18, 0.3, 0.07); }
 };
 
 export function sonar(nombre, arg) {

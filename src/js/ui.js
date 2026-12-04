@@ -8,7 +8,7 @@ import { crearTablero, etiquetas } from './tablero.js';
 import { mostrarAnuncio } from './anuncios.js';
 import { obtenerLiga, registrarPuntos, calcularPuntos, formatoCierre, marcarResultadoVisto, nombreDivision, DIVISIONES } from './ranking.js';
 import {
-  estrellasDe, registrarVictoria, tutorialVisto, marcarTutorial, memoVisto, marcarMemo,
+  estrellasDe, registrarVictoria, tutorialVisto, marcarTutorial, inicioVisto, marcarInicio, memoVisto, marcarMemo,
   mundoDesbloqueado, nivelDesbloqueado, siguientePendiente, sumarKPI, kpiTotal,
   registrarDia, rachaDias, mejorRacha, calendarioAsistencia, presenteHoy
 } from './progreso.js';
@@ -16,7 +16,7 @@ import { sonar, iniciarSonido } from './sonido.js';
 import { vibrar } from './haptica.js';
 import { ajuste, cambiarAjuste } from './ajustes.js';
 import {
-  info, suscribirLegajo, sumarLlamado, reeducar, sumarOportunidad, legajoLleno, formatoCuenta, MAX_OPORTUNIDADES
+  info, suscribirLegajo, sumarLlamado, reeducar, borrarMarca, legajoLleno, formatoCuenta, MAX_OPORTUNIDADES
 } from './legajo.js';
 
 const CONFIRMACION_MS = 2600;
@@ -57,7 +57,13 @@ export function iniciarUI(datos, app) {
     vibrar('tap');
   }, true);
   document.addEventListener('touchstart', () => {}, { passive: true }); // iOS: habilita :active
-  pantallaInicio();
+  // Primer arranque: bienvenida → pantalla de título (y de ahí al onboarding).
+  // Los siguientes: bienvenida amarilla → directo al mapa (pestaña Agendas).
+  finBienvenida = performance.now() + DUR_BIENVENIDA();
+  // (si cerró la app en medio del onboarding, retoma el onboarding sin pasar por el título)
+  if (!inicioVisto()) pantallaInicio();
+  else if (!tutorialVisto()) pantallaOnboarding();
+  else pantallaMapa();
   bienvenida();
   suscribirLegajo((_, recuperadas) => {
     if (recuperadas > 0) aviso(azar(D.frases.prescripcion));
@@ -295,46 +301,48 @@ function abrirAjustes() {
   m.capa.querySelector('.como').addEventListener('click', () => { m.cerrar(); setTimeout(abrirReglas, 220); });
 }
 
-// ---------- Legajo (3 oportunidades) ----------
-// Puntos rojos = vidas que quedan. Perder una: el punto salta, tiembla y se apaga. Recuperar: se vuelve a llenar con rebote.
+// ---------- Legajo (marcas) ----------
+// Los 3 puntos arrancan vacíos (grises): cada error deja una marca roja en tu legajo; con 3, afuera.
+// Marca nueva: el punto se llena de rojo con un pop y el legajo tiembla (+ sonido de error).
+// Marca borrada (video o prescripción): el rojo se apaga a gris con un rebote (+ sonido positivo).
 function puntosLegajo(i) {
   let h = '';
-  for (let k = 0; k < MAX_OPORTUNIDADES; k++) h += `<span class="punto-legajo ${k < i.vidas ? 'vida' : ''}"></span>`;
+  for (let k = 0; k < MAX_OPORTUNIDADES; k++) h += `<span class="punto-legajo ${k < i.marcas ? 'marca' : ''}"></span>`;
   return h;
 }
 function enlazarLegajo(el) {
   const pintar = (i) => {
     el.querySelectorAll('[data-legajo]').forEach(w => {
       const pts = w.querySelector('.legajo-puntos');
-      if (pts && pts.dataset.v !== String(i.vidas)) {
-        const antes = pts.dataset.v === undefined ? null : +pts.dataset.v;
-        pts.dataset.v = i.vidas;
+      if (pts && pts.dataset.m !== String(i.marcas)) {
+        const antes = pts.dataset.m === undefined ? null : +pts.dataset.m;
+        pts.dataset.m = i.marcas;
         if (antes === null) pts.innerHTML = puntosLegajo(i);
         else {
           const puntos = [...pts.children];
-          puntos.forEach((d, k) => d.classList.toggle('vida', k < i.vidas));
-          if (i.vidas < antes) {
-            for (let k = i.vidas; k < antes; k++) reiniciarClase(puntos[k], 'pierde');
+          puntos.forEach((d, k) => d.classList.toggle('marca', k < i.marcas));
+          if (i.marcas > antes) {
+            for (let k = antes; k < i.marcas; k++) { puntos[k].classList.remove('borra'); reiniciarClase(puntos[k], 'nueva'); }
             reiniciarClase(w, 'sacude');
-            setTimeout(() => sonar('vidaMenos'), 180);
-          } else if (i.vidas > antes) {
-            for (let k = antes; k < i.vidas; k++) { puntos[k].style.setProperty('--del', (k - antes) * 120 + 'ms'); reiniciarClase(puntos[k], 'gana'); }
+            setTimeout(() => sonar('marca'), 120);
+          } else if (i.marcas < antes) {
+            for (let k = i.marcas; k < antes; k++) { puntos[k].classList.remove('nueva'); puntos[k].style.setProperty('--del', (antes - 1 - k) * 120 + 'ms'); reiniciarClase(puntos[k], 'borra'); }
             reiniciarClase(w, 'festeja');
-            sonar('vidaMas');
+            sonar('borraMarca');
             vibrar('exito');
           }
         }
       }
       const t = w.querySelector('.legajo-texto');
-      if (t) t.textContent = i.vidas >= MAX_OPORTUNIDADES ? '' : formatoCuenta(i.ms);
-      w.setAttribute('aria-label', `Legajo: ${i.vidas} de ${MAX_OPORTUNIDADES} vidas`);
+      if (t) t.textContent = i.marcas <= 0 ? '' : formatoCuenta(i.ms);
+      w.setAttribute('aria-label', `Legajo: ${i.marcas} de ${MAX_OPORTUNIDADES} marcas`);
     });
   };
   pintar(info());
   limpiezas.push(suscribirLegajo(pintar));
   el.querySelectorAll('[data-legajo]').forEach(w => w.addEventListener('click', () => {
     const i = info();
-    if (i.vidas >= MAX_OPORTUNIDADES) { aviso('Tu legajo está impecable. Por ahora.'); return; }
+    if (i.marcas <= 0) { aviso('Tu legajo está impecable. Por ahora.'); return; }
     modalReeducar();
   }));
 }
@@ -345,7 +353,7 @@ async function verReeducacion() {
     titulo: 'Programa de Reeducación Laboral',
     subtitulo: 'Al terminar, tu legajo queda como nuevo',
     frase: azar(D.frases.pausaPublicitaria),
-    recompensa: 'Recompensa: 3 oportunidades'
+    recompensa: 'Recompensa: legajo sin marcas'
   });
   reeducar();
   return azar(D.frases.reeducacion);
@@ -357,8 +365,8 @@ function modalReeducar() {
     <div class="hoja-centro">
       ${maia('sospechosa', '', 120)}
       <p class="etiqueta">RECURSOS HUMANOS</p>
-      <h2>Tu legajo tiene ${i.llamados} ${i.llamados === 1 ? 'observación' : 'observaciones'}</h2>
-      <p class="texto">Se borra una cada 30 minutos. O podés reeducarte ahora con un video corto.</p>
+      <h2>Tu legajo tiene ${i.marcas} ${i.marcas === 1 ? 'marca' : 'marcas'}</h2>
+      <p class="texto">Con 3, afuera. Se borra una cada 30 minutos. O podés reeducarte ahora con un video corto.</p>
       <div class="botones">
         <button class="boton boton-primario si">${ICONO.play}REEDUCARME</button>
         <button class="boton boton-secundario no">AHORA NO</button>
@@ -375,7 +383,7 @@ function modalLegajoLleno({ alReeducar, alPrescribir, alSalir, textoSalir = 'VOL
       <p class="etiqueta">RECURSOS HUMANOS · NOTIFICACIÓN</p>
       <h2>Legajo lleno</h2>
       <p class="texto">${esc(azar(D.frases.legajoLleno))}</p>
-      <p class="cuenta-regresiva">Próxima prescripción en <b class="cr"></b></p>
+      <p class="cuenta-regresiva">Se borra una marca en <b class="cr"></b></p>
       <div class="botones">
         <button class="boton boton-primario si">${ICONO.play}REEDUCARME (VIDEO)</button>
         <button class="boton boton-secundario no">${esc(textoSalir)}</button>
@@ -398,6 +406,8 @@ function modalLegajoLleno({ alReeducar, alPrescribir, alSalir, textoSalir = 'VOL
 }
 
 // ---------- BIENVENIDA (pantalla amarilla al abrir la app) ----------
+const DUR_BIENVENIDA = () => movimientoReducido() ? 600 : 1900;
+let finBienvenida = 0; // performance.now() en que sale la bienvenida (las entradas animadas la esperan)
 function bienvenida() {
   const s = document.createElement('div');
   s.className = 'bienvenida';
@@ -406,7 +416,7 @@ function bienvenida() {
   document.body.appendChild(s);
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.content = '#FFC83D';
-  const dur = movimientoReducido() ? 600 : 1900;
+  const dur = Math.max(0, finBienvenida - performance.now());
   setTimeout(() => {
     s.classList.add('sale');
     if (meta) meta.content = '#FFFFFF';
@@ -435,10 +445,12 @@ function pantallaInicio() {
       <button class="boton boton-secundario secundario">${nuevo ? 'YA TENGO LEGAJO' : 'VER MAPA'}</button>
     </div>`, 'inicio');
   el.querySelector('.principal').addEventListener('click', () => {
+    marcarInicio();
     if (nuevo) pantallaOnboarding();
     else { const s = siguientePendiente(mundos()); entrarANivel(s.mi, s.ni); }
   });
   el.querySelector('.secundario').addEventListener('click', () => {
+    marcarInicio();
     if (nuevo) marcarTutorial();
     pantallaMapa();
   });
@@ -662,10 +674,13 @@ function pantallaMapa(pisoInicial) {
     pg.innerHTML = paginaPiso(ms[mi], mi);
     pg.dataset.lista = '1';
     // Entrada: las casillas aparecen escalonadas (solo la página que se ve al abrir el mapa)
+    // (al abrir la app, espera a que se vaya la bienvenida amarilla)
     if (entrada && !movimientoReducido()) {
       const cal = pg.querySelector('.cal');
-      cal.classList.add('entra');
-      setTimeout(() => cal.classList.remove('entra'), 1100);
+      const espera = Math.max(0, finBienvenida - performance.now() - 150);
+      const t1 = espera > 0 ? setTimeout(() => cal.classList.add('entra'), espera) : (cal.classList.add('entra'), 0);
+      const t2 = setTimeout(() => cal.classList.remove('entra'), espera + 1100);
+      limpiezas.push(() => { clearTimeout(t1); clearTimeout(t2); });
     }
     if (pg.querySelector('.cal-dia.sellando')) {
       setTimeout(() => { if (pg.isConnected) { sonar('sello'); vibrar('sello'); } }, 520);
@@ -822,7 +837,7 @@ function pantallaJuego(mi, ni) {
     <nav class="juego-botones">
       <button class="boton boton-secundario reiniciar">${ICONO.reiniciar}<span>REINICIAR</span></button>
       <button class="boton boton-secundario pista">${ICONO.pista}<span>PISTA</span><span class="insignia-video">${ICONO.play}</span></button>
-      <button class="boton boton-secundario vida" aria-label="Ver un video y recuperar una vida">${ICONO.legajoMas}<span>+1 VIDA</span><span class="insignia-video">${ICONO.play}</span></button>
+      <button class="boton boton-secundario vida" aria-label="Ver un video y borrar una marca del legajo">${ICONO.legajoMenos}<span>−1 MARCA</span><span class="insignia-video">${ICONO.play}</span></button>
     </nav>`, 'juego');
   enlazarLegajo(el);
 
@@ -981,29 +996,29 @@ function pantallaJuego(mi, ni) {
     if (completa(p)) ganar();
   }
 
-  // +1 VIDA: video con recompensa que borra una observación del legajo.
+  // −1 MARCA: video con recompensa que borra una marca del legajo. Sin marcas, deshabilitado.
   const botonVida = el.querySelector('.vida');
   const pintarVida = (i) => {
-    const lleno = i.vidas >= MAX_OPORTUNIDADES;
-    botonVida.disabled = lleno;
-    botonVida.setAttribute('aria-label', lleno ? 'Vidas completas' : 'Ver un video y recuperar una vida');
+    const limpio = i.marcas <= 0;
+    botonVida.disabled = limpio;
+    botonVida.setAttribute('aria-label', limpio ? 'Legajo sin marcas' : 'Ver un video y borrar una marca del legajo');
   };
   pintarVida(info());
   limpiezas.push(suscribirLegajo(pintarVida));
   async function masVida() {
-    if (bloqueado || info().vidas >= MAX_OPORTUNIDADES) return;
+    if (bloqueado || info().marcas <= 0) return;
     bloqueado = true;
     const reanudar = pausarPendientes();
     await mostrarAnuncio({
       titulo: 'Reeducación express',
-      subtitulo: 'Borramos una observación de tu legajo',
+      subtitulo: 'Borramos una marca de tu legajo',
       frase: azar(D.frases.pausaPublicitaria),
-      recompensa: 'Recompensa: 1 vida'
+      recompensa: 'Recompensa: −1 marca'
     });
     bloqueado = false;
-    sumarOportunidad();
+    borrarMarca();
     reanudar();
-    decir(azar(D.frases.vidaExtra || D.frases.reeducacion), 'feliz', 'sospechosa');
+    decir(azar(D.frases.marcaBorrada || D.frases.vidaExtra || D.frases.reeducacion), 'feliz', 'sospechosa');
   }
   botonVida.addEventListener('click', masVida);
 
@@ -1072,37 +1087,52 @@ function contarNumero(nodo, hasta, ms, { demora = 0, formato = String, tic = tru
   });
 }
 
-function pantallaVictoria({ mi, puntos, registro, linea, nuevoDia, seg = 0, precision = 100 }) {
-  const destellos = [[4, 14, 28, 500], [84, 6, 20, 700], [90, 56, 30, 900], [0, 62, 18, 1100], [74, 84, 14, 800]]
+// Diseño aprobado (vuelve al de antes): MAIA con destellos, título, línea de MAIA, fila de 3 sellos
+// (ganados amarillos, faltantes grises), tres tarjetas con ícono y una nota corta; un solo botón FICHAR.
+// Juice: MAIA entra de un salto, los sellos caen uno por uno con un "ding" cada uno, las tarjetas
+// entran escalonadas y cuentan con tic, confeti detrás y FICHAR late al terminar.
+function pantallaVictoria({ mi, est = 3, puntos, registro, linea, nuevoDia, seg = 0, precision = 100, fallos = 0 }) {
+  const destellos = [[4, 14, 26, 500], [84, 6, 18, 700], [90, 56, 28, 900], [0, 62, 16, 1100], [74, 84, 13, 800]]
     .map(([x, y, t, del]) => `<i class="destello" style="left:${x}%;top:${y}%;width:${t}px;--del:${del}ms">${ICONO.destello}</i>`).join('');
+  const T_SELLO = 620, PASO_SELLO = 230;           // ms: primer sello y separación
+  const T_STATS = T_SELLO + 3 * PASO_SELLO + 80;   // las tarjetas entran después del último sello
   const tarjeta = (clase, rotulo, icono, valor, k) => `
-    <div class="stat ${clase}" style="--k:${k}">
+    <div class="stat ${clase}" style="--k:${k};--t0:${T_STATS}ms">
       <span class="stat-cab">${rotulo}</span>
       <span class="stat-caja">${icono}<b class="stat-valor">${valor}</b></span>
     </div>`;
+  const nota = fallos === 0 ? 'Sin errores. Sospechoso.' : fallos === 1 ? '1 error. Quedó en tu legajo.' : `${fallos} errores. Quedaron en tu legajo.`;
   const el = montar(`
     <div class="victoria-centro">
-      <div class="victoria-maia"><div class="victoria-salto">${maia('feliz', 'flota', 180)}</div>${destellos}</div>
-      <div class="victoria-textos">
-        <h1 class="titulo-grande sube" style="--del:420ms">¡Agenda aprobada!</h1>
-        <p class="victoria-linea sube" style="--del:520ms">${esc(linea)}</p>
-      </div>
+      <div class="victoria-maia"><div class="victoria-salto">${maia('feliz', 'flota', 160)}</div>${destellos}</div>
+      <h1 class="titulo-grande sube" style="--del:380ms">¡Agenda aprobada!</h1>
+      <p class="victoria-linea sube" style="--del:480ms">${esc(linea)}</p>
+      <div class="sellos sellos-chicos" role="img" aria-label="${est} de 3 sellos">${[0, 1, 2].map(k => `<span class="estampa${k < est ? '' : ' vacia'}" style="--del:${T_SELLO + k * PASO_SELLO}ms">${sello(k < est, 40)}</span>`).join('')}</div>
       <section class="stats-fila" aria-label="Resumen de la agenda">
-        ${tarjeta('stat-maia', 'PRODUCTIVIDAD', ICONO.estrella, '+' + puntos.total, 0)}
-        ${tarjeta('stat-t', 'PRECISIÓN', '', precision + '%', 1)}
-        ${tarjeta('stat-r', 'TIEMPO', '', mmss(seg), 2)}
+        ${tarjeta('stat-maia', 'PRODUCTIVIDAD', ICONO.rayo, '+' + puntos.total, 0)}
+        ${tarjeta('stat-t', 'PRECISIÓN', ICONO.diana, precision + '%', 1)}
+        ${tarjeta('stat-r', 'TIEMPO', ICONO.reloj, mmss(seg), 2)}
       </section>
+      <p class="victoria-nota sube" style="--del:${T_STATS + 520}ms">${nota}</p>
     </div>
-    <div class="botones sube" style="--del:1000ms">
+    <div class="botones sube" style="--del:${T_STATS + 620}ms">
       <button class="boton boton-primario fichar">FICHAR</button>
     </div>`, 'victoria');
   confeti(el);
-  setTimeout(() => { if (el.isConnected) { sonar('sello'); vibrar('medio'); } }, 330); // MAIA aterriza
+  const timers = [];
+  const despues = (ms, fn) => timers.push(setTimeout(() => { if (el.isConnected) fn(); }, movimientoReducido() ? 0 : ms));
+  limpiezas.push(() => timers.forEach(clearTimeout));
+  despues(330, () => { sonar('sello'); vibrar('medio'); }); // MAIA aterriza
+  // Un "ding" por sello, cuando cae (el golpe de la animación .estampa llega al ~60 %)
+  [0, 1, 2].forEach(k => despues(T_SELLO + k * PASO_SELLO + 260, () => {
+    if (k < est) { sonar('selloDing', k); vibrar('tap'); } else sonar('selloVacio');
+  }));
   const v = sel => el.querySelector(sel + ' .stat-valor');
+  const t0 = T_STATS + 150;
   Promise.all([
-    contarNumero(v('.stat-maia'), puntos.total, 900, { demora: 750, formato: n => '+' + n }),
-    contarNumero(v('.stat-t'), precision, 800, { demora: 870, formato: n => n + '%', tic: false }),
-    contarNumero(v('.stat-r'), seg, 800, { demora: 990, formato: mmss, tic: false })
+    contarNumero(v('.stat-maia'), puntos.total, 900, { demora: t0, formato: n => '+' + n }),
+    contarNumero(v('.stat-t'), precision, 800, { demora: t0 + 120, formato: n => n + '%', tic: false }),
+    contarNumero(v('.stat-r'), seg, 800, { demora: t0 + 240, formato: mmss, tic: false })
   ]).then(() => { const b = el.querySelector('.fichar'); if (b && b.isConnected) b.classList.add('late'); });
   const alRanking = () => pantallaRanking({ registro, ganados: puntos.total, mi });
   // Primera agenda del día: antes del ranking pasa por el registro de asistencia.

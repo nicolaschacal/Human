@@ -808,12 +808,9 @@ button:focus-visible { outline: 3px solid var(--R); outline-offset: 2px; }
 }
 
 /* ---- Evaluación de desempeño (evento del día 28) ---- */
-.cal-dia.evento { outline: 2.5px solid #F0AE1F; outline-offset: -2.5px; filter: drop-shadow(0 0 7px rgba(255,200,61,.6)); }
-.cal-dia.evento.bloqueado { outline: 2.5px dashed rgba(240,174,31,.85); background: #FBF3DC; color: #B79A55; filter: drop-shadow(0 0 5px rgba(255,200,61,.35)); }
+.cal-dia.evento { outline: 3px solid #F0AE1F; outline-offset: -3px; box-shadow: 0 0 0 3px rgba(255,200,61,.35), 0 0 14px rgba(255,200,61,.55); }
+.cal-dia.evento.bloqueado { background: #FFF4D2; color: #A8873A; }
 .cal-dia.evento.bloqueado b { color: #A8873A; }
-.cal-eval { position: absolute; top: -5px; right: -5px; width: 20px; height: 20px; border-radius: 50%; background: var(--cta); color: var(--tinta); box-shadow: 0 0 0 2px #FFF, 0 2px 0 2px #F0AE1F; display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 2; transform: rotate(8deg); }
-.cal-eval svg { width: 13px; height: 13px; }
-.cal-dia.evento.bloqueado .cal-eval { background: #F6E3A8; box-shadow: 0 0 0 2px #FFF; }
 .eval-intro { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(30,33,64,.62); animation: eval-fondo .25s var(--suave) both; }
 .eval-intro.sale { opacity: 0; transition: opacity .2s ease-in; }
 @keyframes eval-fondo { from { opacity: 0; } to { opacity: 1; } }

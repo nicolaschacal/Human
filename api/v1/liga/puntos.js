@@ -1,9 +1,9 @@
 // POST /api/v1/liga/puntos — registra una agenda aprobada (Bearer).
 // Cuerpo: { nivelId, tamano, sellos, seg, fallos, pistas, semana? }. El servidor RECALCULA los puntos con
 // calcularPuntos (la misma función del cliente) y guarda el MEJOR puntaje por (jugador, agenda, semana):
-// repetir una agenda solo suma si mejora. Idempotente: reenviar la misma partida no cambia nada.
+// repetir una agenda solo suma si mejora. Idempotente: reenviar la misma partida no cambia nada. Evaluación de desempeño (día 28): ×2, derivado del nivel en el servidor.
 // → { antes: {puesto, puntos}, despues: {puesto, puntos}, liga, partida: { puntos, mejora } }
-import { endpoint, sql, ErrorHttp, autenticar, limitar, entero, tamanoDeNivel, armarLiga, puestoDe, inscribir, cerrarSemanasPendientes } from '../../_lib/comun.js';
+import { endpoint, sql, ErrorHttp, autenticar, limitar, entero, tamanoDeNivel, multiplicadorDeNivel, armarLiga, puestoDe, inscribir, cerrarSemanasPendientes } from '../../_lib/comun.js';
 import { calcularPuntos, semanaDe } from '../../../src/js/ranking.js';
 
 export default endpoint(['POST'], async (req, { cuerpo }) => {
@@ -27,7 +27,7 @@ export default endpoint(['POST'], async (req, { cuerpo }) => {
   const s = semanaDe();
   // Partidas encoladas sin red de una semana ya cerrada no cuentan.
   if (cuerpo.semana && cuerpo.semana !== s.id) throw new ErrorHttp(409, 'semana-cerrada');
-  const { total } = calcularPuntos(desglose);
+  const { total } = calcularPuntos({ ...desglose, mult: multiplicadorDeNivel(nivelId) });
 
   const previa = await armarLiga(yo);
   const antes = puestoDe(previa);
@@ -35,7 +35,7 @@ export default endpoint(['POST'], async (req, { cuerpo }) => {
   const db = sql();
   const [r] = await db.transaction([
     db`INSERT INTO partidas (jugador_id, semana, nivel_id, puntos, desglose)
-       VALUES (${yo.id}, ${s.id}, ${nivelId}, ${total}, ${JSON.stringify(desglose)}::jsonb)
+       VALUES (${yo.id}, ${s.id}, ${nivelId}, ${total}, ${JSON.stringify({ ...desglose, mult: multiplicadorDeNivel(nivelId) })}::jsonb)
        ON CONFLICT (jugador_id, semana, nivel_id) DO UPDATE
          SET puntos = EXCLUDED.puntos, desglose = EXCLUDED.desglose, actualizado = now()
          WHERE partidas.puntos < EXCLUDED.puntos

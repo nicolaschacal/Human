@@ -16,8 +16,11 @@ let NIVELES = null;
 try {
   const datos = createRequire(import.meta.url)('../../data/niveles.json');
   NIVELES = new Map();
-  for (const m of datos.mundos) for (const n of m.niveles) NIVELES.set(n.id, n.tamano);
+  for (const m of datos.mundos) for (const n of m.niveles) { NIVELES.set(n.id, n.tamano); if (n.evento === 'evaluacion') EVALUACIONES.add(n.id); }
 } catch (e) { NIVELES = null; /* sin datos: se valida solo el formato */ }
+// Evaluación de desempeño (evento del día 28 de cada mes): puntos ×2. El servidor lo deriva del nivel, nunca de un dato del cliente.
+const EVALUACIONES = new Set();
+export const multiplicadorDeNivel = id => (NIVELES ? (EVALUACIONES.has(id) ? 2 : 1) : (/^\d+-28$/.test(id) ? 2 : 1));
 export const tamanoDeNivel = id => (NIVELES ? NIVELES.get(id) ?? null : undefined);
 
 // ---------- HTTP ----------

@@ -788,13 +788,19 @@ function pantallaMapa(pisoInicial) {
       const clase = (actual ? 'actual' : est ? 'hecho' : ab ? 'abierto' : 'bloqueado') + (ab && hayPartida(nv.id) ? ' en-curso' : '') + (sella ? ' sellando' : '') + (actual && sellar ? ' llega' : '');
       // El tamaño del tablero es sorpresa: las hechas muestran sus sellos y el resto solo el número.
       const pie = est && !actual ? `<span class="cal-sellos" aria-hidden="true">${Array.from({ length: est }, (_, k) => `<i style="--s:${k}">${ESTRELLA_MINI}</i>`).join('')}</span>` : '';
-      return `<button class="cal-dia ${clase}" style="--k:${ni};--d:${Math.floor(ni / cols) + ni % cols}" data-mundo="${mi}" data-nivel="${ni}" aria-label="${t('mapa.agenda', { n: nv.n })}${est ? t('mapa.sellos', { n: est }) : ''}${ab ? '' : t('mapa.bloqueada')}${clase.includes('en-curso') ? t('mapa.enCurso') : ''}"><b>${nv.n}</b>${pie}</button>`;
+      const esEval = nv.evento === 'evaluacion';
+      const insignia = esEval ? `<span class="cal-eval" aria-hidden="true">${ICONO.evaluacion}</span>` : '';
+      return `<button class="cal-dia ${clase}${esEval ? ' evento' : ''}" style="--k:${ni};--d:${Math.floor(ni / cols) + ni % cols}" data-mundo="${mi}" data-nivel="${ni}" aria-label="${t('mapa.agenda', { n: nv.n })}${est ? t('mapa.sellos', { n: est }) : ''}${ab ? '' : t('mapa.bloqueada')}${clase.includes('en-curso') ? t('mapa.enCurso') : ''}${esEval ? t('eval.mapa') : ''}"${esEval ? ` title="${esc(t('eval.nombre'))}"` : ''}><b>${nv.n}</b>${pie}${insignia}</button>`;
     }).join('')
       // Siempre 5 semanas (35 casillas): todos los meses miden lo mismo; las que sobran son huecos que no se tocan
       + Array.from({ length: Math.max(0, Math.ceil(Math.max(35, m.niveles.length) / cols) * cols - m.niveles.length) }, () => '<span class="cal-dia vacio" aria-hidden="true"></span>').join('');
     // Línea de MAIA: la agenda actual si está en este piso; si no, la primera pendiente del piso.
     let linea;
-    if (actualCol >= 0) linea = fraseMapa(actualCol, cols, actualN);
+    // Semana de la evaluación (de lunes a domingo, hasta que se aprueba): MAIA avisa con memos del evento.
+    const iEval = m.niveles.findIndex(nv => nv.evento === 'evaluacion');
+    const enSemanaEval = actualCol >= 0 && iEval >= 0 && actualN - 1 >= iEval - (iEval % cols) && actualN - 1 <= iEval;
+    if (enSemanaEval) { const memos = ta('eval.memo'); linea = memos.length ? memos[(actualN - 1 - (iEval - (iEval % cols)) + mi) % memos.length] : fraseMapa(actualCol, cols, actualN); }
+    else if (actualCol >= 0) linea = fraseMapa(actualCol, cols, actualN);
     else if (!abierto) linea = azar(F.cerrado || [t('mapa.cerrado')]);
     else if (hechos === m.niveles.length) linea = azar(F.completo || [t('mapa.completo')]);
     else {
@@ -1366,6 +1372,36 @@ function pantallaJuego(mi, ni) {
   }
   botonVida.addEventListener('click', masVida);
 
+  // Evaluación de desempeño: tarjeta de entrada (una vez por intento). Se cierra con EMPEZAR o tocando afuera;
+  // el reloj arranca recién ahí.
+  function introEvaluacion() {
+    bloqueado = true;
+    const capa = document.createElement('div');
+    capa.className = 'eval-intro';
+    capa.setAttribute('role', 'dialog');
+    capa.setAttribute('aria-label', t('eval.nombre'));
+    capa.innerHTML = `
+      <div class="eval-tarjeta">
+        <span class="eval-tag">${esc(t('eval.tag'))}</span>
+        <span class="eval-ico">${ICONO.evaluacion}</span>
+        <h2>${esc(t('eval.nombre'))}</h2>
+        <p class="eval-tam">${esc(t('eval.intro.sub', { n: p.n }))}</p>
+        <div class="eval-maia">${maia('sospechosa', 'flota', 84)}<div class="burbuja">${esc(t('eval.intro.maia'))}</div></div>
+        <button class="boton boton-primario eval-empezar">${esc(t('eval.empezar'))}</button>
+      </div>`;
+    el.appendChild(capa);
+    let cerrada = false;
+    const cerrar = () => {
+      if (cerrada) return; cerrada = true;
+      capa.classList.add('sale');
+      setTimeout(() => capa.remove(), 220);
+      bloqueado = false; inicio = Date.now();
+    };
+    capa.addEventListener('click', cerrar);
+    capa.querySelector('.eval-empezar').focus();
+    limpiezas.push(() => { cerrada = true; capa.remove(); });
+  }
+
   function ganar() {
     guardando = false;
     borrarPartida(nivel.id);
@@ -1376,7 +1412,7 @@ function pantallaJuego(mi, ni) {
     registrarVictoria(nivel.id, est);
     registrarPartida({ pistas: p.pistas || 0 });
     const seg = Math.round((Date.now() - inicio) / 1000);
-    const puntos = calcularPuntos({ tamano: p.n, sellos: est, seg, fallos: p.fallos || 0, pistas: p.pistas || 0 });
+    const puntos = calcularPuntos({ tamano: p.n, sellos: est, seg, fallos: p.fallos || 0, pistas: p.pistas || 0, mult: nivel.evento === 'evaluacion' ? 2 : 1 });
     sumarKPI(puntos.total);
     // Se registra ya (aunque el jugador no abra el ranking); la pantalla del ranking espera la respuesta.
     const registro = registrarPuntos(nivel.id, puntos.total).catch(e => { console.warn('Ranking no disponible', e); return null; });
@@ -1395,7 +1431,7 @@ function pantallaJuego(mi, ni) {
     decir(linea, 'feliz');
     // La ola recorre el tablero en diagonal antes de pasar a la victoria
     const ola = movimientoReducido() ? 400 : Math.min(1700, 2 * (p.n - 1) * 45 + 900);
-    setTimeout(() => pantallaVictoria({ mi, ni, est, puntos, registro, linea, nuevoDia, seg, precision, fallos }), ola);
+    setTimeout(() => pantallaVictoria({ mi, ni, est, puntos, registro, linea, nuevoDia, seg, precision, fallos, evaluacion: nivel.evento === 'evaluacion' }), ola);
   }
 
   el.querySelector('.salir').addEventListener('click', () => { guardar(); pantallaMapa(); });
@@ -1405,7 +1441,9 @@ function pantallaJuego(mi, ni) {
     if (!bloqueado || completa(p)) armar();
   });
 
+  const hayPrevia = hayPartida(nivel.id);
   armar(true);
+  if (nivel.evento === 'evaluacion' && !hayPrevia) introEvaluacion();
   const ro = new ResizeObserver(() => { if (tab) tab.ajustar(); });
   ro.observe(zona);
   limpiezas.push(() => { document.removeEventListener('visibilitychange', alOcultar); window.removeEventListener('pagehide', guardar); ro.disconnect(); limpiarTimers(); clearTimeout(timerDecir); });
@@ -1440,7 +1478,7 @@ function contarNumero(nodo, hasta, ms, { demora = 0, formato = String, tic = tru
 // (ganados amarillos, faltantes grises), tres tarjetas con ícono y una nota corta; un solo botón FICHAR.
 // Juice: MAIA entra de un salto, los sellos caen uno por uno con un "ding" cada uno, las tarjetas
 // entran escalonadas y cuentan con tic, confeti detrás y FICHAR late al terminar.
-function pantallaVictoria({ mi, est = 3, puntos, registro, linea, nuevoDia, seg = 0, precision = 100, fallos = 0 }) {
+function pantallaVictoria({ mi, est = 3, puntos, registro, linea, nuevoDia, seg = 0, precision = 100, fallos = 0, evaluacion = false }) {
   const destellos = [[4, 14, 26, 500], [84, 6, 18, 700], [90, 56, 28, 900], [0, 62, 16, 1100], [74, 84, 13, 800]]
     .map(([x, y, t, del]) => `<i class="destello" style="left:${x}%;top:${y}%;width:${t}px;--del:${del}ms">${ICONO.destello}</i>`).join('');
   const T_SELLO = 500, PASO_SELLO = 190;           // ms: primer sello y separación
@@ -1456,14 +1494,15 @@ function pantallaVictoria({ mi, est = 3, puntos, registro, linea, nuevoDia, seg 
     <div class="victoria-centro">
       <div class="victoria-maia"><div class="victoria-salto">${maia('feliz', 'flota', 160)}</div>${destellos}</div>
       <h1 class="titulo-grande sube" style="--del:300ms">${t('vic.titulo')}</h1>
-      <p class="victoria-linea sube" style="--del:380ms">${esc(linea)}</p>
+      <p class="victoria-linea sube" style="--del:380ms">${esc(evaluacion ? t('eval.aprobada.linea') : linea)}</p>
+      ${evaluacion ? `<div class="sello-eval" role="img" aria-label="${esc(t('eval.aprobada'))}" style="--del:${T_SELLO + 3 * PASO_SELLO + 60}ms"><span class="sello-eval-ico">${ICONO.evaluacion}</span><b>${esc(t('eval.aprobada'))}</b></div>` : ''}
       <div class="sellos sellos-chicos" role="img" aria-label="${t('vic.sellosAria', { n: est })}">${[0, 1, 2].map(k => `<span class="estampa${k < est ? '' : ' vacia'}" style="--del:${T_SELLO + k * PASO_SELLO}ms">${sello(k < est, 40)}</span>`).join('')}</div>
       <section class="stats-fila" aria-label="${t('vic.resumen')}">
-        ${tarjeta('stat-maia', t('vic.productividad'), ICONO.rayo, '+' + puntos.total, 0)}
+        ${tarjeta('stat-maia', t('vic.productividad'), ICONO.rayo, '+' + puntos.total, 0).replace('</span>\n    </div>', `</span>${evaluacion ? '<i class="stat-x2" aria-hidden="true">×2</i>' : ''}\n    </div>`)}
         ${tarjeta('stat-t', t('vic.precision'), ICONO.diana, precision + '%', 1)}
         ${tarjeta('stat-r', t('vic.tiempo'), ICONO.reloj, mmss(seg), 2)}
       </section>
-      <p class="victoria-nota sube" style="--del:${T_STATS + 420}ms">${nota}</p>
+      <p class="victoria-nota sube" style="--del:${T_STATS + 420}ms">${evaluacion ? esc(t('eval.puntos')) + ' · ' : ''}${nota}</p>
     </div>
     <div class="botones sube" style="--del:${T_BOTON}ms">
       <button class="boton boton-primario fichar">${t('vic.fichar')}</button>
@@ -1473,6 +1512,7 @@ function pantallaVictoria({ mi, est = 3, puntos, registro, linea, nuevoDia, seg 
   limpiezas.push(() => ctl.saltar());
   const despues = (ms, fn) => ctl.despues(movimientoReducido() ? 0 : ms, () => { if (el.isConnected && !ctl.saltando) fn(); });
   despues(330, () => { sonar('sello'); vibrar('medio'); }); // MAIA aterriza
+  if (evaluacion) despues(T_SELLO + 3 * PASO_SELLO + 300, () => { sonar('sello'); vibrar('exito'); }); // sello de la evaluación
   // Un "ding" por sello, cuando cae (el golpe de la animación .estampa llega al ~60 %)
   [0, 1, 2].forEach(k => despues(T_SELLO + k * PASO_SELLO + 250, () => {
     if (k < est) { sonar('selloDing', k); vibrar('tap'); } else sonar('selloVacio');

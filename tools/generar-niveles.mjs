@@ -509,14 +509,14 @@ const MUNDOS = [
   { id: 2, nombre: 'Sábados de desarrollo personal', sub: 'Ahora la semana tiene seis días.', tam: [5, 7], cols: 7, total: 28 },
   { id: 3, nombre: 'Abolimos el fin de semana', sub: 'El domingo también se abolió.', tam: [5, 7], cols: 7, total: 31 },
   { id: 4, nombre: 'Sprint continuo', sub: 'Después del domingo, lunes. Sin nada raro.', tam: [6, 8], cols: 7, total: 30 },
-  { id: 5, nombre: 'Jornada completa', sub: 'De 9 a 17. Voluntariamente.', tam: [6, 9], cols: 7, total: 31 },
-  { id: 6, nombre: 'Cierre fiscal', sub: 'Los números cierran. Vos no.', tam: [6, 9], cols: 7, total: 30, adv: true },
-  { id: 7, nombre: 'Auditoría', sub: 'Todo lo que hiciste quedó registrado.', tam: [7, 9], cols: 7, total: 31, adv: true },
-  { id: 8, nombre: 'Reestructuración', sub: 'Tu puesto cambió de nombre. Y de piso.', tam: [7, 9], cols: 7, total: 31, adv: true },
-  { id: 9, nombre: 'Semana de la cultura organizacional', sub: 'La asistencia es voluntaria. Y obligatoria.', tam: [7, 9], cols: 7, total: 30, adv: true },
-  { id: 10, nombre: 'Evaluación anual', sub: 'Cumpliste las expectativas. Las de otro.', tam: [7, 9], cols: 7, total: 31, adv: true },
-  { id: 11, nombre: 'Planificación del año próximo', sub: 'Lo mismo, con más entusiasmo.', tam: [7, 9], cols: 7, total: 30, adv: true },
-  { id: 12, nombre: 'Fiesta de fin de año obligatoria', sub: 'Brindis a las 18. Presentismo a las 18:01.', tam: [7, 9], cols: 7, total: 31, adv: true },
+  { id: 5, nombre: 'Jornada completa', sub: 'De 9 a 17. Voluntariamente.', tam: [6, 8], cols: 7, total: 31 },
+  { id: 6, nombre: 'Cierre fiscal', sub: 'Los números cierran. Vos no.', tam: [6, 7], cols: 7, total: 30, adv: true },
+  { id: 7, nombre: 'Auditoría', sub: 'Todo lo que hiciste quedó registrado.', tam: [6, 7], cols: 7, total: 31, adv: true },
+  { id: 8, nombre: 'Reestructuración', sub: 'Tu puesto cambió de nombre. Y de piso.', tam: [6, 7], cols: 7, total: 31, adv: true },
+  { id: 9, nombre: 'Semana de la cultura organizacional', sub: 'La asistencia es voluntaria. Y obligatoria.', tam: [6, 7], cols: 7, total: 30, adv: true },
+  { id: 10, nombre: 'Evaluación anual', sub: 'Cumpliste las expectativas. Las de otro.', tam: [6, 7], cols: 7, total: 31, adv: true },
+  { id: 11, nombre: 'Planificación del año próximo', sub: 'Lo mismo, con más entusiasmo.', tam: [6, 7], cols: 7, total: 30, adv: true },
+  { id: 12, nombre: 'Fiesta de fin de año obligatoria', sub: 'Brindis a las 18. Presentismo a las 18:01.', tam: [6, 7], cols: 7, total: 31, adv: true },
 ];
 const SUB_RELLENO = ['Otro piso. Mismo sueldo.', 'El ascensor no para acá. Subí por la escalera.', 'Piso nuevo, políticas nuevas, vos igual.'];
 function configMundo(id) {
@@ -536,19 +536,36 @@ const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const DIAS_DE = (N) => Array.from({ length: N }, (_, i) => DIAS_ABR[i % 7]);
 const HORAS_DE = (N) => Array.from({ length: N }, (_, k) => String(9 + k));
 
-// Jefe: una vez por piso, un tablero por encima del rango, al cierre de un "mes"
-// (ultimo dia de la 4ta semana, o de la ultima semana completa si el piso es mas corto).
-function jefeDe(cfg) {
+// Evaluacion de desempeno (evento mensual): una vez por piso, el dia 28 (domingo, cierre de la 4ta semana;
+// o de la ultima semana completa si el piso es mas corto). Es el unico dia con tablero de 9x9.
+function evalDe(cfg) {
   const semanasCompletas = Math.floor(cfg.total / cfg.cols);
   if (semanasCompletas < 2) return -1;
   return Math.min(4, semanasCompletas) * cfg.cols - 1;
+}
+// Tamano del tablero de la evaluacion segun el mes: 1-3 -> 7x7, 4-5 -> 8x8, 6-12 -> 9x9.
+const tamEval = (id) => (id <= 3 ? 7 : id <= 5 ? 8 : 9);
+const TAM_NORMAL_MAX = 8;   // fuera de la evaluacion no hay tableros de 9x9
+const MAX_8_SEMANA = 2;     // en meses avanzados, como mucho dos 8x8 por semana (lunes a domingo)
+
+// Dias (columna dentro de la semana) con tablero de 8x8 en un mes avanzado: 1 o 2 por semana, hacia el final
+// de la semana, sin tocar el dia de la evaluacion. Funcion pura de (piso, semana).
+function dias8(cfg, w) {
+  if (!cfg.adv) return [];
+  const rng = mulberry32(semilla(`ocho-${cfg.id}-${w}`));
+  const ev = evalDe(cfg);
+  const libres = [3, 4, 5, 6].filter((d) => w * cfg.cols + d !== ev && w * cfg.cols + d < cfg.total);
+  const n = Math.min(libres.length, 1 + (rng() < 0.5 ? 1 : 0), MAX_8_SEMANA);
+  const out = [];
+  while (out.length < n) out.push(libres.splice(Math.floor(rng() * libres.length), 1)[0]);
+  return out;
 }
 
 // Plan de un nivel (funcion pura de piso y posicion): tamano del tablero y dificultad de deduccion.
 // Serrucho semanal: el lunes es un respiro y sube hasta el ultimo dia de la fila; cada semana
 // arranca y termina un poco mas arriba. El tamano es parte del serrucho, pero con azar sembrado:
-// a veces un tablero grande temprano ("sorpresa", con deduccion mas suave), a veces uno chico
-// tarde ("respiro") y una vez por piso un "jefe" por encima del rango.
+// a veces un tablero un punto mas grande temprano ("sorpresa", con deduccion mas suave), a veces uno chico
+// tarde ("respiro") y una vez por piso la "evaluacion" por encima del rango (9x9 solo ahi).
 function planNivel(cfg, k) {
   const { id, cols, total } = cfg;
   const [lo, hi] = cfg.tam;
@@ -560,16 +577,19 @@ function planNivel(cfg, k) {
   const valle = 0.01 + 0.42 * fw, pico = Math.min(1, 0.55 + 0.45 * fw);
   let c = clamp(valle + (pico - valle) * t + (rng() - 0.5) * 0.02, 0, 1);
   if (cfg.adv) c = 0.35 + 0.65 * c; // avanzado: el lunes ya no es un respiro
-  if (k === jefeDe(cfg)) return { N: Math.min(TAM_MAX, hi + 1), q: c, evento: 'jefe' };
+  if (k === evalDe(cfg)) return { N: tamEval(id), q: c, evento: 'evaluacion' };
   const span = hi - lo + 1;
   const base = 0.6 * t + 0.4 * fw;
   const N0 = lo + clamp(Math.floor((base + (rng() - 0.5) * 0.4) * span), 0, span - 1);
   const r = rng();
-  if (t <= 0.5 && r < 0.13 && N0 < hi) return { N: hi, q: clamp(c - (cfg.adv ? 0.12 : 0.3), 0, 1), evento: 'sorpresa' };
-  if (t > 0.5 && d < cols - 1 && r > 0.87 && N0 > lo) return { N: lo, q: cfg.adv ? c * 0.85 : c * 0.6, evento: 'respiro' };
-  // si salio mas grande (o chico) de lo esperado, compensa un poco con la deduccion
   const esperado = lo + base * (span - 1);
-  return { N: N0, q: clamp(c - 0.12 * (N0 - esperado), 0, 1), evento: '' };
+  if (dias8(cfg, w).includes(d)) return { N: 8, q: clamp(c - 0.12 * (8 - esperado), 0, 1), evento: '' };
+  const tope = cfg.adv ? hi : Math.min(hi, TAM_NORMAL_MAX); // los 8x8 de meses avanzados salen de dias8
+  if (t <= 0.5 && r < 0.13 && N0 < tope) return { N: N0 + 1, q: clamp(c - (cfg.adv ? 0.12 : 0.3), 0, 1), evento: 'sorpresa' };
+  if (t > 0.5 && d < cols - 1 && r > 0.87 && N0 > lo) return { N: lo, q: cfg.adv ? c * 0.85 : c * 0.6, evento: 'respiro' };
+  const N = Math.min(N0, TAM_NORMAL_MAX);
+  // si salio mas grande (o chico) de lo esperado, compensa un poco con la deduccion
+  return { N, q: clamp(c - 0.12 * (N - esperado), 0, 1), evento: '' };
 }
 
 // Genera un nivel: funcion pura de (piso, posicion, intento). Arma candidatos con la semilla del
@@ -660,7 +680,7 @@ function aSalida(cfg, r, k, dif) {
     const { nv, plan } = r;
     const N = plan.N;
     if (plan.evento === 'tutorial') dif = 'facil';
-    if (plan.evento === 'jefe') dif = 'dificil';
+    if (plan.evento === 'evaluacion') dif = 'dificil';
     const o = {
       id: `${cfg.id}-${k + 1}`, n: k + 1, tamano: N, dias: DIAS_DE(N), horas: HORAS_DE(N), dificultad: dif,
     };
@@ -674,10 +694,57 @@ function aSalida(cfg, r, k, dif) {
     return o;
 }
 
-// Uso: node tools/generar-niveles.mjs [cantidad de pisos]   |   node tools/generar-niveles.mjs --reparar
+// Uso: node tools/generar-niveles.mjs [cantidad de pisos]   |   --reparar   |   --replan
 const ARCHIVO = join(RAIZ, 'data', 'niveles.json');
 const t0 = Date.now();
-if (process.argv.includes('--reparar')) {
+// --replan: regenera solo los niveles cuyo tamano o evento cambio respecto del plan actual (planNivel); el resto
+// queda byte a byte igual. Los niveles que no cumplen la regla de pistas se descartan en generarNivel como siempre.
+function tablaTamanos(datos) {
+  console.log('\nTamanos por mes (cantidad de tableros):');
+  let total9 = 0;
+  for (const m of datos.mundos) {
+    const cnt = {};
+    for (const nv of m.niveles) cnt[nv.tamano] = (cnt[nv.tamano] || 0) + 1;
+    total9 += cnt[9] || 0;
+    const ev = m.niveles.find((nv) => nv.evento === 'evaluacion');
+    const sem = [];
+    for (let i = 0; i < m.niveles.length; i += m.cols) sem.push(m.niveles.slice(i, i + m.cols).filter((nv) => nv.tamano === 8 && nv.evento !== 'evaluacion').length);
+    console.log(`  mes ${String(m.id).padStart(2)}: ` + Object.keys(cnt).sort().map((t) => `${t}x${t}=${cnt[t]}`).join('  ').padEnd(44) + ` evaluacion=${ev ? ev.tamano + 'x' + ev.tamano : '-'}  8x8/semana=[${sem.join(',')}]`);
+  }
+  console.log(`  tableros de 9x9 en el ano: ${total9}`);
+}
+if (process.argv.includes('--replan')) {
+  const datos = JSON.parse(readFileSync(ARCHIVO));
+  const usadas = new Set();
+  for (const m of datos.mundos) for (const nv of m.niveles) usadas.add(nv.tamano + nv.solucion.join(''));
+  let n = 0, renombrados = 0;
+  for (const m of datos.mundos) {
+    const cfg = configMundo(m.id);
+    m.niveles = m.niveles.map((viejo, k) => {
+      const plan = planNivel(cfg, k);
+      const evNuevo = plan.evento === 'tutorial' ? '' : plan.evento;
+      if (viejo.tamano === plan.N && (viejo.evento || '') === evNuevo) return viejo;
+      if (viejo.tamano === plan.N && viejo.evento === 'jefe' && evNuevo === 'evaluacion') { renombrados++; return { ...viejo, evento: 'evaluacion', dificultad: 'dificil' }; }
+      usadas.delete(viejo.tamano + viejo.solucion.join(''));
+      let r = null;
+      for (let intento = 1; !r; intento++) {
+        if (intento > 60) throw new Error(`${viejo.id}: no se encontró reemplazo`);
+        try { r = generarNivel(cfg, k, intento); } catch (e) { r = null; continue; }
+        if (usadas.has(r.plan.N + r.nv.sol.join(''))) r = null;
+      }
+      usadas.add(r.plan.N + r.nv.sol.join(''));
+      n++;
+      const dif = r.plan.evento === 'evaluacion' ? 'dificil' : r.plan.q < 0.34 ? 'facil' : r.plan.q < 0.67 ? 'medio' : 'dificil';
+      console.log(`  ${viejo.id}: ${viejo.tamano}x${viejo.tamano}${viejo.evento ? ' ' + viejo.evento : ''} -> ${r.plan.N}x${r.plan.N}${evNuevo ? ' ' + evNuevo : ''}`);
+      return aSalida(cfg, r, k, dif);
+    });
+    const tams = m.niveles.map((nv) => nv.tamano);
+    m.tamMin = Math.min(...tams); m.tamMax = Math.max(...tams); m.tamRango = cfg.tam;
+  }
+  writeFileSync(ARCHIVO, JSON.stringify(datos, null, 1) + '\n');
+  console.log(`${n} niveles regenerados, ${renombrados} renombrados, en ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+  tablaTamanos(datos);
+} else if (process.argv.includes('--reparar')) {
   const datos = JSON.parse(readFileSync(ARCHIVO));
   const usadas = new Set();
   for (const m of datos.mundos) for (const nv of m.niveles) usadas.add(nv.tamano + nv.solucion.join(''));
@@ -708,4 +775,5 @@ if (process.argv.includes('--reparar')) {
   mkdirSync(join(RAIZ, 'data'), { recursive: true });
   writeFileSync(ARCHIVO, JSON.stringify(datos, null, 1) + '\n');
   console.log(`data/niveles.json generado en ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+  tablaTamanos(datos);
 }

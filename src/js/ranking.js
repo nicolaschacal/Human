@@ -37,7 +37,7 @@ const COLORES = ['#1FB59A', '#8B6CF6', '#FF8A5B', '#1E2140', '#F0AE1F', '#4A4F6E
 // ---------- Puntos de una partida (pura; el servidor la recalcula) ----------
 const BASE = { 5: 100, 6: 150, 7: 220, 8: 300, 9: 400, 10: 500 };
 let ultimoDesglose = null; // lo último que calculó la UI: registrarPuntos lo manda al servidor
-export function calcularPuntos({ tamano, sellos, seg, fallos = 0, pistas = 0 }) {
+export function calcularPuntos({ tamano, sellos, seg, fallos = 0, pistas = 0, mult = 1 }) {
   const base = BASE[tamano] || 100 + (tamano - 5) * 100;
   const objetivo = tamano * tamano * 3; // segundos "esperados"
   const lineas = [];
@@ -48,9 +48,10 @@ export function calcularPuntos({ tamano, sellos, seg, fallos = 0, pistas = 0 }) 
   lineas.push({ clave: 'errores', texto: `Errores ×${fallos}`, valor: -Math.round(base * 0.1) * fallos });
   lineas.push({ clave: 'pistas', texto: `Pistas ×${pistas}`, valor: -Math.round(base * 0.2) * pistas });
   const suma = lineas.reduce((s, l) => s + l.valor, 0);
-  const total = Math.max(Math.round(base * 0.1), suma);
+  const m = mult === 2 ? 2 : 1; // ×2 solo en la evaluación de desempeño (el servidor lo decide por el nivel)
+  const total = Math.max(Math.round(base * 0.1), suma) * m;
   ultimoDesglose = { tamano, sellos, seg, fallos, pistas, total };
-  return { lineas, total };
+  return { lineas, total, mult: m };
 }
 
 // ---------- Semana laboral: lunes 00:00 America/Montevideo (UTC−3 fijo, sin horario de verano) ----------

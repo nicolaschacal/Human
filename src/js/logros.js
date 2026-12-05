@@ -35,7 +35,7 @@ function resumen(mundos) {
       sellos += e;
       if (e) { hechas++; enPiso++; }
       if (e === 3) tres++;
-      if (e && nv.evento === 'jefe') jefes++;
+      if (e && (nv.evento === 'evaluacion' || nv.evento === 'jefe')) jefes++;
     });
     if (enPiso / m.niveles.length > mejorPiso[0] / mejorPiso[1]) mejorPiso = [enPiso, m.niveles.length];
     for (let i = 0; i < m.niveles.length; i += cols) {
@@ -54,7 +54,7 @@ export const LOGROS = [
   { id: 'cero-errores', nombre: 'Cero errores', ico: 'diana', color: V, desc: 'Una agenda con 3 sellos. Lo anotamos igual.', prog: r => [r.tres, 1] },
   { id: 'semana-completa', nombre: 'Semana completa', ico: 'calendario', color: Y, desc: 'Completá una semana entera del calendario.', prog: r => r.mejorSemana },
   { id: 'ascenso', nombre: 'Ascenso', ico: 'sube', color: P, desc: 'Subí de división en la liga. Mismo sueldo.', prog: r => [Math.min(1, r.div), 1] },
-  { id: 'jefe-vencido', nombre: 'Jefe vencido', ico: 'trofeo', color: T, desc: 'Aprobá la agenda jefe de un mes.', prog: r => [r.jefes, 1] },
+  { id: 'jefe-vencido', nombre: 'Evaluación aprobada', ico: 'trofeo', color: T, desc: 'Aprobá la Evaluación de desempeño de un mes.', prog: r => [r.jefes, 1] },
   { id: 'empleado-del-mes', nombre: 'Empleado del mes', ico: 'medalla', color: V, desc: 'Fichá 30 días distintos. Tu foto va al pasillo.', prog: r => [r.dias, 30] },
   { id: 'racha-7', nombre: 'Racha de 7', ico: 'llama', color: P, desc: 'Siete días seguidos sin faltar. Ni con fiebre.', prog: r => [r.racha, 7] },
   { id: 'sellos-100', nombre: '100 sellos', ico: 'estrella', color: Y, desc: 'Juntá 100 sellos de aprobación.', prog: r => [r.sellos, 100] },

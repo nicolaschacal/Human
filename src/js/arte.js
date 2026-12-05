@@ -124,6 +124,8 @@ export const ICONO = {
   play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5v14l12-7z" fill="currentColor"/></svg>',
   flecha: svg('<path d="M5 12h14M13 6l6 6-6 6"/>'),
   estrella: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z" fill="currentColor"/></svg>',
+  // Evaluación de desempeño: planilla con tilde y un sello (estilo de línea, igual que memo/trofeo)
+  evaluacion: svg('<rect x="4.5" y="3.5" width="15" height="17.5" rx="3"/><path d="M9 3.5V2.2h6v1.3"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/><path d="M8.5 18h7"/>', 'stroke-width="2.2"'),
   memo: svg('<rect x="5" y="3" width="14" height="18" rx="3"/><path d="M9 8h6M9 12h6M9 16h3"/>', 'stroke-width="2.2"'),
   // Legajo (carpeta) con un "−": borrar una marca del legajo
   legajoMenos: svg('<path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.2h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M9 13.5h6"/>', 'stroke-width="2.3"'),

@@ -68,7 +68,7 @@ Dificultad (dic 2026): el generador arma las dadas evitando casillas "sandwich" 
 - Un tablero N×N tiene N días desde el lunes (más de 7: "…Dom, Lun, Mar") y N horas desde las 9.
 - **Mapa calendario**: cada piso es un calendario, una agenda por día y una semana por fila (el largo de la semana es tema del piso, no depende del tablero). Las casillas muestran solo el número de agenda (las hechas, sus sellos): **el tamaño del tablero es sorpresa** y tampoco se muestra el rango del piso.
 - **Mapa horizontal (v5)**: cada piso es una página de ancho completo (tarjeta + calendario + línea de MAIA) y se pasa de piso deslizando de costado (scroll-snap). Indicador de puntos y flechas bajo el encabezado; abre en el piso de la agenda actual. **Carrusel infinito**: después del último piso sigue el primero (y antes del primero, el último): hay un clon de cada extremo y, al asentarse el scroll en un clon, se salta sin animación a la página real. Solo se pinta la página visible y sus vecinas, así que sumar pisos no encarece el mapa (con más de 12 pisos los puntos pasan a "PISO n / N"). Encabezado (v6): engranaje de Ajustes a la izquierda y legajo con sus marcas a la derecha (racha y sellos ya no van arriba: están en las pestañas Asistencia y Legajo). Ver §10.
-- **Serrucho por semana**: el lunes es un respiro, sube hasta el último día de la fila, y el valle y el pico de cada semana quedan un poco más arriba que los de la anterior. El tamaño es parte del serrucho (los primeros días tienden a tableros chicos, el último al más grande del rango) pero con azar sembrado: a veces un tablero grande temprano (**sorpresa**, con deducción más suave), a veces uno chico tarde (**respiro**), y una vez por piso un **jefe** un tamaño por encima del rango al cierre del "mes" (último día de la 4ª semana). Tope actual: 9×9 (`TAM_MAX`).
+- **Serrucho por semana**: el lunes es un respiro, sube hasta el último día de la fila, y el valle y el pico de cada semana quedan un poco más arriba que los de la anterior. El tamaño es parte del serrucho (los primeros días tienden a tableros chicos, el último al más grande del rango) pero con azar sembrado: a veces un tablero grande temprano (**sorpresa**, con deducción más suave), a veces uno chico tarde (**respiro**), y una vez por piso la **Evaluación de desempeño** (`evento: "evaluacion"`, día 28, domingo): 7×7 en los meses 1–3, 8×8 en 4–5 y 9×9 en 6–12. El 9×9 solo existe ahí; fuera del evento el tope es 8×8, y en los meses avanzados (6–12) los tableros son 6×6–7×7 con como mucho dos 8×8 por semana. La evaluación vale ×2 puntos de liga (el servidor lo deriva del nivel). Para cambiar el plan sin tocar el resto: `node tools/generar-niveles.mjs --replan`.
 - Tamaño mínimo: 5×5 (no hay 4×4). Piso 1: el nivel 1 es un 5×5 tutorial sin cupo y el 2 un 5×5 que ya usa cupo.
 - **Escala**: `planNivel(piso, posición)` y `generarNivel(piso, posición, intento)` son funciones puras (semilla FNV de "piso-nivel"); agregar pisos es agregar filas a la tabla `MUNDOS` del generador (los pisos sin fila usan `configMundo()` por defecto). `node tools/generar-niveles.mjs 7` genera 7 pisos. Los ids "m-n" se conservan, así que el progreso guardado sigue valiendo.
 
@@ -105,7 +105,7 @@ Referencia de estilo: `referencias/estilo-ilustracion.jpg`. Fábrica alegre, rob
     "tamRango": [5, 6], "tamMin": 5, "tamMax": 7,
     "niveles": [{
       "id": "1-1", "n": 1, "tamano": 5, "dias": ["Lun","Mar","Mié","Jue","Vie"], "horas": ["9","10","11","12","13"],
-      "dificultad": "facil", "evento": "jefe | sorpresa | respiro (opcional)",
+      "dificultad": "facil", "evento": "evaluacion | sorpresa | respiro (opcional)",
       "dadas": [[0,2,"T"], [3,1,"R"]],
       "solucion": ["TRPTR", "..."],
       "cupoFilas": [2,1,0,2,1], "cupoCols": [1,2,1,0,2],
@@ -114,7 +114,7 @@ Referencia de estilo: `referencias/estilo-ilustracion.jpg`. Fábrica alegre, rob
   }]
 }
 ```
-`dificultad` ∈ `facil | medio | dificil` (terciles del piso, combinando tamaño y deducción). `tamRango` es el rango configurado (el que muestra el mapa); `tamMin/tamMax` incluyen al jefe. La UI acepta también datos viejos con `tamano/dias/horas` en el mundo. `pasos` cubre todas las casillas vacías en un orden resoluble por humanos; `porque` en rioplatense, explicando qué casillas se descartan y por qué.
+`dificultad` ∈ `facil | medio | dificil` (terciles del piso, combinando tamaño y deducción). `tamRango` es el rango configurado (el que muestra el mapa); `tamMin/tamMax` incluyen a la evaluación. La UI acepta también datos viejos con `tamano/dias/horas` en el mundo. `pasos` cubre todas las casillas vacías en un orden resoluble por humanos; `porque` en rioplatense, explicando qué casillas se descartan y por qué.
 
 ### `data/frases.json`
 ```json
@@ -231,7 +231,7 @@ Se calculan con el progreso guardado; `revisarLogros()` devuelve los recién des
 | Cero errores | 1 agenda con 3 sellos |
 | Semana completa | una fila (semana) entera del calendario de un piso |
 | Ascenso | llegar a Junior o más (división máxima, `perfil.divisionMax`) |
-| Jefe vencido | aprobar una agenda `evento: "jefe"` |
+| Evaluación aprobada (id `jefe-vencido`) | aprobar una agenda `evento: "evaluacion"` |
 | Empleado del mes | 30 días distintos con presente |
 | Racha de 7 | mejor racha ≥ 7 |
 | 100 sellos | 100 sellos |

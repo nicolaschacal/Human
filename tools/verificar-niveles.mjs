@@ -157,13 +157,20 @@ for (const mundo of datos.mundos) {
   const [lo, hi] = mundo.tamRango || [];
   const tams = mundo.niveles.map((nv) => nv.tamano);
   if (Math.min(...tams) !== mundo.tamMin || Math.max(...tams) !== mundo.tamMax) fallo(`mundo ${mundo.id}`, 'tamMin/tamMax no coinciden');
-  if (mundo.niveles.filter((nv) => nv.evento === 'jefe').length > 1) fallo(`mundo ${mundo.id}`, 'mas de un jefe');
+  if (mundo.niveles.filter((nv) => nv.evento === 'evaluacion').length > 1) fallo(`mundo ${mundo.id}`, 'mas de una evaluacion');
   const dadasN = []; let pasosTot = 0; const cuenta = { vecinas: 0, cupo: 0, cadena: 0 }; const tercios = [[0, 0], [0, 0], [0, 0]]; let sandw = 0; let arr = 0, arrTriv = 0; const puntos = []; const tamanos = []; const dist = { facil: 0, medio: 0, dificil: 0 };
   mundo.niveles.forEach((nv, idxNv) => {
     const id = nv.id; totalNiveles++;
     const N = nv.tamano;
     if (!(N >= 5 && N <= 10)) { fallo(id, `tamano ${N}`); return; }
-    if (N < lo || N > hi + (nv.evento === 'jefe' ? 1 : 0)) fallo(id, `tamano ${N} fuera del rango ${lo}-${hi}`);
+    const esEval = nv.evento === 'evaluacion';
+    if (esEval) { if (N !== (mundo.id <= 3 ? 7 : mundo.id <= 5 ? 8 : 9) || idxNv !== 27) fallo(id, `evaluacion: tamano ${N} / dia ${idxNv + 1} incorrectos`); }
+    else if (N < lo || N > Math.max(hi, 8) || N === 9) fallo(id, `tamano ${N} fuera del rango ${lo}-${Math.max(hi, 8)} (9x9 solo en la evaluacion)`);
+    if (idxNv === 27 && !esEval) fallo(id, 'el dia 28 tiene que ser la evaluacion');
+    if (mundo.id >= 6 && idxNv % mundo.cols === 0) {
+      const ocho = mundo.niveles.slice(idxNv, idxNv + mundo.cols).filter((x) => x.tamano === 8 && x.evento !== 'evaluacion').length;
+      if (ocho > 2) fallo(id, `${ocho} tableros de 8x8 en la semana`);
+    }
     if (JSON.stringify(nv.dias) !== JSON.stringify(Array.from({ length: N }, (_, i) => DIAS_ABR[i % 7]))) fallo(id, 'dias mal');
     if (JSON.stringify(nv.horas) !== JSON.stringify(Array.from({ length: N }, (_, i) => String(9 + i)))) fallo(id, 'horas mal');
     if (id !== `${mundo.id}-${idxNv + 1}` || nv.n !== idxNv + 1) fallo(id, 'id/n incorrectos');
@@ -225,7 +232,7 @@ for (const mundo of datos.mundos) {
   });
   const ord = dadasN.slice().sort((a, b) => a - b);
   const med = ord.length % 2 ? ord[(ord.length - 1) / 2] : (ord[ord.length / 2 - 1] + ord[ord.length / 2]) / 2;
-  curvas.push({ mundo: mundo.id, cols: mundo.cols, puntos, tamanos, jefe: mundo.niveles.findIndex((nv) => nv.evento === 'jefe') });
+  curvas.push({ mundo: mundo.id, cols: mundo.cols, puntos, tamanos, jefe: mundo.niveles.findIndex((nv) => nv.evento === 'evaluacion') });
   const pct = (x) => `${Math.round((100 * x) / pasosTot)}%`;
   const L = mundo.niveles.length;
   resumen.push({

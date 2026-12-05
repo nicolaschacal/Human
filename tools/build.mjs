@@ -86,7 +86,7 @@ function leerDato(nombre) {
 }
 // Solo viajan al juego los campos que se usan en runtime: las pistas se calculan en vivo (src/js/pistas.js),
 // así que `pasos`, `dificultad` y los metadatos de generación (tamMin/tamMax/tamRango) quedan solo en data/niveles.json.
-const CAMPOS_NIVEL = ['id', 'n', 'tamano', 'dias', 'horas', 'dadas', 'solucion', 'cupoFilas', 'cupoCols'];
+const CAMPOS_NIVEL = ['id', 'n', 'tamano', 'dias', 'horas', 'dadas', 'solucion', 'cupoFilas', 'cupoCols', 'evento'];
 const CAMPOS_MUNDO = ['id', 'nombre', 'sub', 'cols', 'tamano', 'dias', 'horas'];
 function podar(datos) {
   if (!datos || !Array.isArray(datos.mundos)) return datos;

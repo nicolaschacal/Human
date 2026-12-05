@@ -1,7 +1,7 @@
 // Ajustes del jugador (hoja del engranaje): música, sonidos y vibración. Persisten en localStorage.
 const CLAVE = 'human.ajustes.v1';
 // La música arranca apagada (pad sintetizado muy suave, opcional).
-const PREDETERMINADOS = { musica: false, sonidos: true, vibracion: true };
+const PREDETERMINADOS = { musica: false, sonidos: true, vibracion: true, avisos: true };
 
 let estado = { ...PREDETERMINADOS };
 const oyentes = new Set();

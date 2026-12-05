@@ -249,6 +249,13 @@ function ligaCacheada(d) {
   if (d.liga && d.liga.semana && d.liga.semana.id === s.id) return { ...d.liga, jugadores: d.liga.jugadores.map(j => ({ ...j })), sinConexion: true };
   return ligaLocal(d);
 }
+// Para los avisos de MAIA: división y puesto de la última tabla real guardada esta semana (null si no hay).
+export function resumenLiga() {
+  const d = leer();
+  if (!d.liga || !d.liga.semana || d.liga.semana.id !== semanaDe().id || d.liga.local || !Array.isArray(d.liga.jugadores)) return null;
+  const i = d.liga.jugadores.findIndex(j => j.esVos);
+  return { divisionId: d.liga.division.id, divisionNombre: d.liga.division.nombre, puesto: i >= 0 ? i + 1 : null };
+}
 const puestoDe = t => { const i = t.jugadores.findIndex(j => j.esVos); return { puesto: i + 1, puntos: i >= 0 ? t.jugadores[i].puntos : 0 }; };
 
 // ---------- Servicio ----------

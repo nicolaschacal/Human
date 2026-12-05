@@ -21,6 +21,7 @@ import { estadoCuenta, iniciarSesion, eliminarCuenta } from './cuenta.js';
 import { sonar, iniciarSonido } from './sonido.js';
 import { vibrar } from './haptica.js';
 import { ajuste, cambiarAjuste } from './ajustes.js';
+import { pedirPermisoAvisos, pedirPermisoSiFalta, cancelarAvisos } from './avisos.js';
 import { guardarPartida, borrarPartida, restaurarPartida, hayPartida } from './guardada.js';
 import {
   info, suscribirLegajo, sumarLlamado, reeducar, borrarMarca, legajoLleno, formatoCuenta, MAX_OPORTUNIDADES
@@ -286,6 +287,7 @@ function abrirAjustes() {
         ${tarjeta('musica', ICONO.musica, t('ajustes.musica'))}
         ${tarjeta('sonidos', ICONO.altavoz, t('ajustes.sonidos'))}
         ${tarjeta('vibracion', ICONO.vibra, t('ajustes.vibracion'))}
+        ${tarjeta('avisos', ICONO.destello, t('ajustes.avisos'))}
       </div>
       <div class="ajustes-filas">
         ${fila('guardar', ICONO.nube, t('ajustes.guardar'), (estadoCuenta().vinculada ? '' : `<span class="ajuste-insignia">${t('ajustes.sinGuardar')}</span>`) + chev)}
@@ -301,7 +303,11 @@ function abrirAjustes() {
     </div>`, 'modal-ajustes', { hoja: true });
   m.capa.querySelectorAll('[data-ajuste]').forEach(b => b.addEventListener('click', () => {
     const clave = b.dataset.ajuste;
-    const v = cambiarAjuste(clave, !ajuste(clave));
+    let v = cambiarAjuste(clave, !ajuste(clave));
+    if (clave === 'avisos') {
+      if (v) pedirPermisoAvisos().then(ok => { if (!ok) { cambiarAjuste('avisos', false); b.setAttribute('aria-checked', 'false'); aviso(t('ajustes.avisosNo')); } });
+      else cancelarAvisos();
+    }
     b.setAttribute('aria-checked', String(v));
     sonar('interruptor', v);
     if (clave === 'vibracion' && v) vibrar('medio');
@@ -1347,6 +1353,7 @@ function pantallaJuego(mi, ni) {
     // Se registra ya (aunque el jugador no abra el ranking); la pantalla del ranking espera la respuesta.
     const registro = registrarPuntos(nivel.id, puntos.total).catch(e => { console.warn('Ranking no disponible', e); return null; });
     const nuevoDia = registrarDia();
+    if (nuevoDia) pedirPermisoSiFalta();
     // Precisión: casillas resueltas a mano (sin dadas ni pistas) contra errores.
     let aciertos = 0;
     for (let r = 0; r < p.n; r++) for (let c = 0; c < p.n; c++) if (p.celdas[r][c].estado !== 'dada') aciertos++;

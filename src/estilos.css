@@ -580,11 +580,11 @@ button:focus-visible { outline: 3px solid var(--R); outline-offset: 2px; }
 .ajustes-maia { width: 48px; height: 48px; flex-shrink: 0; } .ajustes-maia svg { width: 100%; height: 100%; display: block; }
 .ajustes-cab h2 { margin: 0; font-size: 22px; font-weight: 900; line-height: 1.1; }
 .ajustes-cab p { margin: 2px 0 0; font-size: 13px; font-weight: 700; color: var(--gris-2); }
-.ajustes-interruptores { display: flex; gap: 10px; margin-bottom: 8px; }
+.ajustes-interruptores { display: flex; gap: 8px; margin-bottom: 8px; }
 .ajuste-tarjeta { flex: 1; min-width: 0; border: 0; background: var(--niebla); border-radius: 18px; padding: 12px 0; display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--tinta); }
 .ajuste-tarjeta:active { transform: scale(.95); transition-duration: .06s; }
 .ajuste-tarjeta > svg { width: 26px; height: 26px; }
-.ajuste-tarjeta > span:not(.interruptor) { font-size: 12px; font-weight: 800; color: var(--texto-2); }
+.ajuste-tarjeta > span:not(.interruptor) { font-size: 12px; font-weight: 800; text-align: center; line-height: 1.15; padding: 0 4px; color: var(--texto-2); }
 .interruptor { position: relative; width: 44px; height: 26px; border-radius: 13px; background: #DDDCE6; transition: background-color .25s; }
 .interruptor i { position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 10px; background: #FFF; box-shadow: 0 1px 3px rgba(30,33,64,.2); transition: transform .4s var(--resorte); }
 [aria-checked="true"] .interruptor { background: var(--T); }

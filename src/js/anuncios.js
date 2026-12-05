@@ -10,8 +10,8 @@ const DURACION = 3000;
 
 // TODO: reemplazar por los IDs reales de HUMAIA (IDs de prueba oficiales de Google). testing:false en producción.
 export const ADMOB = {
-  android: { app: 'ca-app-pub-3940256099942544~3347511713', rewarded: 'ca-app-pub-3940256099942544/5224354917' },
-  ios: { app: 'ca-app-pub-3940256099942544~1458002511', rewarded: 'ca-app-pub-3940256099942544/1712485313' },
+  android: { app: 'ca-app-pub-3940256099942544~3347511713', rewarded: 'ca-app-pub-3940256099942544/5224354917', interstitial: 'ca-app-pub-3940256099942544/1033173712' },
+  ios: { app: 'ca-app-pub-3940256099942544~1458002511', rewarded: 'ca-app-pub-3940256099942544/1712485313', interstitial: 'ca-app-pub-3940256099942544/4411468910' },
   testing: true
 };
 const nativo = () => !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
@@ -57,8 +57,40 @@ async function videoReal() {
 }
 const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 
+// Intersticial después de ganar: cada CADA victorias, nunca en las primeras MIN_VICTORIAS
+// ni si el jugador acaba de ver un video con recompensa. Solo en la app (en la web no hace nada).
+const INTER = { CADA: 3, MIN_VICTORIAS: 5, PAUSA_MS: 2 * 60 * 1000, CLAVE: 'human.anuncios.v1' };
+let ultimoVideo = 0;
+function leerCont() { try { return JSON.parse(localStorage.getItem(INTER.CLAVE)) || { victorias: 0 }; } catch (e) { return { victorias: 0 }; } }
+export async function intersticialTrasVictoria() {
+  const A = nativo() && plugin();
+  const c = leerCont();
+  c.victorias = (c.victorias || 0) + 1;
+  try { localStorage.setItem(INTER.CLAVE, JSON.stringify(c)); } catch (e) { /* nada */ }
+  if (!A || c.victorias < INTER.MIN_VICTORIAS || c.victorias % INTER.CADA) return false;
+  if (Date.now() - ultimoVideo < INTER.PAUSA_MS) return false;
+  if (!(await iniciarAnuncios())) return false;
+  const hs = [];
+  try {
+    return await new Promise(async resolve => {
+      let fin = false;
+      const cerrar = v => { if (!fin) { fin = true; resolve(v); } };
+      const on = async (ev, fn) => { try { hs.push(await A.addListener(ev, fn)); } catch (e) { /* nada */ } };
+      await on('interstitialAdDismissed', () => cerrar(true));
+      await on('interstitialAdFailedToLoad', () => cerrar(false));
+      await on('interstitialAdFailedToShow', () => cerrar(false));
+      setTimeout(() => cerrar(false), 8000); // si no carga rápido, se sigue jugando
+      try {
+        await A.prepareInterstitial({ adId: ADMOB[plataforma()].interstitial, isTesting: ADMOB.testing });
+        await A.showInterstitial();
+      } catch (e) { console.warn('interstitial', e); cerrar(false); }
+    });
+  } finally { hs.forEach(h => { try { h.remove(); } catch (e) { /* nada */ } }); }
+}
+
 // Devuelve una promesa que resuelve true si corresponde dar la recompensa.
 export async function mostrarAnuncio(opts = {}) {
+  ultimoVideo = Date.now();
   const r = await videoReal();
   if (r !== null) return r;
   return simulado(opts);

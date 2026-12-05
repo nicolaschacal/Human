@@ -6,7 +6,7 @@ import {
 } from './juego.js';
 import { crearTablero, etiquetas } from './tablero.js';
 import { crearAyuda } from './pistas.js';
-import { mostrarAnuncio } from './anuncios.js';
+import { mostrarAnuncio, intersticialTrasVictoria } from './anuncios.js';
 import { obtenerLiga, sincronizarCredencial, registrarPuntos, calcularPuntos, formatoCierre, marcarResultadoVisto, DIVISIONES } from './ranking.js';
 import {
   estrellasDe, registrarVictoria, tutorialVisto, marcarTutorial, inicioVisto, marcarInicio, memoVisto, marcarMemo,
@@ -1560,7 +1560,11 @@ function pantallaRanking({ registro = null, ganados = 0, mi = 0 }) {
   const ms = mundos();
   const sig = siguientePendiente(ms);
   const haySiguiente = animar && nivelDesbloqueado(ms, sig.mi, sig.ni) && !estrellasDe(ms[sig.mi].niveles[sig.ni].id);
-  const alMapa = () => pantallaMapa(animar ? sig.mi : mi);
+  // Después de una victoria, al salir de la tabla puede tocar un intersticial (cada tantas victorias, solo en la app).
+  let interPend = animar ? null : Promise.resolve();
+  let yendo = false;
+  const trasInter = fn => { if (yendo) return; yendo = true; if (!interPend) interPend = intersticialTrasVictoria().catch(() => false); interPend.then(fn); };
+  const alMapa = () => trasInter(() => pantallaMapa(animar ? sig.mi : mi));
   const el = montar(`
     <header class="rk-cab">
       <span class="etiqueta rk-etiqueta"><span class="rk-div"></span><span class="rk-liga">${t('liga.semanal')}</span></span>
@@ -1578,7 +1582,7 @@ function pantallaRanking({ registro = null, ganados = 0, mi = 0 }) {
   const bMapa = el.querySelector('.al-mapa');
   if (bMapa) bMapa.addEventListener('click', alMapa);
   const bSig = el.querySelector('.siguiente');
-  if (bSig) bSig.addEventListener('click', () => entrarANivel(sig.mi, sig.ni));
+  if (bSig) bSig.addEventListener('click', () => trasInter(() => entrarANivel(sig.mi, sig.ni)));
   let vivo = true;
   const ctl = lineaDeTiempo();
   limpiezas.push(() => { vivo = false; ctl.saltar(); });

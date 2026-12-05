@@ -24,9 +24,9 @@ Guardá el `.jks` y la contraseña fuera del repo (si los perdés, hay que pedir
 Hoy el juego usa los **IDs de prueba oficiales de Google** (anuncios de prueba). Antes de publicar de verdad:
 
 1. En AdMob, con el publisher `ca-app-pub-5234060487291612`: **Apps → Agregar app → Android**, nombre «HUMAIA Inc.» (si ya está en Play, vinculala; si no, «todavía no está publicada»).
-2. Dentro de la app, creá **una unidad de anuncio Recompensado**.
+2. Dentro de la app, creá **dos unidades de anuncio**: una **Recompensado** (PISTA y −1 MARCA) y una **Intersticial** (sale cada 3 victorias desde la 5.ª, al salir de la tabla de la liga). No uses los IDs de Paper Voyager: cada app de AdMob está atada a su propio paquete.
 3. Reemplazá los IDs (buscá `reemplazar por los IDs reales de HUMAIA`):
-   - `src/js/anuncios.js`: objeto `ADMOB` (`android.app`, `android.rewarded`; lo mismo para iOS cuando exista) y **`testing: false`**.
+   - `src/js/anuncios.js`: objeto `ADMOB` (`android.app`, `android.rewarded`, `android.interstitial`; lo mismo para iOS cuando exista) y **`testing: false`**.
    - `android/app/src/main/AndroidManifest.xml`: el `meta-data` `com.google.android.gms.ads.APPLICATION_ID` con el ID de la app (`ca-app-pub-…~…`).
 4. `https://humaia.chaccal.com/app-ads.txt` ya existe (`landing/app-ads.txt`, línea del publisher `pub-5234060487291612`); en AdMob verificá el sitio de desarrollador.
 5. Configurá el mensaje de consentimiento (UMP) en AdMob → Privacidad y mensajería (EEE, Reino Unido y Suiza). La app ya lo muestra al iniciar.

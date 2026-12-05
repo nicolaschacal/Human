@@ -1,6 +1,9 @@
 #!/usr/bin/env node
 // Genera data/niveles.json (determinista). Uso: node tools/generar-niveles.mjs
-import { writeFileSync, mkdirSync } from 'node:fs';
+// Todo nivel cumple la regla de tools/regla-pistas.mjs (se resuelve con pistas de una casilla o una línea).
+// --reparar: deja intactos los niveles que ya cumplen y regenera solo los que la rompen.
+import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
+import { revisarNivel } from './regla-pistas.mjs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -455,6 +458,10 @@ function construirNivel(N, sol, p, cf, cc, ctx) {
   if (!tr) return null;
   const nDadas = p.filter(Boolean).length;
   if (tr.pasos.some((x) => x.porque.length > 200)) return null;
+  // Regla de pistas: si en algún momento hace falta un "si fuera…", el candidato no sirve.
+  const prueba = { dadas: aDadas(N, p), solucion: Array.from({ length: N }, (_, i) => sol.slice(i * N, i * N + N).join('')),
+    cupoFilas: cf, cupoCols: cc, dias: DIAS_DE(N), horas: HORAS_DE(N) };
+  if (!revisarNivel(prueba).ok) return null;
   return { sol, p, cf, cc, tr, nDadas, m: medir(N, nDadas, tr) };
 }
 
@@ -637,9 +644,21 @@ function generarMundo(cfg, usadas) {
   const orden = niveles.map(comb).sort((a, b) => a - b);
   const t1 = orden[Math.floor(cfg.total / 3)], t2 = orden[Math.floor((2 * cfg.total) / 3)];
   const salida = niveles.map((r, k) => {
+    let dif = comb(r) < t1 ? 'facil' : comb(r) < t2 ? 'medio' : 'dificil';
+    return aSalida(cfg, r, k, dif);
+  });
+  console.log(`  piso ${cfg.id}: ` + niveles.map((r) => `${r.plan.N}:${r.nv.nDadas}d/${r.nv.m.cad}k`).join(' '));
+  const tams = salida.map((nv) => nv.tamano);
+  return {
+    id: cfg.id, nombre: cfg.nombre, sub: cfg.sub, cols: cfg.cols,
+    tamMin: Math.min(...tams), tamMax: Math.max(...tams), tamRango: cfg.tam,
+    niveles: salida,
+  };
+}
+
+function aSalida(cfg, r, k, dif) {
     const { nv, plan } = r;
     const N = plan.N;
-    let dif = comb(r) < t1 ? 'facil' : comb(r) < t2 ? 'medio' : 'dificil';
     if (plan.evento === 'tutorial') dif = 'facil';
     if (plan.evento === 'jefe') dif = 'dificil';
     const o = {
@@ -653,21 +672,40 @@ function generarMundo(cfg, usadas) {
       pasos: nv.tr.pasos.map((p) => ({ r: p.i, c: p.j, v: p.v, tipo: p.tipo === 'vecinas' ? 'trivial' : p.tipo === 'cadena' ? 'cadena' : 'cupo', porque: p.porque })),
     });
     return o;
-  });
-  console.log(`  piso ${cfg.id}: ` + niveles.map((r) => `${r.plan.N}:${r.nv.nDadas}d/${r.nv.m.cad}k`).join(' '));
-  const tams = salida.map((nv) => nv.tamano);
-  return {
-    id: cfg.id, nombre: cfg.nombre, sub: cfg.sub, cols: cfg.cols,
-    tamMin: Math.min(...tams), tamMax: Math.max(...tams), tamRango: cfg.tam,
-    niveles: salida,
-  };
 }
 
-// Uso: node tools/generar-niveles.mjs [cantidad de pisos]   (por defecto los 5 de la tabla)
-const CANT = +process.argv[2] || MUNDOS.length; // 12 meses
+// Uso: node tools/generar-niveles.mjs [cantidad de pisos]   |   node tools/generar-niveles.mjs --reparar
+const ARCHIVO = join(RAIZ, 'data', 'niveles.json');
 const t0 = Date.now();
-const usadas = new Set();
-const datos = { version: 2, mundos: Array.from({ length: CANT }, (_, i) => generarMundo(configMundo(i + 1), usadas)) };
-mkdirSync(join(RAIZ, 'data'), { recursive: true });
-writeFileSync(join(RAIZ, 'data', 'niveles.json'), JSON.stringify(datos, null, 1) + '\n');
-console.log(`data/niveles.json generado en ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+if (process.argv.includes('--reparar')) {
+  const datos = JSON.parse(readFileSync(ARCHIVO));
+  const usadas = new Set();
+  for (const m of datos.mundos) for (const nv of m.niveles) usadas.add(nv.tamano + nv.solucion.join(''));
+  let n = 0;
+  for (const m of datos.mundos) {
+    const cfg = configMundo(m.id);
+    m.niveles = m.niveles.map((viejo, k) => {
+      if (revisarNivel({ ...viejo, dias: viejo.dias || m.dias, horas: viejo.horas || m.horas }).ok) return viejo;
+      let r = null;
+      for (let intento = 1; !r; intento++) {
+        if (intento > 60) throw new Error(`${viejo.id}: no se encontró reemplazo`);
+        try { r = generarNivel(cfg, k, intento); } catch (e) { r = null; continue; }
+        if (usadas.has(r.plan.N + r.nv.sol.join(''))) r = null;
+      }
+      usadas.add(r.plan.N + r.nv.sol.join(''));
+      n++; console.log(`  ${viejo.id}: reemplazado (${r.plan.N}x${r.plan.N})`);
+      return aSalida(cfg, r, k, viejo.dificultad);
+    });
+    const tams = m.niveles.map((nv) => nv.tamano);
+    m.tamMin = Math.min(...tams); m.tamMax = Math.max(...tams);
+  }
+  writeFileSync(ARCHIVO, JSON.stringify(datos, null, 1) + '\n');
+  console.log(`${n} niveles reemplazados en ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+} else {
+  const CANT = +process.argv[2] || MUNDOS.length; // 12 meses
+  const usadas = new Set();
+  const datos = { version: 2, mundos: Array.from({ length: CANT }, (_, i) => generarMundo(configMundo(i + 1), usadas)) };
+  mkdirSync(join(RAIZ, 'data'), { recursive: true });
+  writeFileSync(ARCHIVO, JSON.stringify(datos, null, 1) + '\n');
+  console.log(`data/niveles.json generado en ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+}

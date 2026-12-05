@@ -10,6 +10,17 @@ import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 
 const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+
+// Regla de niveles: ningún nivel puede necesitar un "si fuera…" para resolverse (ver tools/regla-pistas.mjs).
+{
+  const { revisarArchivo } = await import('./regla-pistas.mjs');
+  const malos = revisarArchivo(join(RAIZ, 'data', 'niveles.json'));
+  if (malos.length) {
+    console.error(`Build cancelado: ${malos.length} niveles rompen la regla de pistas (${malos.slice(0, 8).map((x) => x.id).join(', ')}…).`);
+    console.error('Corré: node tools/generar-niveles.mjs --reparar');
+    process.exit(1);
+  }
+}
 const SRC = join(RAIZ, 'src');
 const DIST = join(RAIZ, 'dist');
 const ENTRADA = join(SRC, 'js', 'app.js');

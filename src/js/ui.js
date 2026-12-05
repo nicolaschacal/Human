@@ -21,6 +21,7 @@ import { estadoCuenta, iniciarSesion, eliminarCuenta } from './cuenta.js';
 import { sonar, iniciarSonido } from './sonido.js';
 import { vibrar } from './haptica.js';
 import { ajuste, cambiarAjuste } from './ajustes.js';
+import { guardarPartida, borrarPartida, restaurarPartida, hayPartida } from './guardada.js';
 import {
   info, suscribirLegajo, sumarLlamado, reeducar, borrarMarca, legajoLleno, formatoCuenta, MAX_OPORTUNIDADES
 } from './legajo.js';
@@ -750,10 +751,10 @@ function pantallaMapa(pisoInicial) {
       const actual = sig.mi === mi && sig.ni === ni && ab;
       if (actual) { actualCol = ni % cols; actualN = nv.n; }
       const sella = sellar === nv.id && est > 0 && !actual;
-      const clase = (actual ? 'actual' : est ? 'hecho' : ab ? 'abierto' : 'bloqueado') + (sella ? ' sellando' : '') + (actual && sellar ? ' llega' : '');
+      const clase = (actual ? 'actual' : est ? 'hecho' : ab ? 'abierto' : 'bloqueado') + (ab && hayPartida(nv.id) ? ' en-curso' : '') + (sella ? ' sellando' : '') + (actual && sellar ? ' llega' : '');
       // El tamaño del tablero es sorpresa: las hechas muestran sus sellos y el resto solo el número.
       const pie = est && !actual ? `<span class="cal-sellos" aria-hidden="true">${Array.from({ length: est }, (_, k) => `<i style="--s:${k}">${ESTRELLA_MINI}</i>`).join('')}</span>` : '';
-      return `<button class="cal-dia ${clase}" style="--k:${ni};--d:${Math.floor(ni / cols) + ni % cols}" data-mundo="${mi}" data-nivel="${ni}" aria-label="${t('mapa.agenda', { n: nv.n })}${est ? t('mapa.sellos', { n: est }) : ''}${ab ? '' : t('mapa.bloqueada')}"><b>${nv.n}</b>${pie}</button>`;
+      return `<button class="cal-dia ${clase}" style="--k:${ni};--d:${Math.floor(ni / cols) + ni % cols}" data-mundo="${mi}" data-nivel="${ni}" aria-label="${t('mapa.agenda', { n: nv.n })}${est ? t('mapa.sellos', { n: est }) : ''}${ab ? '' : t('mapa.bloqueada')}${clase.includes('en-curso') ? t('mapa.enCurso') : ''}"><b>${nv.n}</b>${pie}</button>`;
     }).join('')
       // Siempre 5 semanas (35 casillas): todos los meses miden lo mismo; las que sobran son huecos que no se tocan
       + Array.from({ length: Math.max(0, Math.ceil(Math.max(35, m.niveles.length) / cols) * cols - m.niveles.length) }, () => '<span class="cal-dia vacio" aria-hidden="true"></span>').join('');
@@ -1154,11 +1155,14 @@ function pantallaJuego(mi, ni) {
     timers.set(k, setTimeout(() => confirmar(r, c), CONFIRMACION_MS));
   }
 
-  function armar() {
+  function armar(retomar = false) {
     limpiarTimers();
     p = crearPartida(m, nivel);
     bloqueado = false;
     inicio = Date.now();
+    const previo = retomar ? restaurarPartida(nivel.id, p) : null;
+    if (previo !== null) inicio -= previo;
+    else borrarPartida(nivel.id);
     ocultarPista();
     clearTimeout(timerError);
     pistaPaso = null;
@@ -1167,8 +1171,19 @@ function pantallaJuego(mi, ni) {
     pintarBotonPista();
     tab.ajustar();
     actualizarProgreso();
+    if (previo !== null) tab.actualizarTodo();
     decir(azar(D.frases.inicioNivel), 'hablando', 'sospechosa', 3500);
   }
+
+  // Partida sin terminar: se guarda en cada jugada y al salir o ir a segundo plano (solo local).
+  let guardando = true;
+  function guardar() {
+    if (!guardando || bloqueado || p.terminada || completa(p)) return;
+    guardarPartida(nivel.id, p, Date.now() - inicio);
+  }
+  const alOcultar = () => { if (document.visibilityState === 'hidden') guardar(); };
+  document.addEventListener('visibilitychange', alOcultar);
+  window.addEventListener('pagehide', guardar);
 
   function toque(r, c) {
     if (bloqueado) return;
@@ -1177,6 +1192,7 @@ function pantallaJuego(mi, ni) {
     if (v === null) { tab.efecto(r, c, 'toc', 320); sonar('vaciar'); return; }
     tab.actualizarCelda(r, c);
     tab.actualizarCupos();
+    guardar();
     if (v) { tab.efecto(r, c, 'pone', 340); sonar('colocar', v); } else sonar('vaciar');
     vibrar('tap');
     const k = clave(r, c);
@@ -1195,6 +1211,7 @@ function pantallaJuego(mi, ni) {
       tab.actualizarCupos();
       tab.maiaReacciona('feliz', 1100);
       actualizarProgreso();
+      guardar();
       if (completa(p)) { ganar(); return; }
       // Día u hora completos: barrido de brillo por la fila/columna y campanita de dos notas
       const lista = x => x.estado === 'dada' || x.estado === 'fija';
@@ -1217,9 +1234,11 @@ function pantallaJuego(mi, ni) {
     const quedan = sumarLlamado();
     if (quedan <= 0) {
       bloqueado = true;
+      borrarPartida(nivel.id); // suspensión: la agenda no se retoma
       limpiarTimers();
       setTimeout(suspension, 850);
     } else {
+      guardar();
       decir(azar(D.frases.error), 'decepcionada', 'sospechosa', 2800);
     }
   }
@@ -1270,6 +1289,7 @@ function pantallaJuego(mi, ni) {
     soltarPista();
     const { dias, horas } = etiquetas(m, nivel);
     aplicarPaso(p, paso);
+    guardar();
     tab.actualizarCelda(paso.r, paso.c);
     tab.actualizarCupos();
     tab.efecto(paso.r, paso.c, 'pone', 340);
@@ -1311,6 +1331,8 @@ function pantallaJuego(mi, ni) {
   botonVida.addEventListener('click', masVida);
 
   function ganar() {
+    guardando = false;
+    borrarPartida(nivel.id);
     bloqueado = true;
     limpiarTimers();
     const est = sellosGanados(p);
@@ -1339,17 +1361,17 @@ function pantallaJuego(mi, ni) {
     setTimeout(() => pantallaVictoria({ mi, ni, est, puntos, registro, linea, nuevoDia, seg, precision, fallos }), ola);
   }
 
-  el.querySelector('.salir').addEventListener('click', () => pantallaMapa());
+  el.querySelector('.salir').addEventListener('click', () => { guardar(); pantallaMapa(); });
   el.querySelector('.pista').addEventListener('click', pista);
   el.querySelector('.reiniciar').addEventListener('click', () => {
     if (legajoLleno()) { if (!document.querySelector('.modal-suspension')) suspension(); return; }
     if (!bloqueado || completa(p)) armar();
   });
 
-  armar();
+  armar(true);
   const ro = new ResizeObserver(() => { if (tab) tab.ajustar(); });
   ro.observe(zona);
-  limpiezas.push(() => { ro.disconnect(); limpiarTimers(); clearTimeout(timerDecir); });
+  limpiezas.push(() => { document.removeEventListener('visibilitychange', alOcultar); window.removeEventListener('pagehide', guardar); ro.disconnect(); limpiarTimers(); clearTimeout(timerDecir); });
 
   // Ganchos para QA
   window.__human = { partida: () => p, confirmar, toque, ganar };

@@ -58,6 +58,7 @@
  "mapa.agenda": "Plan {n}",
  "mapa.sellos": ", {n} Stempel",
  "mapa.bloqueada": ", gesperrt",
+ "mapa.enCurso": ", angefangen",
  "mapa.cerrado": "Monat gesperrt. Schließ den vorherigen ab, dann reden wir.",
  "mapa.completo": "Monat komplett. Niemand hat darum gebeten, aber danke.",
  "mapa.leerMemo": "Memo zu {nombre} lesen",

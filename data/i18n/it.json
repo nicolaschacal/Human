@@ -58,6 +58,7 @@
  "mapa.agenda": "Agenda {n}",
  "mapa.sellos": ", {n} timbri",
  "mapa.bloqueada": ", bloccata",
+ "mapa.enCurso": ", in corso",
  "mapa.cerrado": "Mese chiuso. Finisci il precedente e ne parliamo.",
  "mapa.completo": "Mese completo. Nessuno l'ha chiesto, ma grazie.",
  "mapa.leerMemo": "Leggi il memo di {nombre}",

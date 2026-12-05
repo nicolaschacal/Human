@@ -58,6 +58,7 @@
  "mapa.agenda": "Schedule {n}",
  "mapa.sellos": ", {n} stamps",
  "mapa.bloqueada": ", locked",
+ "mapa.enCurso": ", in progress",
  "mapa.cerrado": "Month closed. Finish the previous one and we'll talk.",
  "mapa.completo": "Month complete. Nobody asked, but thanks.",
  "mapa.leerMemo": "Read the memo for {nombre}",

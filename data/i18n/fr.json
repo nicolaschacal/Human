@@ -58,6 +58,7 @@
  "mapa.agenda": "Planning {n}",
  "mapa.sellos": ", {n} tampons",
  "mapa.bloqueada": ", verrouillé",
+ "mapa.enCurso": ", en cours",
  "mapa.cerrado": "Mois fermé. Termine le précédent et on en reparle.",
  "mapa.completo": "Mois terminé. Personne ne l'a demandé, mais merci.",
  "mapa.leerMemo": "Lire la note de service : {nombre}",

@@ -58,6 +58,7 @@
  "mapa.agenda": "スケジュール{n}",
  "mapa.sellos": "、スタンプ{n}個",
  "mapa.bloqueada": "、ロック中",
+ "mapa.enCurso": "、途中",
  "mapa.cerrado": "この月は閉鎖中。前の月を終えたら話しましょう。",
  "mapa.completo": "月完了。頼んでませんが、ありがとう。",
  "mapa.leerMemo": "{nombre}のメモを読む",

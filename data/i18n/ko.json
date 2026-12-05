@@ -58,6 +58,7 @@
  "mapa.agenda": "일정 {n}",
  "mapa.sellos": ", 도장 {n}개",
  "mapa.bloqueada": ", 잠김",
+ "mapa.enCurso": ", 진행 중",
  "mapa.cerrado": "닫힌 달입니다. 이전 달을 끝내면 얘기하죠.",
  "mapa.completo": "한 달 완료. 아무도 부탁 안 했지만, 고마워요.",
  "mapa.leerMemo": "{nombre} 메모 읽기",

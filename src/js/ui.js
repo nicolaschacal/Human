@@ -291,8 +291,8 @@ function abrirAjustes() {
         ${fila('soporte', ICONO.soporte, t('ajustes.soporte'), chev, 'mailto:support@chaccal.com')}
       </div>
       <div class="ajustes-legales">
-        <a href="https://chaccal.com/privacidad" target="_blank" rel="noopener">${t('ajustes.privacidad')}</a>
-        <a href="https://chaccal.com/terminos" target="_blank" rel="noopener">${t('ajustes.terminos')}</a>
+        <a href="https://humaia.chaccal.com/privacidad.html" target="_blank" rel="noopener">${t('ajustes.privacidad')}</a>
+        <a href="https://humaia.chaccal.com/terminos.html" target="_blank" rel="noopener">${t('ajustes.terminos')}</a>
       </div>
       <p class="ajustes-version">${t('ajustes.version', { v: VERSION })}</p>
     </div>`, 'modal-ajustes', { hoja: true });

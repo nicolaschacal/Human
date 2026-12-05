@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node tools/build.mjs"
+    "build": "node tools/build.mjs",
+    "build:site": "node tools/build.mjs && node tools/build-site.mjs"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.0.2"

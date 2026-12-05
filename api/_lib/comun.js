@@ -22,6 +22,7 @@ export const tamanoDeNivel = id => (NIVELES ? NIVELES.get(id) ?? null : undefine
 
 // ---------- HTTP ----------
 const ORIGENES = [
+  /^https:\/\/humaia\.chaccal\.com$/,
   /^https:\/\/human-ecru\.vercel\.app$/,
   /^https:\/\/human-[a-z0-9-]+\.vercel\.app$/,          // previews del proyecto
   /^capacitor:\/\/localhost$/, /^https?:\/\/localhost(:\d+)?$/, /^http:\/\/127\.0\.0\.1(:\d+)?$/
@@ -43,7 +44,7 @@ export function endpoint(metodos, fn) {
       res.setHeader('Access-Control-Allow-Origin', origen);
       res.setHeader('Vary', 'Origin');
       res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type');
-      res.setHeader('Access-Control-Allow-Methods', metodos.join(', ') + ', OPTIONS');
+      res.setHeader('Access-Control-Allow-Methods', [...new Set([...metodos, 'GET', 'POST', 'DELETE', 'OPTIONS'])].join(', '));
       res.setHeader('Access-Control-Max-Age', '86400');
     }
     res.setHeader('Cache-Control', 'no-store');

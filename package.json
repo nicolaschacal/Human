@@ -4,9 +4,23 @@
   "type": "module",
   "scripts": {
     "build": "node tools/build.mjs",
-    "build:site": "node tools/build.mjs && node tools/build-site.mjs"
+    "build:site": "node tools/build.mjs && node tools/build-site.mjs",
+    "build:app": "node tools/build.mjs && node tools/build-app.mjs",
+    "assets": "npx capacitor-assets generate --android --iconBackgroundColor '#FFC83D' --iconBackgroundColorDark '#FFC83D' --splashBackgroundColor '#F5F4F9' --splashBackgroundColorDark '#F5F4F9'"
   },
   "dependencies": {
+    "@capacitor-community/admob": "^7.2.0",
+    "@capacitor/android": "^7.6.11",
+    "@capacitor/app": "^7.1.2",
+    "@capacitor/core": "^7.6.11",
+    "@capacitor/haptics": "^7.0.5",
+    "@capacitor/local-notifications": "^7.0.7",
+    "@capacitor/splash-screen": "^7.0.5",
+    "@capacitor/status-bar": "^7.0.6",
     "@neondatabase/serverless": "^1.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^7.6.11"
   }
 }

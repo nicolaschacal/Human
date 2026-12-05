@@ -203,6 +203,28 @@ function aviso(texto) {
   setTimeout(() => { a.classList.remove('visible'); setTimeout(() => a.remove(), 400); }, 3600);
 }
 
+// ---------- Botón "atrás" de Android ----------
+// Cierra el modal de más arriba; si no hay, sale del nivel al mapa; si no, minimiza la app. En la web no hace nada.
+const modalesAbiertos = [];
+function atrasAndroid() {
+  const m = modalesAbiertos[modalesAbiertos.length - 1];
+  if (m) { m.cerrar(); return true; }
+  if (document.querySelector('.capa-anuncio')) return true; // anuncio simulado en curso: no se sale
+  const salir = document.querySelector('#app .salir');
+  if (salir) { salir.click(); return true; }
+  const alMapa = document.querySelector('#app .al-mapa');
+  if (alMapa) { alMapa.click(); return true; }
+  return false;
+}
+export function iniciarAtras() {
+  const App = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+  if (!App || !App.addListener) return;
+  App.addListener('backButton', () => {
+    if (atrasAndroid()) return;
+    if (App.minimizeApp) App.minimizeApp(); else if (App.exitApp) App.exitApp();
+  });
+}
+
 // ---------- Modal (hoja inferior) ----------
 // hoja: true → asa para arrastrar, cierra al tocar el fondo o al deslizar hacia abajo.
 function abrirModal(html, clase = '', { hoja = false } = {}) {
@@ -217,9 +239,12 @@ function abrirModal(html, clase = '', { hoja = false } = {}) {
   const extras = [];
   let cerrada = false;
   const caja = capa.querySelector('.modal');
+  const registro = { cerrar: () => cerrarModal() };
+  modalesAbiertos.push(registro);
   const cerrarModal = () => {
     if (cerrada) return;
     cerrada = true;
+    const k = modalesAbiertos.indexOf(registro); if (k >= 0) modalesAbiertos.splice(k, 1);
     extras.forEach(fn => fn());
     caja.style.transition = '';
     caja.style.transform = '';
@@ -429,12 +454,13 @@ function enlazarLegajo(el) {
 const widgetLegajo = (extra = '') => `<button class="legajo ${extra}" data-legajo><span class="legajo-rotulo">${t('legajo.rotulo')}</span><span class="legajo-puntos"></span><span class="legajo-texto"></span></button>`;
 
 async function verReeducacion() {
-  await mostrarAnuncio({
+  const visto = await mostrarAnuncio({
     titulo: t('reeduc.titulo'),
     subtitulo: t('reeduc.sub'),
     frase: azar(D.frases.pausaPublicitaria),
     recompensa: t('reeduc.recompensa')
   });
+  if (!visto) return azar(D.frases.pausaPublicitaria); // cerró el video antes de tiempo: sin recompensa
   reeducar();
   return azar(D.frases.reeducacion);
 }
@@ -1276,9 +1302,10 @@ function pantallaJuego(mi, ni) {
     if (pistaPaso && esFija(p, pistaPaso.r, pistaPaso.c)) soltarPista(); // ya la resolviste vos
     bloqueado = true;
     const reanudar = pausarPendientes();
-    await mostrarAnuncio({ titulo: t('pista.video'), subtitulo: azar(D.frases.pista), frase: azar(D.frases.pausaPublicitaria), recompensa: pistaPaso ? t('pista.recRespuesta') : t('pista.rec1') });
+    const visto = await mostrarAnuncio({ titulo: t('pista.video'), subtitulo: azar(D.frases.pista), frase: azar(D.frases.pausaPublicitaria), recompensa: pistaPaso ? t('pista.recRespuesta') : t('pista.rec1') });
     bloqueado = false;
     clearTimeout(timerError);
+    if (!visto) { reanudar(); return; } // cerró el video antes de tiempo: sin pista
     if (!pistaPaso) {
       const h = ayuda.buscar(confirmadas());
       reanudar();
@@ -1325,13 +1352,14 @@ function pantallaJuego(mi, ni) {
     if (bloqueado || info().marcas <= 0) return;
     bloqueado = true;
     const reanudar = pausarPendientes();
-    await mostrarAnuncio({
+    const visto = await mostrarAnuncio({
       titulo: t('vida.titulo'),
       subtitulo: t('vida.sub'),
       frase: azar(D.frases.pausaPublicitaria),
       recompensa: t('vida.rec')
     });
     bloqueado = false;
+    if (!visto) { reanudar(); return; } // cerró el video antes de tiempo: sin recompensa
     borrarMarca();
     reanudar();
     decir(azar(D.frases.marcaBorrada || D.frases.vidaExtra || D.frases.reeducacion), 'feliz', 'sospechosa');

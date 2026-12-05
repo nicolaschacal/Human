@@ -1,14 +1,70 @@
 // Anuncios simulados (video con recompensa, ~3 s), dentro de la ficción.
 // Se usan para: pista ("Video de capacitación") y reeducación ("Programa de Reeducación Laboral").
-// Para un SDK real de rewarded video, reemplazar el cuerpo de la promesa por la llamada al SDK
-// y resolver cuando el SDK confirme la recompensa.
+// En la web se muestra siempre el anuncio simulado. En la app (Capacitor) se muestra un video con recompensa
+// real de AdMob y mostrarAnuncio() resuelve true solo si el SDK confirmó la recompensa (false si lo cerraron antes).
+// Si AdMob falla o no hay anuncio disponible, se cae al anuncio simulado para no bloquear a nadie.
 import { maia } from './arte.js';
 import { t } from './i18n.js';
 
 const DURACION = 3000;
+
+// TODO: reemplazar por los IDs reales de HUMAIA (IDs de prueba oficiales de Google). testing:false en producción.
+export const ADMOB = {
+  android: { app: 'ca-app-pub-3940256099942544~3347511713', rewarded: 'ca-app-pub-3940256099942544/5224354917' },
+  ios: { app: 'ca-app-pub-3940256099942544~1458002511', rewarded: 'ca-app-pub-3940256099942544/1712485313' },
+  testing: true
+};
+const nativo = () => !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+const plugin = () => (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.AdMob) || null;
+const plataforma = () => (window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'ios' ? 'ios' : 'android');
+let listo = null;
+
+// Consentimiento (UMP) + inicialización de AdMob. Solo en la app; en la web no hace nada.
+export function iniciarAnuncios() {
+  const A = nativo() && plugin();
+  if (!A) return Promise.resolve(false);
+  if (listo) return listo;
+  listo = (async () => {
+    try { const c = await A.requestConsentInfo(); if (c && c.isConsentFormAvailable && c.status === 'REQUIRED') await A.showConsentForm(); } catch (e) { console.warn('UMP', e); }
+    if (plataforma() === 'ios') try { const s = await A.trackingAuthorizationStatus(); if (s && s.status === 'notDetermined') await A.requestTrackingAuthorization(); } catch (e) { /* nada */ }
+    try { await A.initialize({ initializeForTesting: ADMOB.testing, testingDevices: [] }); return true; } catch (e) { console.warn('AdMob init', e); return false; }
+  })();
+  return listo;
+}
+
+// Video con recompensa real. Resuelve true (recompensado), false (cerrado sin recompensa) o null (no se pudo mostrar).
+async function videoReal() {
+  const A = nativo() && plugin();
+  if (!A) return null;
+  await iniciarAnuncios();
+  const hs = [];
+  try {
+    return await new Promise(async resolve => {
+      let premio = false, fin = false;
+      const cerrar = v => { if (!fin) { fin = true; resolve(v); } };
+      const on = async (ev, fn) => { try { hs.push(await A.addListener(ev, fn)); } catch (e) { /* nada */ } };
+      await on('onRewardedVideoAdReward', () => { premio = true; });
+      await on('onRewardedVideoAdDismissed', () => cerrar(premio));
+      await on('onRewardedVideoAdFailedToLoad', () => cerrar(premio ? true : null));
+      await on('onRewardedVideoAdFailedToShow', () => cerrar(premio ? true : null));
+      setTimeout(() => cerrar(premio ? true : null), 20000); // sin respuesta: no dejar al jugador colgado
+      try {
+        await A.prepareRewardVideoAd({ adId: ADMOB[plataforma()].rewarded, isTesting: ADMOB.testing });
+        await A.showRewardVideoAd();
+      } catch (e) { console.warn('rewarded', e); cerrar(premio ? true : null); }
+    });
+  } finally { hs.forEach(h => { try { h.remove(); } catch (e) { /* nada */ } }); }
+}
 const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 
-export function mostrarAnuncio({ titulo = t('anuncio.titulo'), subtitulo = '', frase = '', recompensa = '' } = {}) {
+// Devuelve una promesa que resuelve true si corresponde dar la recompensa.
+export async function mostrarAnuncio(opts = {}) {
+  const r = await videoReal();
+  if (r !== null) return r;
+  return simulado(opts);
+}
+
+function simulado({ titulo = t('anuncio.titulo'), subtitulo = '', frase = '', recompensa = '' } = {}) {
   return new Promise(resolve => {
     const capa = document.createElement('div');
     capa.className = 'capa capa-anuncio';
@@ -53,7 +109,7 @@ export function mostrarAnuncio({ titulo = t('anuncio.titulo'), subtitulo = '', f
     boton.addEventListener('click', () => {
       capa.classList.remove('visible');
       setTimeout(() => capa.remove(), 260);
-      resolve();
+      resolve(true);
     });
   });
 }

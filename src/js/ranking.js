@@ -147,7 +147,8 @@ export const ordenarTabla = js => js.sort((a, b) => b.puntos - a.puntos || (a.or
 const CLAVE = 'human.liga.v3';
 const VIEJAS = ['human.liga.v2', 'human.ranking.v1'];
 const enNavegador = typeof window !== 'undefined' && typeof localStorage !== 'undefined';
-export const API_BASE = enNavegador && window.Capacitor ? 'https://human-ecru.vercel.app/api/v1' : '/api/v1';
+// Dentro de la app (Capacitor) la página vive en https://localhost: la API se llama con URL absoluta.
+export const API_BASE = enNavegador && window.Capacitor ? 'https://humaia.chaccal.com/api/v1' : '/api/v1';
 
 function leer() {
   try { return JSON.parse(localStorage.getItem(CLAVE)) || {}; } catch (e) { return {}; }

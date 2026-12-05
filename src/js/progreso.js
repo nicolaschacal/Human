@@ -1,9 +1,9 @@
 // Progreso del jugador en localStorage (siempre con try/catch).
 const CLAVE = 'human.progreso.v1';
 
-// TEMPORAL (revisión de diseño): todos los mundos y agendas desbloqueados.
-// Poner en false para volver a la progresión normal.
-const DESBLOQUEAR_TODO = true;
+// Todos los mundos y agendas desbloqueados (solo para revisión de diseño). Debe quedar en false.
+const DESBLOQUEAR_TODO = false;
+const enApp = () => !!(typeof window !== 'undefined' && window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 
 function vacio() {
   return { estrellas: {}, tutorialVisto: false, inicioVisto: false, memosVistos: [], kpi: 0, sonido: true, dias: [], mejorRacha: 0 };
@@ -20,7 +20,7 @@ export function cargarProgreso() {
     estado = vacio();
   }
   try {
-    desbloquearTodo = DESBLOQUEAR_TODO || new URLSearchParams(location.search).has('todo');
+    desbloquearTodo = DESBLOQUEAR_TODO || (!enApp() && new URLSearchParams(location.search).has('todo'));
   } catch (e) { /* nada */ }
   return estado;
 }

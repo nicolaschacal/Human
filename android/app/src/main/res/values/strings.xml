@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">HUMAIA Inc.</string>
+    <string name="title_activity_main">HUMAIA Inc.</string>
+    <string name="package_name">com.nicolaschacal.humaia</string>
+    <string name="custom_url_scheme">com.nicolaschacal.humaia</string>
+</resources>

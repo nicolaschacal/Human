@@ -23,7 +23,7 @@
         <!-- AdMob: ID de aplicación. TODO: reemplazar por los IDs reales de HUMAIA (este es el ID de prueba oficial de Google). -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="ca-app-pub-3940256099942544~3347511713"
+            android:value="ca-app-pub-5234060487291612~6330201981"
         />
 
         <provider

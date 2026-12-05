@@ -8,9 +8,10 @@ import { t } from './i18n.js';
 
 const DURACION = 3000;
 
-// TODO: reemplazar por los IDs reales de HUMAIA (IDs de prueba oficiales de Google). testing:false en producción.
+// Android: IDs reales de la app "HUMAIA Inc." en AdMob (cuenta Chaccal Games). iOS: IDs de prueba de Google hasta crear la app de iOS.
+// testing:true = modo prueba (anuncios de prueba aunque los IDs sean reales). Pasar a false al publicar en producción.
 export const ADMOB = {
-  android: { app: 'ca-app-pub-3940256099942544~3347511713', rewarded: 'ca-app-pub-3940256099942544/5224354917', interstitial: 'ca-app-pub-3940256099942544/1033173712' },
+  android: { app: 'ca-app-pub-5234060487291612~6330201981', rewarded: 'ca-app-pub-5234060487291612/9593438385', interstitial: 'ca-app-pub-5234060487291612/7942666550' },
   ios: { app: 'ca-app-pub-3940256099942544~1458002511', rewarded: 'ca-app-pub-3940256099942544/1712485313', interstitial: 'ca-app-pub-3940256099942544/4411468910' },
   testing: true
 };

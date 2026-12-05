@@ -2,17 +2,17 @@
   "appId": "com.nicolaschacal.humaia",
   "appName": "HUMAIA Inc.",
   "webDir": "www",
-  "backgroundColor": "#F5F4F9",
+  "backgroundColor": "#FFC83D",
   "android": {
-    "backgroundColor": "#F5F4F9",
+    "backgroundColor": "#FFC83D",
     "allowMixedContent": false,
     "adjustMarginsForEdgeToEdge": "force"
   },
   "plugins": {
     "SplashScreen": {
-      "launchShowDuration": 1000,
+      "launchShowDuration": 0,
       "launchAutoHide": true,
-      "backgroundColor": "#F5F4F9",
+      "backgroundColor": "#FFC83D",
       "showSpinner": false,
       "androidScaleType": "CENTER_INSIDE"
     },

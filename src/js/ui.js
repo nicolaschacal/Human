@@ -525,6 +525,7 @@ function bienvenida() {
   const dur = Math.max(0, finBienvenida - performance.now());
   setTimeout(() => {
     s.classList.add('sale');
+    document.documentElement.classList.remove('arranque');
     if (meta) meta.content = '#FFFFFF';
     setTimeout(() => s.remove(), 450);
   }, dur);

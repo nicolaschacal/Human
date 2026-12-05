@@ -513,6 +513,8 @@ button:focus-visible { outline: 3px solid var(--R); outline-offset: 2px; }
 .anuncio-recompensa { margin: 0; text-align: center; font-size: 14px; font-weight: 800; color: #C9CBE0; }
 
 /* ---------- Bienvenida (estilo splash) ---------- */
+/* Hasta que aparece la bienvenida, todo amarillo: empalma con el arranque nativo sin destello gris. */
+html.arranque, html.arranque body { background: #FFC83D; }
 .bienvenida { position: fixed; inset: 0; z-index: 100; background: #FFC83D; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 34px; transition: opacity .4s ease, transform .4s ease; }
 .bienvenida.sale { opacity: 0; transform: scale(1.04); pointer-events: none; }
 .bienvenida-cara { width: 188px; animation: pop .6s cubic-bezier(.3,1.4,.5,1) both; }

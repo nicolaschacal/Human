@@ -789,7 +789,7 @@ export function pantallaMapa(pisoInicial) {
       // El tamaño del tablero es sorpresa: las hechas muestran sus sellos y el resto solo el número.
       const pie = est && !actual ? `<span class="cal-sellos" aria-hidden="true">${Array.from({ length: est }, (_, k) => `<i style="--s:${k}">${ESTRELLA_MINI}</i>`).join('')}</span>` : '';
       const esEval = nv.evento === 'evaluacion';
-      const extraEval = esEval ? `<small class="cal-rotulo" aria-hidden="true">${esc(t('eval.cal.rotulo'))}</small>${'<i class="ev-brillo" aria-hidden="true"></i><i class="ev-chispa" style="--cx:-7px;--cy:-5px"></i><i class="ev-chispa" style="--cx:calc(100% - 3px);--cy:14px;--cd:.8s"></i><i class="ev-chispa" style="--cx:-3px;--cy:calc(100% - 12px);--cd:1.6s"></i>'}` : '';
+      const extraEval = esEval ? `<small class="cal-rotulo" aria-hidden="true">${esc(t('eval.cal.rotulo'))}</small>${'<i class="ev-brillo" aria-hidden="true"></i>'}` : '';
       return `<button class="cal-dia ${clase}${esEval ? ' evento' : ''}" style="--k:${ni};--d:${Math.floor(ni / cols) + ni % cols};grid-row:${Math.floor(ni / cols) + 2};grid-column:${ni % cols + 1}" data-mundo="${mi}" data-nivel="${ni}" aria-label="${t('mapa.agenda', { n: nv.n })}${est ? t('mapa.sellos', { n: est }) : ''}${ab ? '' : t('mapa.bloqueada')}${clase.includes('en-curso') ? t('mapa.enCurso') : ''}${esEval ? t('eval.mapa') : ''}"${esEval ? ` title="${esc(t('eval.nombre'))}"` : ''}><b>${nv.n}</b>${pie}${extraEval}</button>`;
     }).join('')
       // Siempre 5 semanas (35 casillas): todos los meses miden lo mismo; las que sobran son huecos que no se tocan

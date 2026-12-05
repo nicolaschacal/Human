@@ -789,7 +789,7 @@ export function pantallaMapa(pisoInicial) {
       // El tamaño del tablero es sorpresa: las hechas muestran sus sellos y el resto solo el número.
       const pie = est && !actual ? `<span class="cal-sellos" aria-hidden="true">${Array.from({ length: est }, (_, k) => `<i style="--s:${k}">${ESTRELLA_MINI}</i>`).join('')}</span>` : '';
       const esEval = nv.evento === 'evaluacion';
-      const extraEval = esEval ? `<small class="cal-rotulo" aria-hidden="true">${esc(t('eval.cal.rotulo'))}</small>${ab ? '<i class="ev-chispa" style="--cx:-7px;--cy:-5px"></i><i class="ev-chispa" style="--cx:calc(100% - 3px);--cy:14px;--cd:.8s"></i><i class="ev-chispa" style="--cx:-3px;--cy:calc(100% - 12px);--cd:1.6s"></i>' : ''}` : '';
+      const extraEval = esEval ? `<small class="cal-rotulo" aria-hidden="true">${esc(t('eval.cal.rotulo'))}</small>${'<i class="ev-brillo" aria-hidden="true"></i><i class="ev-chispa" style="--cx:-7px;--cy:-5px"></i><i class="ev-chispa" style="--cx:calc(100% - 3px);--cy:14px;--cd:.8s"></i><i class="ev-chispa" style="--cx:-3px;--cy:calc(100% - 12px);--cd:1.6s"></i>'}` : '';
       return `<button class="cal-dia ${clase}${esEval ? ' evento' : ''}" style="--k:${ni};--d:${Math.floor(ni / cols) + ni % cols};grid-row:${Math.floor(ni / cols) + 2};grid-column:${ni % cols + 1}" data-mundo="${mi}" data-nivel="${ni}" aria-label="${t('mapa.agenda', { n: nv.n })}${est ? t('mapa.sellos', { n: est }) : ''}${ab ? '' : t('mapa.bloqueada')}${clase.includes('en-curso') ? t('mapa.enCurso') : ''}${esEval ? t('eval.mapa') : ''}"${esEval ? ` title="${esc(t('eval.nombre'))}"` : ''}><b>${nv.n}</b>${pie}${extraEval}</button>`;
     }).join('')
       // Siempre 5 semanas (35 casillas): todos los meses miden lo mismo; las que sobran son huecos que no se tocan
@@ -813,11 +813,15 @@ export function pantallaMapa(pisoInicial) {
     if (iEval >= 0) {
       const nvE = m.niveles[iEval];
       banda = `<i class="cal-semana" style="grid-row:${Math.floor(iEval / cols) + 2}" aria-hidden="true"></i>`;
-      if (!estrellasDe(nvE.id)) {
-        const faltan = sig.mi === mi ? Math.max(0, nvE.n - m.niveles[sig.ni].n) : null;
-        const cuando = faltan === null ? t('eval.cal.dom') : faltan === 0 ? t('eval.cal.hoy') : faltan === 1 ? t('eval.cal.falta1') : t('eval.cal.faltan', { n: faltan });
+      // El ticket solo se ve durante la semana del evento (desde el lunes 22 hasta aprobarla).
+      const lunes = iEval - (iEval % cols);
+      const enSemana = sig.mi === mi && sig.ni >= lunes && sig.ni <= iEval;
+      if (!estrellasDe(nvE.id) && enSemana) {
+        const faltan = Math.max(0, nvE.n - m.niveles[sig.ni].n);
+        const cuando = faltan === 0 ? t('eval.cal.hoy') : faltan === 1 ? t('eval.cal.falta1') : t('eval.cal.faltan', { n: faltan });
         const cerrado = !nivelDesbloqueado(ms, mi, iEval);
-        ticket = `<button class="cal-ticket${cerrado ? ' cerrado' : ''}" data-mundo="${mi}" data-nivel="${iEval}" aria-label="${esc(t('eval.nombre') + '. ' + cuando)}"><span class="tk-maia">${maiaMini('sospechosa')}</span><span class="tk-t"><small>${esc(t('eval.tag'))}</small><b>${esc(t('eval.nombre'))}</b><span>${esc(cuando)}</span></span><i class="tk-x2" aria-hidden="true">×2</i><i class="tk-brillo" aria-hidden="true"></i></button>`;
+        // Tocarlo lleva a la agenda pendiente más próxima de la semana (o a la evaluación si ya toca).
+        ticket = `<button class="cal-ticket${cerrado && sig.ni === iEval ? ' cerrado' : ''}" data-mundo="${mi}" data-nivel="${sig.ni}" aria-label="${esc(t('eval.nombre') + '. ' + cuando)}"><span class="tk-maia">${maiaMini('sospechosa')}</span><span class="tk-t"><small>${esc(t('eval.tag'))}</small><b>${esc(t('eval.nombre'))}</b><span>${esc(cuando)}</span></span><i class="tk-x2" aria-hidden="true">×2</i><i class="tk-brillo" aria-hidden="true"></i></button>`;
       }
     }
     return `

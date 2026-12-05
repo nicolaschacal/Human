@@ -273,6 +273,7 @@
  "av.maia-auricular": "MAIA con auricolare",
  "editar.nombre": "NOME",
  "editar.nombreAria": "Nome",
+ "editar.nombreEnUso": "Un altro dipendente ha già questo nome. Scegline un altro.",
  "editar.foto": "Foto",
  "editar.marco": "Cornice",
  "editar.nota": "Le cornici si sbloccano a ogni promozione di lega.",

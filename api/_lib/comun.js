@@ -4,7 +4,7 @@ import { neon } from '@neondatabase/serverless';
 import { createHash, randomBytes } from 'node:crypto';
 import { createRequire } from 'node:module';
 import {
-  DIVISIONES, TAM_GRUPO, MARCO_IDS, botsDe, ordenarTabla, zonasDe, semanaDe, iniciales
+  DIVISIONES, TAM_GRUPO, MARCO_IDS, botsDe, ordenarTabla, zonasDe, semanaDe, iniciales, nombreJugadorPorDefecto
 } from '../../src/js/ranking.js';
 
 let _sql = null;
@@ -155,12 +155,15 @@ async function tablaGrupo(g, frac, yoId, extra = null) {
     FROM inscripciones i JOIN jugadores j ON j.id = i.jugador_id WHERE i.grupo_id = ${g.id}` : [];
   const filas = reales.map(r => fila(r, r.puntos, Number(r.orden), r.id === yoId));
   if (extra) filas.push(fila(extra, 0, Number.MAX_SAFE_INTEGER, true));
-  const bots = botsDe(`${g.semana}|${g.division}|${g.numero}`, g.division, Math.max(0, TAM_GRUPO - filas.length), frac);
+  // Nombre visible de los reales: sin nombre propio ('Empleado') el cliente muestra "id" + legajo de 6 cifras.
+  const visible = j => (j.nombre === 'Empleado' ? nombreJugadorPorDefecto(j.legajo) : j.nombre).toLowerCase();
+  const evitar = new Set([...reales, ...(extra ? [extra] : [])].map(visible));
+  const bots = botsDe(`${g.semana}|${g.division}|${g.numero}`, g.division, Math.max(0, TAM_GRUPO - filas.length), frac, evitar);
   return ordenarTabla([...bots, ...filas]);
 }
 function fila(j, puntos, orden, esVos) {
   return {
-    id: `j${j.legajo}`, _uuid: j.id, nombre: j.nombre, iniciales: esVos ? 'VOS' : iniciales(j.nombre),
+    id: `j${j.legajo}`, _uuid: j.id, nombre: j.nombre, iniciales: esVos ? 'VOS' : iniciales(j.nombre === 'Empleado' ? nombreJugadorPorDefecto(j.legajo) : j.nombre),
     color: esVos ? '#FFC83D' : ['#1FB59A', '#8B6CF6', '#FF8A5B', '#1E2140', '#F0AE1F', '#4A4F6E'][j.legajo % 6],
     avatar: j.avatar, marco: j.marco, puntos, esVos, bot: false, orden
   };

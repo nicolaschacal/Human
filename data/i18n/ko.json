@@ -273,6 +273,7 @@
  "av.maia-auricular": "헤드셋 낀 MAIA",
  "editar.nombre": "이름",
  "editar.nombreAria": "이름",
+ "editar.nombreEnUso": "이미 다른 직원이 쓰는 이름입니다. 다른 이름을 골라 주세요.",
  "editar.foto": "사진",
  "editar.marco": "프레임",
  "editar.nota": "프레임은 리그 승진 때마다 열립니다.",

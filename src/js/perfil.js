@@ -33,12 +33,17 @@ function guardar() {
 
 export function perfil() { return { ...cargar() }; }
 // El nombre por defecto se muestra en el idioma elegido (se guarda siempre como NOMBRE_DEFECTO).
-export const nombreMostrado = n => (n === NOMBRE_DEFECTO ? t('perfil.empleado') : n);
+// Sin nombre propio se muestra "id" + legajo (único, lo asigna el servidor), igual en todos los idiomas: "id004821".
+export const nombreLegajo = n => 'id' + String(n).padStart(6, '0');
+export const nombreMostrado = n => (n === NOMBRE_DEFECTO ? nombreLegajo(cargar().legajo) : n);
 export const numeroLegajo = () => String(cargar().legajo).padStart(6, '0');
 
 export function limpiarNombre(txt) {
   const n = String(txt || '').replace(/\s+/g, ' ').trim().slice(0, NOMBRE_MAX);
-  return !n || n === t('perfil.empleado') ? NOMBRE_DEFECTO : n;
+  if (!n || n === t('perfil.empleado')) return NOMBRE_DEFECTO;
+  // "id" + el propio legajo es el nombre por defecto; cualquier otro "id123…" está reservado y el servidor lo rechaza.
+  const m = /^id(\d+)$/i.exec(n);
+  return m && Number(m[1]) === cargar().legajo ? NOMBRE_DEFECTO : n;
 }
 
 export function guardarCredencial({ nombre, avatar, marco }) {

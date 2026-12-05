@@ -273,6 +273,7 @@
  "av.maia-auricular": "MAIA avec casque",
  "editar.nombre": "NOM",
  "editar.nombreAria": "Nom",
+ "editar.nombreEnUso": "Un autre employé a déjà ce nom. Choisis-en un autre.",
  "editar.foto": "Photo",
  "editar.marco": "Cadre",
  "editar.nota": "Les cadres se débloquent à chaque promotion de ligue.",

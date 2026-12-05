@@ -7,14 +7,14 @@ import {
 import { crearTablero, etiquetas } from './tablero.js';
 import { crearAyuda } from './pistas.js';
 import { mostrarAnuncio } from './anuncios.js';
-import { obtenerLiga, registrarPuntos, calcularPuntos, formatoCierre, marcarResultadoVisto, DIVISIONES } from './ranking.js';
+import { obtenerLiga, sincronizarCredencial, registrarPuntos, calcularPuntos, formatoCierre, marcarResultadoVisto, DIVISIONES } from './ranking.js';
 import {
   estrellasDe, registrarVictoria, tutorialVisto, marcarTutorial, inicioVisto, marcarInicio, memoVisto, marcarMemo,
   mundoDesbloqueado, nivelDesbloqueado, siguientePendiente, sumarKPI, kpiTotal,
   registrarDia, rachaDias, mejorRacha, calendarioAsistencia, presenteHoy, primerDia
 } from './progreso.js';
 import { AVATARES, MARCOS, avatarHTML, marcoPorId, nombreAvatar, nombreMarco } from './avatares.js';
-import { perfil, numeroLegajo, guardarCredencial, notarDivision, registrarPartida, nombreMostrado, NOMBRE_MAX } from './perfil.js';
+import { perfil, numeroLegajo, guardarCredencial, notarDivision, registrarPartida, nombreMostrado, nombreLegajo, NOMBRE_DEFECTO, NOMBRE_MAX } from './perfil.js';
 import { t, tx, tn, ta, lang, LANGS, setLang, fmtNum, diaCorto, horaTxt } from './i18n.js';
 import { estadoLogros, revisarLogros, iconoLogro } from './logros.js';
 import { estadoCuenta, iniciarSesion, eliminarCuenta } from './cuenta.js';
@@ -33,7 +33,9 @@ const COLS_PISO = { 5: 5, 6: 6 }; // respaldo para datos viejos (un tamaño por 
 // Nombres de divisiones (div.<id>) y de los compañeros de relleno ("Legajo 1234")
 const nombreDivisionId = (id, def) => tx('div.' + id, def);
 const nombreDivision = id => nombreDivisionId(id, (DIVISIONES.find(x => x.id === id) || DIVISIONES[0]).nombre);
-const nombreBot = n => { const m = /^Legajo (\d+)$/.exec(n); return m ? t('liga.bot', { n: m[1] }) : n; };
+// Otros jugadores reales sin nombre propio llegan como 'Empleado' con id j<legajo>: se muestran como id + legajo (6 cifras).
+const nombreRival = j => (j.nombre === NOMBRE_DEFECTO && /^j(\d+)$/.test(j.id || '') ? nombreLegajo(+j.id.slice(1)) : nombreBot(j.nombre));
+const nombreBot = n => String(n).replace(/^Legajo (\d+)$/, 'id$1'); // ligas viejas guardadas con "Legajo 0592"
 const nombrePiso = m => tx('mundo.' + m.id + '.nombre', m.nombre);
 const subPiso = m => tx('mundo.' + m.id + '.sub', m.sub || t('mundo.otro'));
 // Respaldo si data/frases.json no trae 'mapa'
@@ -1554,8 +1556,8 @@ function pantallaRanking({ registro = null, ganados = 0, mi = 0 }) {
   const filaHTML = (j, puesto, zonas, total) => `<li class="rk-fila ${j.esVos ? 'vos' : ''} ${zonaDe(puesto, zonas, total)}" data-id="${esc(j.id)}" style="--n:${puesto % 14}">
       ${j.esVos ? '<i class="rk-sombra" aria-hidden="true"></i>' : ''}
       <span class="rk-puesto">${puesto}</span>
-      ${j.esVos ? avatarHTML(yo.avatar, 34, { marco: yo.marco, clase: 'rk-av' }) : `<span class="rk-avatar" style="--c:${j.color}">${esc(j.iniciales)}</span>`}
-      <span class="rk-nombre">${esc(j.esVos ? nombreMostrado(yo.nombre) : nombreBot(j.nombre))}${j.esVos ? `<small class="rk-vos">${t('liga.vos')}</small>` : ''}</span>
+      ${j.esVos ? avatarHTML(yo.avatar, 34, { marco: yo.marco, clase: 'rk-av' }) : j.foto ? avatarHTML(j.avatar, 34, { marco: j.marco, clase: 'rk-av' }) : `<span class="rk-avatar" style="--c:${j.color}">${esc(j.iniciales)}</span>`}
+      <span class="rk-nombre">${esc(j.esVos ? nombreMostrado(yo.nombre) : nombreRival(j))}${j.esVos ? `<small class="rk-vos">${t('liga.vos')}</small>` : ''}</span>
       <span class="rk-puntos">${fmt(j.puntos)}</span>
     </li>`;
   const SEP = {
@@ -2183,8 +2185,23 @@ function abrirEditarCredencial() {
   input.addEventListener('pointerdown', ev => ev.stopPropagation());
   input.addEventListener('keydown', ev => { if (ev.key === 'Enter') input.blur(); });
   c.querySelector('.boton-cerrar').addEventListener('click', m.cerrar);
-  c.querySelector('.guardar-cred').addEventListener('click', () => {
-    guardarCredencial({ nombre: input.value, avatar, marco });
+  c.querySelector('.guardar-cred').addEventListener('click', async ev => {
+    const boton = ev.currentTarget;
+    const antes = perfil();
+    const ahora = guardarCredencial({ nombre: input.value, avatar, marco });
+    if (ahora.nombre !== antes.nombre && ahora.nombre !== NOMBRE_DEFECTO) {
+      // Nombre propio nuevo: el servidor confirma que no lo tiene otro jugador; si está en uso, se conserva el anterior.
+      boton.disabled = true;
+      const r = await sincronizarCredencial();
+      boton.disabled = false;
+      if (r === 'en-uso' || perfil().nombre !== ahora.nombre) {
+        guardarCredencial({ nombre: antes.nombre, avatar: antes.avatar, marco: antes.marco });
+        input.value = nombreMostrado(antes.nombre);
+        sonar('error'); vibrar('error');
+        aviso(t('editar.nombreEnUso'));
+        return;
+      }
+    }
     sonar('sello'); vibrar('exito');
     m.cerrar();
     if (pestanaActual === 'legajo') setTimeout(() => {

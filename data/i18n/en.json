@@ -273,6 +273,7 @@
  "av.maia-auricular": "MAIA with headset",
  "editar.nombre": "NAME",
  "editar.nombreAria": "Name",
+ "editar.nombreEnUso": "Another employee already has that name. Pick another.",
  "editar.foto": "Photo",
  "editar.marco": "Frame",
  "editar.nota": "Frames unlock with each league promotion.",

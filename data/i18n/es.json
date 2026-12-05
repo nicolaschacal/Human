@@ -273,6 +273,7 @@
  "av.maia-auricular": "MAIA con auricular",
  "editar.nombre": "NOMBRE",
  "editar.nombreAria": "Nombre",
+ "editar.nombreEnUso": "Ese nombre ya lo usa otro empleado. Elegí otro.",
  "editar.foto": "Foto",
  "editar.marco": "Marco",
  "editar.nota": "Los marcos se desbloquean con cada ascenso de liga.",

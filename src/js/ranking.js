@@ -17,7 +17,7 @@
 // las funciones puras (calcularPuntos, semanaDe, botsDe, ordenarTabla, zonasDe, DIVISIONES) para que la
 // fórmula y los bots sean idénticos en los dos lados. Todo lo que toca window/localStorage está en
 // funciones del cliente. Sin red: muestra la última tabla guardada y encola las partidas para reenviarlas.
-import { perfil, fijarLegajo } from './perfil.js';
+import { perfil, fijarLegajo, guardarCredencial, NOMBRE_DEFECTO } from './perfil.js';
 
 export const TAM_GRUPO = 30;
 export const ZONA = 5;
@@ -77,24 +77,62 @@ function rng(semilla) {
   let a = semilla >>> 0;
   return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
-export const iniciales = n => /^Legajo/.test(n) ? n.slice(-2) : n.split(/\s+/).map(p => p[0]).join('').slice(0, 2).toUpperCase();
+// Iniciales para el círculo sin foto: "id004821" → "21"; "Ana P." → "AP"; "lucia.m" → "LM"; "Kenji" → "KE".
+export const iniciales = n => {
+  if (/^id\d/i.test(n)) return n.slice(-2);
+  const partes = String(n).replace(/[^\p{L}\s]+/gu, ' ').split(/\s+/).filter(Boolean);
+  const ini = partes.length > 1 ? partes.map(p => p[0]).join('') : (partes[0] || '?').slice(0, 2);
+  return ini.slice(0, 2).toUpperCase();
+};
+export const nombreJugadorPorDefecto = legajo => 'id' + String(legajo).padStart(6, '0');
+const nombreMostradoLocal = yo => (yo.nombre === 'Empleado' ? nombreJugadorPorDefecto(yo.legajo) : yo.nombre);
 export const zonasDe = div => ({ ascenso: div < DIVISIONES.length - 1 ? ZONA : 0, reestructuracion: div > 0 ? ZONA : 0 });
+
+// Nombres de bots: la mitad con el formato genérico "id" + 4–6 cifras (como el nombre por defecto de los jugadores) y la otra
+// mitad con usuarios como los que elige la gente. Nombres internacionales que se leen bien en los 8 idiomas.
+const NOMBRES_BOT = ['Lucia', 'Kenji', 'Marta', 'Tomas', 'Ana', 'Joaquin', 'Sofia', 'Pedro', 'Elena', 'Hugo', 'Mia', 'Leo', 'Nora', 'Diego', 'Yuki', 'Carlos',
+  'Laura', 'Mateo', 'Emma', 'Lukas', 'Chloe', 'Marco', 'Sara', 'Jin', 'Camila', 'Pablo', 'Clara', 'Nico', 'Irene', 'Andre', 'Julia', 'Sam', 'Vera', 'Omar',
+  'Alba', 'Felix', 'Noa', 'Ivan', 'Lena', 'Rafa', 'Inés', 'Dani', 'Eva', 'Theo', 'Luna', 'Bruno', 'Rosa', 'Axel', 'Maya', 'Gonzalo', 'Anja', 'Hana', 'Paula', 'Ravi'];
+const SUFIJOS_BOT = ['dev', 'ok', 'tv', 'real', 'x', 'work', 'pm', 'xx'];
+function nombreBot(q, i) {
+  if (q() < 0.5) { const cifras = 4 + Math.floor(q() * 3); return 'id' + String(Math.floor(q() * 10 ** cifras)).padStart(cifras, '0'); }
+  const n = NOMBRES_BOT[Math.floor(q() * NOMBRES_BOT.length)], minus = n.toLowerCase(), L = () => String.fromCharCode(97 + Math.floor(q() * 26));
+  const num = () => String(Math.floor(q() * 90) + 10);
+  switch (Math.floor(q() * 8)) {
+    case 0: return `${minus}.${L()}`;
+    case 1: return n;
+    case 2: return `${minus}_${num()}`;
+    case 3: return `${minus}${L().toUpperCase()}`;
+    case 4: return `${n} ${L().toUpperCase()}.`;
+    case 5: return minus;
+    case 6: return `${minus}.${SUFIJOS_BOT[Math.floor(q() * SUFIJOS_BOT.length)]}`;
+    default: return `${n}${num()}`;
+  }
+}
 
 // `cantidad` bots para la semilla (semana|división|grupo). frac = parte de la semana transcurrida (0..1):
 // sus puntos crecen durante la semana a distinto ritmo. Son más exigentes cuanto más alta la división.
-export function botsDe(semilla, division, cantidad, frac) {
+// `evitar`: nombres (en minúsculas) de los jugadores reales del grupo: un bot nunca se llama igual que uno de ellos.
+export function botsDe(semilla, division, cantidad, frac, evitar = null) {
   const r = rng(fnv(`bots|${semilla}`));
   const porPartida = 260 * (1 + 0.35 * division);
-  const bots = [];
+  const bots = [], usados = new Set(evitar || []);
   for (let i = 0; i < TAM_GRUPO - 1; i++) {
-    const nombre = `Legajo ${String(Math.floor(r() * 9900) + 100).padStart(4, '0')}`;
+    // Identidad propia de cada bot (semilla|puesto): conserva nombre y foto toda la semana, haya o no jugadores reales en el grupo.
+    const q = rng(fnv(`bot|${semilla}|${i}`));
+    let nombre = nombreBot(q);
+    const foto = q() < 0.4;
+    const fotoId = AVATAR_IDS[Math.floor(q() * AVATAR_IDS.length)];
+    const base = nombre;
+    for (let k = 2; usados.has(nombre.toLowerCase()); k++) nombre = `${base}${k}`;
+    usados.add(nombre.toLowerCase());
     const objetivo = Math.round(porPartida * (0.4 + 12 * Math.pow(r(), 1.9)));
     const ritmo = 0.55 + r() * 1.0; // < 1 madruga, > 1 junta todo el viernes
     const color = COLORES[Math.floor(r() * COLORES.length)];
-    const avatar = AVATAR_IDS[Math.floor(r() * AVATAR_IDS.length)];
+    const avatar = AVATAR_IDS[Math.floor(r() * AVATAR_IDS.length)]; // (se sigue consumiendo para no mover el resto del grupo)
     const marco = r() < 0.5 ? MARCO_IDS[division] : 'ninguno';
     if (i < cantidad) bots.push({
-      id: `b${i}`, nombre, iniciales: iniciales(nombre), color, avatar, marco, esVos: false, bot: true,
+      id: `b${i}`, nombre, iniciales: iniciales(nombre), color, avatar: foto ? fotoId : avatar, foto, marco, esVos: false, bot: true,
       puntos: Math.round(objetivo * (0.03 + 0.97 * Math.pow(Math.max(0, Math.min(1, frac)), ritmo))), orden: -1
     });
   }
@@ -142,19 +180,26 @@ async function api(ruta, { metodo = 'GET', cuerpo, token } = {}) {
 // Alta / actualización del jugador anónimo (uuid del dispositivo + token). Además manda los cambios
 // de nombre, foto y marco del Legajo: se compara con lo último sincronizado en cada llamada.
 let enCurso = null;
-function asegurarJugador() {
+function asegurarJugador(estricto = false) {
   if (enCurso) return enCurso;
   enCurso = (async () => {
     const d = leer();
     const yo = perfil();
-    const cred = { nombre: yo.nombre, avatar: yo.avatar, marco: yo.marco };
-    const firma = JSON.stringify(cred);
+    let cred = { nombre: yo.nombre, avatar: yo.avatar, marco: yo.marco };
+    let firma = JSON.stringify(cred);
     if (d.token && d.sync === firma) return d;
     if (!d.id) d.id = uuid();
     let r;
     try {
       r = await api('/jugador', { metodo: 'POST', token: d.token, cuerpo: { id: d.id, legajo: yo.legajo, ...cred } });
     } catch (e) {
+      if (e.status === 409 && e.message === 'nombre-en-uso') {
+        // Otro jugador ya tiene ese nombre. En la edición manual se avisa; en segundo plano se vuelve al nombre por defecto.
+        if (estricto) throw e;
+        guardarCredencial({ nombre: NOMBRE_DEFECTO });
+        cred = { ...cred, nombre: NOMBRE_DEFECTO }; firma = JSON.stringify(cred);
+        r = await api('/jugador', { metodo: 'POST', token: d.token, cuerpo: { id: d.id, legajo: yo.legajo, ...cred } });
+      } else
       if (e.status === 409 || e.status === 401) { // id tomado o token perdido: identidad nueva
         d.id = uuid(); d.token = null;
         r = await api('/jugador', { metodo: 'POST', cuerpo: { id: d.id, legajo: yo.legajo, ...cred } });
@@ -168,6 +213,11 @@ function asegurarJugador() {
     return d;
   })().finally(() => { enCurso = null; });
   return enCurso;
+}
+
+// Manda ya la credencial al servidor (al guardar el Legajo). 'ok' | 'en-uso' (el nombre lo tiene otro jugador) | 'sin-red'.
+export async function sincronizarCredencial() {
+  try { await asegurarJugador(true); return 'ok'; } catch (e) { return e.message === 'nombre-en-uso' ? 'en-uso' : 'sin-red'; }
 }
 
 // Partidas pendientes (sin red): se reenvían en orden antes de cualquier otro pedido.
@@ -189,7 +239,7 @@ function ligaLocal(d) {
   const yo = perfil();
   const mis = d.mejores && d.mejores.semana === s.id ? Object.values(d.mejores.niveles).reduce((a, b) => a + b, 0) : 0;
   const frac = (Date.now() - s.inicio) / (s.cierre - s.inicio);
-  const jugadores = ordenarTabla([...botsDe(`${s.id}|local`, 0, TAM_GRUPO - 1, frac),
+  const jugadores = ordenarTabla([...botsDe(`${s.id}|local`, 0, TAM_GRUPO - 1, frac, new Set([nombreMostradoLocal(yo).toLowerCase()])),
     { id: 'vos', nombre: yo.nombre, iniciales: 'VOS', color: '#FFC83D', avatar: yo.avatar, marco: yo.marco, puntos: mis, esVos: true, orden: 1 }]);
   return { semana: { id: s.id, cierre: s.cierre }, division: { id: 'pasante', nombre: 'Pasante', nivel: 0, total: DIVISIONES.length },
     grupo: { numero: 1 }, zonas: zonasDe(0), jugadores, resultadoAnterior: null, sinConexion: true, local: true };

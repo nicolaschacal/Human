@@ -273,6 +273,7 @@
  "av.maia-auricular": "MAIA com fone",
  "editar.nombre": "NOME",
  "editar.nombreAria": "Nome",
+ "editar.nombreEnUso": "Outro funcionário já usa esse nome. Escolha outro.",
  "editar.foto": "Foto",
  "editar.marco": "Moldura",
  "editar.nota": "As molduras são desbloqueadas a cada promoção na liga.",

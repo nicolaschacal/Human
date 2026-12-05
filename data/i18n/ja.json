@@ -273,6 +273,7 @@
  "av.maia-auricular": "ヘッドセットMAIA",
  "editar.nombre": "名前",
  "editar.nombreAria": "名前",
+ "editar.nombreEnUso": "その名前はほかの社員が使用中です。別の名前にしてください。",
  "editar.foto": "写真",
  "editar.marco": "フレーム",
  "editar.nota": "フレームはリーグ昇進ごとに解放されます。",

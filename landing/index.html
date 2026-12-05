@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>HUMAIA Inc. · Un puzzle de agendas. Tu jefa es una IA.</title>
+<meta name="description" content="Un puzzle de agendas para iPhone y Android. 365 agendas, una liga semanal y una IA de Recursos Humanos que te quiere. Mucho.">
+<meta name="theme-color" content="#FFC83D">
+<meta property="og:title" content="HUMAIA Inc.">
+<meta property="og:description" content="Un puzzle de agendas. Tu jefa es una IA.">
+<meta property="og:image" content="https://humaia.chaccal.com/img/icon.png">
+<link rel="canonical" href="https://humaia.chaccal.com/">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap">
+<style>
+:root{--ink:#1E2140;--mist:#F5F4F9;--line:#E7E6EE;--gray:#6B7090;--maia:#FFC83D;--lip:#F0AE1F;--T:#1FB59A;--Tz:#14917A;--R:#8B6CF6;--Rz:#6A4BD8;--P:#FF8A5B;--Pz:#E2683A;--empty:#EEEDF4}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:#fff;color:var(--ink);font:700 17px/1.55 Nunito,system-ui,sans-serif;-webkit-font-smoothing:antialiased;padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+img,svg{max-width:100%;display:block}a{color:inherit}
+h1,h2,h3{margin:0;font-weight:900;line-height:1.08;letter-spacing:-.01em}
+.wrap{width:min(1120px,100% - 40px);margin:0 auto}
+.logo{display:inline-flex;align-items:baseline;gap:4px;font-weight:900;letter-spacing:.02em;line-height:1;text-decoration:none}
+.logo b{font-weight:900;background:var(--maia);border-radius:.28em;padding:0 .18em .03em;margin:0 .02em}
+.logo small{font-size:.45em;margin-left:2px;font-weight:800}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:58px;padding:0 30px;border-radius:18px;background:var(--maia);color:var(--ink);font:900 17px Nunito,sans-serif;letter-spacing:.06em;text-transform:uppercase;text-decoration:none;box-shadow:0 5px 0 var(--lip);transition:transform .12s,box-shadow .12s;white-space:nowrap}
+.btn:hover{transform:translateY(-2px);box-shadow:0 7px 0 var(--lip)}.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--lip)}
+.btn.small{min-height:42px;padding:0 18px;font-size:13px;border-radius:14px;box-shadow:0 3px 0 var(--lip)}
+header.top{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+header.top .wrap{display:flex;align-items:center;gap:14px;height:64px}
+header .logo{font-size:24px}
+nav.links{margin-left:auto;display:flex;gap:22px;align-items:center}
+nav.links a:not(.btn){text-decoration:none;font:800 13px Nunito;letter-spacing:.1em;text-transform:uppercase;color:var(--gray)}nav.links a:not(.btn):hover{color:var(--ink)}
+.lsel{appearance:none;-webkit-appearance:none;background:var(--mist);color:var(--ink);border:2px solid var(--line);border-radius:99px;padding:6px 28px 6px 12px;font:800 13px Nunito;cursor:pointer;background-image:linear-gradient(45deg,transparent 50%,var(--ink) 50%),linear-gradient(135deg,var(--ink) 50%,transparent 50%);background-position:calc(100% - 14px) 52%,calc(100% - 9px) 52%;background-size:5px 5px;background-repeat:no-repeat}
+@media(max-width:760px){nav.links a.opt{display:none}}
+@media(max-width:420px){header .logo{font-size:20px}nav.links{gap:8px}.lsel{font-size:12px;padding:5px 24px 5px 9px}}
+/* hero */
+.hero{background:var(--maia);position:relative;overflow:hidden;padding:56px 0 0}
+.hero:after{content:"";position:absolute;left:0;right:0;bottom:0;height:14px;background:var(--lip);opacity:.55}
+.hero .grid{display:grid;grid-template-columns:1.1fr .9fr;gap:30px;align-items:end}
+.hero .copy{padding-bottom:64px}
+.hero .logo{font-size:clamp(46px,8vw,84px)}.hero .logo b{background:#fff}
+.hero h1{margin:0}.hero .tag{display:block;margin:22px 0 14px;font-size:clamp(24px,3.4vw,36px);font-weight:900;line-height:1.15}
+.hero p.lead{font-size:clamp(17px,2vw,20px);max-width:36ch;margin:0 0 26px;color:#3a3c5e}
+.hero .btn{background:var(--ink);color:#fff;box-shadow:0 5px 0 #0B0D24}.hero .btn:hover{box-shadow:0 7px 0 #0B0D24}.hero .btn:active{box-shadow:0 1px 0 #0B0D24}
+.stores{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+.store{display:inline-flex;flex-direction:column;padding:8px 18px 10px;border-radius:14px;background:rgba(30,33,64,.1);border:2px solid rgba(30,33,64,.2);font:800 11px Nunito;letter-spacing:.1em;text-transform:uppercase;line-height:1.25}
+.store b{font:900 19px Nunito;letter-spacing:0;text-transform:none}
+.art{position:relative;height:540px;display:flex;justify-content:center;align-items:flex-end}
+.art .maia{width:min(320px,70%);position:absolute;left:0;bottom:-14px;z-index:2;filter:drop-shadow(0 14px 18px rgba(30,33,64,.22))}
+.phone{border-radius:34px;padding:8px;background:var(--ink);box-shadow:0 24px 44px rgba(30,33,64,.3)}
+.phone img{width:100%;height:auto;border-radius:27px}
+.art .phone{width:250px;position:absolute;right:2%;bottom:-70px;transform:rotate(5deg)}
+@media(max-width:860px){.hero .grid{grid-template-columns:1fr;text-align:center}.hero p.lead{margin-left:auto;margin-right:auto}.stores{justify-content:center}.hero .copy{padding-bottom:10px}.art{height:420px;max-width:440px;margin:0 auto;width:100%}.art .phone{width:210px;bottom:-60px}.art .maia{width:230px}}
+/* secciones */
+section{padding:84px 0}
+.kicker{display:inline-block;padding:4px 14px 5px;border-radius:99px;background:var(--ink);color:#fff;font:900 12px Nunito;letter-spacing:.16em;text-transform:uppercase}
+h2{font-size:clamp(32px,5vw,50px);margin:16px 0 12px}
+.sub{color:var(--gray);max-width:60ch;margin:0}
+.feats{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;margin-top:40px}
+.feat{background:var(--mist);border-radius:26px;padding:26px 22px 30px;box-shadow:inset 0 -5px 0 var(--line)}
+.feat .ic{width:52px;height:52px;border-radius:16px;display:flex;align-items:center;justify-content:center;margin-bottom:16px}
+.feat .ic svg{width:60%;height:60%}
+.feat:nth-child(1) .ic{background:var(--T);box-shadow:inset 0 -4px 0 var(--Tz)}.feat:nth-child(2) .ic{background:var(--R);box-shadow:inset 0 -4px 0 var(--Rz)}
+.feat:nth-child(3) .ic{background:var(--P);box-shadow:inset 0 -4px 0 var(--Pz)}.feat:nth-child(4) .ic{background:var(--maia);box-shadow:inset 0 -4px 0 var(--lip)}
+.feat h3{font-size:22px;margin-bottom:8px}.feat p{margin:0;color:var(--gray);font-size:15.5px;font-weight:700}
+@media(max-width:960px){.feats{grid-template-columns:1fr 1fr}}@media(max-width:560px){.feats{grid-template-columns:1fr}}
+/* cómo se juega */
+.how{background:var(--ink);color:#fff}.how .kicker{background:var(--maia);color:var(--ink)}.how .sub{color:#B8BAD8}
+.how .cols{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center;margin-top:36px}
+.rules p{margin:0 0 18px;font-size:19px;font-weight:800}.rules p span{display:block;color:#B8BAD8;font-size:15px;font-weight:700;margin-top:2px}
+.demo{background:#fff;color:var(--ink);border-radius:26px;padding:22px;display:grid;gap:18px}
+.row{display:flex;align-items:center;gap:8px}.row .cap{margin-left:auto;font:800 13px Nunito;padding:5px 12px;border-radius:99px}
+.row .cap.bad{background:#FDE7E9;color:#C2323D}.row .cap.good{background:#DDF5EF;color:#0F7A66}
+.tiles{display:flex;gap:7px}
+.t{width:46px;height:46px;border-radius:13px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.t svg{width:54%;height:54%}
+.tT{background:var(--T);box-shadow:inset 0 -4px 0 var(--Tz)}.tR{background:var(--R);box-shadow:inset 0 -4px 0 var(--Rz)}.tP{background:var(--P);box-shadow:inset 0 -4px 0 var(--Pz)}.t0{background:var(--empty)}
+.t.x{outline:3px solid #F2545B;outline-offset:2px}
+.demo .cupo{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--gray)}
+.demo .cupo i{font-style:normal;display:inline-flex;width:28px;height:28px;border-radius:50%;background:var(--T);color:#fff;align-items:center;justify-content:center;font-weight:900;font-size:14px}
+@media(max-width:860px){.how .cols{grid-template-columns:1fr}.t{width:40px;height:40px}.row{flex-wrap:wrap}}
+@media(max-width:420px){.t{width:36px;height:36px}.tiles{gap:5px}}
+/* capturas */
+.shots{display:grid;grid-template-columns:repeat(5,1fr);gap:26px 20px;margin-top:40px;justify-items:center}
+.shots figure{margin:0;text-align:center;width:100%}.shots .phone{width:min(210px,100%);margin:0 auto}
+.shots figcaption{margin-top:16px;font:900 16px Nunito}
+@media(max-width:960px){.shots{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:18px;padding:6px 20px 24px;margin:34px -20px 0}.shots figure{flex:none;width:200px;scroll-snap-align:center}}
+.final{text-align:center;padding-top:20px}.final .box{background:var(--maia);border-radius:34px;padding:48px 26px 52px;max-width:820px;margin:0 auto;box-shadow:inset 0 -8px 0 var(--lip)}
+.final .box img{width:120px;margin:0 auto 6px}.final .sub{margin:0 auto 26px;color:#3a3c5e}.final .btn{background:var(--ink);color:#fff;box-shadow:0 5px 0 #0B0D24}
+footer{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--ink);color:#B8BAD8;padding:12px 0 calc(12px + env(safe-area-inset-bottom));font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:6px 22px;align-items:center;justify-content:space-between}
+footer nav{display:flex;gap:6px 20px;flex-wrap:wrap}footer a{color:#fff;text-decoration:none;font-weight:800}footer a:hover{text-decoration:underline}
+@media(max-width:700px){footer .wrap{justify-content:center;text-align:center}body{padding-bottom:calc(104px + env(safe-area-inset-bottom))}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="iT" viewBox="0 0 24 24"><g fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="11" rx="2"/><path d="M2 19h20"/></g></symbol>
+<symbol id="iR" viewBox="0 0 24 24"><g fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4h7A2.5 2.5 0 0 1 15 6.5v4a2.5 2.5 0 0 1-2.5 2.5H8l-3 3v-3h.5A2.5 2.5 0 0 1 3 10.5z"/><path d="M18 8.5h.5A2.5 2.5 0 0 1 21 11v4a2.5 2.5 0 0 1-2.5 2.5V20l-3-2.5H13"/></g></symbol>
+<symbol id="iP" viewBox="0 0 24 24"><g fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10h12v4a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M16 11.5h1.5a2.5 2.5 0 0 1 0 5H15.5"/><path d="M8 3.5v3M12 3.5v3"/></g></symbol>
+<symbol id="iL" viewBox="0 0 24 24"><g fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H4v1a4 4 0 0 0 4 4M16 6h4v1a4 4 0 0 1-4 4M12 13v4M8 20h8"/></g></symbol>
+<symbol id="iB" viewBox="0 0 24 24"><g fill="none" stroke="#1E2140" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></g></symbol>
+<symbol id="iC" viewBox="0 0 24 24"><g fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></g></symbol>
+</defs></svg>
+
+<header class="top"><div class="wrap">
+ <a class="logo" href="#" aria-label="HUMAIA Inc."><span>HU</span><b>MAIA</b><small>Inc.</small></a>
+ <nav class="links"><a class="opt" href="#juego" data-t="nav.game">El juego</a><a class="opt" href="#como" data-t="nav.how">Cómo se juega</a><a class="opt" href="soporte.html" data-t="nav.support">Soporte</a>
+  <select class="lsel" id="lang" aria-label="Idioma"></select><a class="btn small" href="game/" data-t="nav.play">Jugar</a></nav>
+</div></header>
+
+<main>
+<section class="hero">
+ <div class="wrap grid">
+  <div class="copy">
+   <h1><span class="logo" aria-label="HUMAIA Inc."><span>HU</span><b>MAIA</b><small>Inc.</small></span><span class="tag" data-t="tag" data-html>Un puzzle de agendas.<br>Tu jefa es una IA.</span></h1>
+   <p class="lead" data-t="hero.lead">Completá agendas sin repetir actividad y cumpliendo los cupos de Reuniones. MAIA, de Recursos Humanos, supervisa tu progreso. Con cariño.</p>
+   <a class="btn" href="game/" data-t="hero.cta">Jugar en el navegador</a>
+   <div class="stores"><span class="store"><span data-t="soon">Próximamente en</span><b>App Store</b></span><span class="store"><span data-t="soon">Próximamente en</span><b>Google Play</b></span></div>
+  </div>
+  <div class="art" aria-hidden="true">
+   <img class="maia" src="img/maia.svg" alt="" width="320" height="320">
+   <div class="phone"><img src="img/s3-hint.webp" alt="" width="540" height="1170"></div>
+  </div>
+ </div>
+</section>
+
+<section id="juego"><div class="wrap">
+ <span class="kicker" data-t="game.k">El juego</span>
+ <h2 data-t="game.h">Tu horario, resuelto por vos</h2>
+ <p class="sub" data-t="game.p">Cada agenda es una grilla de horas que se completa con Trabajo, Reunión y Pausa. Se resuelve con lógica, no con suerte. Y con la mirada de MAIA sobre la nuca.</p>
+ <div class="feats">
+  <div class="feat"><span class="ic"><svg><use href="#iT"/></svg></span><h3 data-t="f1.h">Puzzles con cupos</h3><p data-t="f1.p">Dos reglas simples y mil formas de equivocarse. Cada día y cada hora tienen su cupo de Reuniones: ni una más, ni una menos.</p></div>
+  <div class="feat"><span class="ic"><svg><use href="#iC"/></svg></span><h3 data-t="f2.h">12 meses, 365 agendas</h3><p data-t="f2.p">Un año entero de trabajo. Cada semana empieza fácil y termina mal: dificultad en diente de sierra, como la vida laboral.</p></div>
+  <div class="feat"><span class="ic"><svg><use href="#iL"/></svg></span><h3 data-t="f3.h">Liga semanal</h3><p data-t="f3.p">Competí en un grupo de 30 compañeros. Los mejores ascienden de división; el resto recibe un mensaje motivacional.</p></div>
+  <div class="feat"><span class="ic"><svg><use href="#iB"/></svg></span><h3 data-t="f4.h">Pistas que enseñan</h3><p data-t="f4.p">Un video de capacitación te marca la próxima casilla y te explica el porqué. Aprendés a deducir, no a copiar.</p></div>
+ </div>
+</div></section>
+
+<section class="how" id="como"><div class="wrap">
+ <span class="kicker" data-t="how.k">Cómo se juega</span>
+ <h2 data-t="how.h">Dos reglas. Cero excusas.</h2>
+ <p class="sub" data-t="how.p">Tocá una casilla para cambiar su actividad: Trabajo, Reunión o Pausa.</p>
+ <div class="cols">
+  <div class="rules"><p data-t="how.r1">Regla 1: nunca dos iguales seguidas, ni en filas ni en columnas. La monotonía está prohibida.</p><p data-t="how.r2">Regla 2: cada día tiene su cupo de Reuniones. El número se pone verde cuando lo cumplís.</p></div>
+  <div class="demo" aria-hidden="true">
+   <div class="row"><div class="tiles"><span class="t tP"><svg><use href="#iP"/></svg></span><span class="t tT x"><svg><use href="#iT"/></svg></span><span class="t tT x"><svg><use href="#iT"/></svg></span><span class="t tR"><svg><use href="#iR"/></svg></span><span class="t tP"><svg><use href="#iP"/></svg></span></div></div>
+   <div class="cap bad" style="margin-top:-8px;justify-self:start;font:800 13px Nunito;padding:5px 12px;border-radius:99px" data-t="how.bad">Dos Trabajos seguidos: exceso de pasión</div>
+   <div class="row"><div class="tiles"><span class="t tP"><svg><use href="#iP"/></svg></span><span class="t tT"><svg><use href="#iT"/></svg></span><span class="t tR"><svg><use href="#iR"/></svg></span><span class="t tT"><svg><use href="#iT"/></svg></span><span class="t tR"><svg><use href="#iR"/></svg></span></div></div>
+   <div class="cap good" style="margin-top:-8px;justify-self:start;font:800 13px Nunito;padding:5px 12px;border-radius:99px" data-t="how.good">Así sí: cada hora cambia</div>
+   <div class="cupo"><i>2</i><span data-t="how.cupo">Cupo de Reuniones: 2</span></div>
+  </div>
+ </div>
+</div></section>
+
+<section><div class="wrap" style="text-align:center">
+ <span class="kicker" data-t="shots.k">Así se ve</span>
+ <h2 data-t="shots.h">Recursos Humanos en tu bolsillo</h2>
+ <div class="shots">
+  <figure><div class="phone"><img src="img/s1-home.webp" alt="" width="540" height="1170"></div><figcaption data-t="c1">Bienvenido a la empresa</figcaption></figure>
+  <figure><div class="phone"><img src="img/s2-map.webp" alt="" width="540" height="1170" loading="lazy"></div><figcaption data-t="c2">Mirá tu mes</figcaption></figure>
+  <figure><div class="phone"><img src="img/s3-hint.webp" alt="" width="540" height="1170" loading="lazy"></div><figcaption data-t="c3">Pista de capacitación</figcaption></figure>
+  <figure><div class="phone"><img src="img/s4-win.webp" alt="" width="540" height="1170" loading="lazy"></div><figcaption data-t="c4">Agenda aprobada</figcaption></figure>
+  <figure><div class="phone"><img src="img/s5-league.webp" alt="" width="540" height="1170" loading="lazy"></div><figcaption data-t="c5">Tabla de productividad</figcaption></figure>
+ </div>
+</div></section>
+
+<section class="final"><div class="wrap"><div class="box">
+ <img src="img/maia-sosp.svg" alt="" width="120" height="120">
+ <h2 data-t="final.h">¿Listo para fichar?</h2>
+ <p class="sub" data-t="final.p">Probalo ahora en el navegador. Muy pronto en iPhone y Android. MAIA ya sabe que estás leyendo esto.</p>
+ <a class="btn" href="game/" data-t="final.cta">Jugar ahora</a>
+</div></div></section>
+</main>
+
+<footer><div class="wrap">
+ <div>© 2026 Chacal Games · <a href="mailto:support@chaccal.com">support@chaccal.com</a></div>
+ <nav><a href="soporte.html" data-t="foot.support">Soporte</a><a href="privacidad.html" data-t="foot.privacy">Privacidad</a><a href="terminos.html" data-t="foot.terms">Términos</a><a href="eliminar-cuenta.html" data-t="foot.delete">Eliminar cuenta</a></nav>
+</div></footer>
+
+<script>
+// Idioma: ?lang=xx, luego la elección guardada (misma clave que el juego), luego el del navegador; español por defecto.
+(function(){
+var LANGS=[['es','Español'],['en','English'],['pt','Português'],['fr','Français'],['de','Deutsch'],['it','Italiano'],['ja','日本語'],['ko','한국어']];
+var codes=LANGS.map(function(l){return l[0]});
+var saved=null;try{saved=JSON.parse(localStorage.getItem('human.lang'))}catch(e){}
+var q=new URLSearchParams(location.search).get('lang');
+var nav=(navigator.language||'es').slice(0,2);
+var lang=codes.indexOf(q)>-1?q:codes.indexOf(saved)>-1?saved:codes.indexOf(nav)>-1?nav:'es';
+var sel=document.getElementById('lang');
+sel.innerHTML=LANGS.map(function(l){return '<option value="'+l[0]+'"'+(l[0]===lang?' selected':'')+'>'+l[1]+'</option>'}).join('');
+function apply(code){
+  fetch('i18n/'+code+'.json').then(function(r){return r.json()}).then(function(d){
+    document.documentElement.lang=code;
+    document.querySelectorAll('[data-t]').forEach(function(e){var v=d[e.dataset.t];if(v==null)return;if(e.hasAttribute('data-html'))e.innerHTML=v;else e.textContent=v});
+    document.title=d.title;document.querySelector('meta[name=description]').content=d.desc;
+  });
+}
+if(lang!=='es')apply(lang);
+sel.addEventListener('change',function(){try{localStorage.setItem('human.lang',JSON.stringify(sel.value))}catch(e){}apply(sel.value)});
+})();
+</script>
+</body>
+</html>

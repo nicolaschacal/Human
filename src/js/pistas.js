@@ -71,39 +71,72 @@ export function crearAyuda(nivel, dias, horas) {
     return null;
   }
 
+  // Contradicción estructurada: { k, r, c, i } (k = clave p.roto.*; (r,c) casilla o i = fila/columna).
   function roto(G) {
-    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (!G[r][c] && cand(G, r, c).size === 0) return t('p.roto.sinOpcion', { dia: dia(r), hora: hora(c) });
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (!G[r][c] && cand(G, r, c).size === 0) return { k: 'sinOpcion', r, c };
     for (let i = 0; i < N; i++) {
-      if (enFila(G, i) > cf[i]) return t('p.roto.fPasa', { dia: dia(i) });
-      if (enCol(G, i) > cc[i]) return t('p.roto.cPasa', { hora: hora(i) });
-      if (cf[i] - enFila(G, i) > lugares(G, true, i).length) return t('p.roto.fSin', { dia: dia(i) });
-      if (cc[i] - enCol(G, i) > lugares(G, false, i).length) return t('p.roto.cSin', { hora: hora(i) });
+      if (enFila(G, i) > cf[i]) return { k: 'fPasa', i };
+      if (enCol(G, i) > cc[i]) return { k: 'cPasa', i };
+      if (cf[i] - enFila(G, i) > lugares(G, true, i).length) return { k: 'fSin', i };
+      if (cc[i] - enCol(G, i) > lugares(G, false, i).length) return { k: 'cSin', i };
     }
     return null;
   }
+  const textoRoto = b => t('p.roto.' + b.k, { dia: dia(b.r ?? b.i), hora: hora(b.c ?? b.i) });
+  const celdasRoto = b => b.k === 'sinOpcion' ? [[b.r, b.c]] : b.k[0] === 'f' ? fila(b.i) : col(b.i);
+  // Razón corta de un paso forzado (para la cadena de un supuesto).
+  function razonCorta(s) {
+    if (s.tipo === 'sandwich') return t('p.rz.sandwich');
+    if (s.tipo === 'lleno') return t(s.fila != null ? 'p.rz.lleno.f' : 'p.rz.lleno.c', { dia: dia(s.r), hora: hora(s.c) });
+    return t(s.fila != null ? 'p.rz.justo.f' : 'p.rz.justo.c', { dia: dia(s.r), hora: hora(s.c) });
+  }
+  // Propaga y devuelve { b: contradicción | null, traza: pasos forzados }.
   function propagar(G) {
-    for (let k = 0; k < 400; k++) { const b = roto(G); if (b) return b; const s = simple(G); if (!s) return null; G[s.r][s.c] = s.v; }
-    return null;
+    const traza = [];
+    for (let k = 0; k < 400; k++) {
+      const b = roto(G); if (b) return { b, traza };
+      const s = simple(G); if (!s) return { b: null, traza };
+      G[s.r][s.c] = s.v; traza.push(s);
+    }
+    return { b: null, traza };
   }
 
   // G: matriz de valores confirmados ('' = vacía). Devuelve la pista más simple o null si está completa.
   function buscar(G) {
     const s = simple(G);
     if (s) return s;
+    // Supuesto: se miran TODAS las casillas y se elige la contradicción alcanzada en menos pasos
+    // (desempate: la que queda más cerca de la casilla).
+    let mejor = null;
     for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
       if (G[r][c]) continue;
       const vivos = [], muertos = [];
       for (const v of cand(G, r, c)) {
         const H = G.map(x => x.slice()); H[r][c] = v;
-        const b = propagar(H);
-        (b ? muertos : vivos).push([v, b]);
+        const { b, traza } = propagar(H);
+        (b ? muertos : vivos).push({ v, b, traza });
       }
-      if (vivos.length === 1 && muertos.length) {
-        const [v] = vivos[0], [m, b] = muertos[0];
-        return { r, c, v, tipo: 'supuesto', zona: [...fila(r), ...col(c)], fila: r, col: c,
-          donde: t('p.donde.ambas', { dia: dia(r), hora: hora(c) }),
-          porque: t('p.sup', { m: NOM[m], b, m2: muertos[1] ? ' ' + t('p.tampoco', { m: NOM[muertos[1][0]] }) : '', v: NOM[v] }) };
+      if (vivos.length !== 1 || !muertos.length) continue;
+      for (const m of muertos) {
+        const f = m.traza[0], fin = celdasRoto(m.b);
+        const d = (x, y) => Math.abs(x - r) + Math.abs(y - c);
+        const dist = (f ? d(f.r, f.c) : 0) + Math.min(...fin.map(([x, y]) => d(x, y)));
+        const pasos = m.traza.length;
+        if (!mejor || pasos < mejor.pasos || (pasos === mejor.pasos && dist < mejor.dist)) mejor = { r, c, v: vivos[0].v, m, pasos, dist };
       }
+    }
+    if (mejor) {
+      const { r, c, v, m, pasos } = mejor, f = m.traza[0], fin = textoRoto(m.b);
+      let porque;
+      if (!f) porque = t('p.sup', { m: NOM[m.v], b: fin, v: NOM[v] });
+      else {
+        const dato = { m: NOM[m.v], dia: dia(f.r), hora: hora(f.c), a: NOM[f.v], rz: razonCorta(f), b: fin, v: NOM[v] };
+        porque = pasos === 1 ? t('p.sup1', dato)
+          : t('p.supN', { ...dato, otras: pasos === 2 ? t('p.otra1') : t('p.otraN', { n: pasos - 1 }) });
+      }
+      const zona = [[r, c], ...(f ? [[f.r, f.c]] : []), ...celdasRoto(m.b)];
+      return { r, c, v, tipo: 'supuesto', pasos, zona, fila: null, col: null,
+        donde: t('p.donde.cadena', { dia: dia(r), hora: hora(c) }), porque };
     }
     for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (!G[r][c]) {
       return { r, c, v: sol[r][c], tipo: 'respaldo', zona: [...fila(r), ...col(c)], fila: r, col: c,

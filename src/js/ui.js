@@ -812,11 +812,12 @@ export function pantallaMapa(pisoInicial) {
     let ticket = '', banda = '';
     if (iEval >= 0) {
       const nvE = m.niveles[iEval];
-      banda = `<i class="cal-semana" style="grid-row:${Math.floor(iEval / cols) + 2}" aria-hidden="true"></i>`;
       // El ticket solo se ve durante la semana del evento (desde el lunes 22 hasta aprobarla).
       const lunes = iEval - (iEval % cols);
       const enSemana = sig.mi === mi && sig.ni >= lunes && sig.ni <= iEval;
       if (!estrellasDe(nvE.id) && enSemana) {
+        // La banda de la semana, igual que el ticket, solo mientras estás en esa semana y no la aprobaste.
+        banda = `<i class="cal-semana" style="grid-row:${Math.floor(iEval / cols) + 2}" aria-hidden="true"></i>`;
         const faltan = Math.max(0, nvE.n - m.niveles[sig.ni].n);
         const cuando = faltan === 0 ? t('eval.cal.hoy') : faltan === 1 ? t('eval.cal.falta1') : t('eval.cal.faltan', { n: faltan });
         const cerrado = !nivelDesbloqueado(ms, mi, iEval);

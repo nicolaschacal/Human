@@ -60,7 +60,7 @@ export function iniciarUI(datos, app) {
   // Respuesta al tocar cualquier botón: clic suave + háptico liviano (las casillas y pestañas tienen el suyo).
   document.addEventListener('pointerdown', ev => {
     const b = ev.target.closest('button, a[href]');
-    if (!b || b.disabled || b.matches('.celda, .cal-dia, .nav-tab, [data-sin-sonido]')) return;
+    if (!b || b.disabled || b.matches('.celda, .cal-dia, .cal-ticket, .nav-tab, [data-sin-sonido]')) return;
     sonar('boton');
     vibrar('tap');
   }, true);
@@ -763,7 +763,7 @@ function abrirReglas() {
 let pisoVisto = null; // piso que estaba mirando el jugador (para volver desde otras pestañas)
 let recienAprobada = null; // agenda recién aprobada por primera vez: al volver al mapa se "sella"
 
-function pantallaMapa(pisoInicial) {
+export function pantallaMapa(pisoInicial) {
   const ms = mundos();
   const sig = siguientePendiente(ms);
   const sellar = recienAprobada;
@@ -789,10 +789,11 @@ function pantallaMapa(pisoInicial) {
       // El tamaño del tablero es sorpresa: las hechas muestran sus sellos y el resto solo el número.
       const pie = est && !actual ? `<span class="cal-sellos" aria-hidden="true">${Array.from({ length: est }, (_, k) => `<i style="--s:${k}">${ESTRELLA_MINI}</i>`).join('')}</span>` : '';
       const esEval = nv.evento === 'evaluacion';
-      return `<button class="cal-dia ${clase}${esEval ? ' evento' : ''}" style="--k:${ni};--d:${Math.floor(ni / cols) + ni % cols}" data-mundo="${mi}" data-nivel="${ni}" aria-label="${t('mapa.agenda', { n: nv.n })}${est ? t('mapa.sellos', { n: est }) : ''}${ab ? '' : t('mapa.bloqueada')}${clase.includes('en-curso') ? t('mapa.enCurso') : ''}${esEval ? t('eval.mapa') : ''}"${esEval ? ` title="${esc(t('eval.nombre'))}"` : ''}><b>${nv.n}</b>${pie}</button>`;
+      const extraEval = esEval ? `<small class="cal-rotulo" aria-hidden="true">${esc(t('eval.cal.rotulo'))}</small>${ab ? '<i class="ev-chispa" style="--cx:-7px;--cy:-5px"></i><i class="ev-chispa" style="--cx:calc(100% - 3px);--cy:14px;--cd:.8s"></i><i class="ev-chispa" style="--cx:-3px;--cy:calc(100% - 12px);--cd:1.6s"></i>' : ''}` : '';
+      return `<button class="cal-dia ${clase}${esEval ? ' evento' : ''}" style="--k:${ni};--d:${Math.floor(ni / cols) + ni % cols};grid-row:${Math.floor(ni / cols) + 2};grid-column:${ni % cols + 1}" data-mundo="${mi}" data-nivel="${ni}" aria-label="${t('mapa.agenda', { n: nv.n })}${est ? t('mapa.sellos', { n: est }) : ''}${ab ? '' : t('mapa.bloqueada')}${clase.includes('en-curso') ? t('mapa.enCurso') : ''}${esEval ? t('eval.mapa') : ''}"${esEval ? ` title="${esc(t('eval.nombre'))}"` : ''}><b>${nv.n}</b>${pie}${extraEval}</button>`;
     }).join('')
       // Siempre 5 semanas (35 casillas): todos los meses miden lo mismo; las que sobran son huecos que no se tocan
-      + Array.from({ length: Math.max(0, Math.ceil(Math.max(35, m.niveles.length) / cols) * cols - m.niveles.length) }, () => '<span class="cal-dia vacio" aria-hidden="true"></span>').join('');
+      + Array.from({ length: Math.max(0, Math.ceil(Math.max(35, m.niveles.length) / cols) * cols - m.niveles.length) }, (_, k) => { const ni = m.niveles.length + k; return `<span class="cal-dia vacio" style="grid-row:${Math.floor(ni / cols) + 2};grid-column:${ni % cols + 1}" aria-hidden="true"></span>`; }).join('');
     // Línea de MAIA: la agenda actual si está en este piso; si no, la primera pendiente del piso.
     let linea;
     // Semana de la evaluación (de lunes a domingo, hasta que se aprueba): MAIA avisa con memos del evento.
@@ -807,6 +808,18 @@ function pantallaMapa(pisoInicial) {
       linea = fraseMapa(ni % cols, cols, m.niveles[ni].n);
     }
     const sub = subPiso(m);
+    // Evento del mes: ticket dorado con cuenta regresiva mientras la evaluación no esté aprobada.
+    let ticket = '', banda = '';
+    if (iEval >= 0) {
+      const nvE = m.niveles[iEval];
+      banda = `<i class="cal-semana" style="grid-row:${Math.floor(iEval / cols) + 2}" aria-hidden="true"></i>`;
+      if (!estrellasDe(nvE.id)) {
+        const faltan = sig.mi === mi ? Math.max(0, nvE.n - m.niveles[sig.ni].n) : null;
+        const cuando = faltan === null ? t('eval.cal.dom') : faltan === 0 ? t('eval.cal.hoy') : faltan === 1 ? t('eval.cal.falta1') : t('eval.cal.faltan', { n: faltan });
+        const cerrado = !nivelDesbloqueado(ms, mi, iEval);
+        ticket = `<button class="cal-ticket${cerrado ? ' cerrado' : ''}" data-mundo="${mi}" data-nivel="${iEval}" aria-label="${esc(t('eval.nombre') + '. ' + cuando)}"><span class="tk-maia">${maiaMini('sospechosa')}</span><span class="tk-t"><small>${esc(t('eval.tag'))}</small><b>${esc(t('eval.nombre'))}</b><span>${esc(cuando)}</span></span><i class="tk-x2" aria-hidden="true">×2</i><i class="tk-brillo" aria-hidden="true"></i></button>`;
+      }
+    }
     return `
       <header class="mundo-tarjeta">
         <div>
@@ -819,9 +832,10 @@ function pantallaMapa(pisoInicial) {
           ${abierto ? `<button class="boton-memo" data-memo="${mi}" aria-label="${esc(t('mapa.leerMemo', { nombre: nombrePiso(m) }))}">${ICONO.memo}</button>` : `<span class="mundo-candado">${ICONO.candado}</span>`}
         </div>
       </header>
+      ${ticket}
       <div class="cal" style="--cols:${cols}">
-        ${ta('dia.cal').slice(0, cols).map(d => `<span class="cal-cabeza">${d}</span>`).join('')}
-        ${celdas}
+        ${ta('dia.cal').slice(0, cols).map(d => `<span class="cal-cabeza" style="grid-row:1">${d}</span>`).join('')}
+        ${banda}${celdas}
       </div>
       <div class="cal-maia">${maia(abierto ? 'hablando' : 'sospechosa', 'flota', 50)}<p class="burbuja cal-burbuja">${esc(linea)}</p></div>`;
   }
@@ -1046,10 +1060,10 @@ function pantallaMapa(pisoInicial) {
 
   el.querySelector('.boton-ajustes').addEventListener('click', abrirAjustes);
   carril.addEventListener('click', ev => {
-    const nodo = ev.target.closest('.cal-dia');
+    const nodo = ev.target.closest('.cal-dia, .cal-ticket');
     if (nodo) {
       if (nodo.classList.contains('vacio')) return;
-      if (nodo.classList.contains('bloqueado')) { reiniciarClase(nodo, 'niega'); sonar('vaciar'); vibrar('error'); return; }
+      if (nodo.classList.contains('bloqueado') || nodo.classList.contains('cerrado')) { reiniciarClase(nodo, 'niega'); sonar('vaciar'); vibrar('error'); return; }
       sonar('tap');
       vibrar('tap');
       entrarANivel(+nodo.dataset.mundo, +nodo.dataset.nivel);
@@ -1077,7 +1091,7 @@ function mostrarMemo(m, alCerrar) {
   md.capa.querySelector('.ok').addEventListener('click', () => { md.cerrar(); if (alCerrar) alCerrar(); });
 }
 
-function entrarANivel(mi, ni) {
+export function entrarANivel(mi, ni) {
   const m = mundos()[mi];
   if (legajoLleno()) {
     modalLegajoLleno({
@@ -1371,34 +1385,27 @@ function pantallaJuego(mi, ni) {
   }
   botonVida.addEventListener('click', masVida);
 
-  // Evaluación de desempeño: tarjeta de entrada (una vez por intento). Se cierra con EMPEZAR o tocando afuera;
-  // el reloj arranca recién ahí.
+  // Evaluación de desempeño: hoja de información (mismo formato que las reglas), una vez por intento.
+  // El reloj arranca recién cuando se cierra. Entrada escalonada: MAIA, globo, filas (con tic) y botón.
   function introEvaluacion() {
     bloqueado = true;
-    const capa = document.createElement('div');
-    capa.className = 'eval-intro';
-    capa.setAttribute('role', 'dialog');
-    capa.setAttribute('aria-label', t('eval.nombre'));
-    capa.innerHTML = `
-      <div class="eval-tarjeta">
-        <span class="eval-tag">${esc(t('eval.tag'))}</span>
-        <span class="eval-ico">${ICONO.evaluacion}</span>
-        <h2>${esc(t('eval.nombre'))}</h2>
-        <p class="eval-tam">${esc(t('eval.intro.sub', { n: p.n }))}</p>
-        <div class="eval-maia">${maia('sospechosa', 'flota', 84)}<div class="burbuja">${esc(t('eval.intro.maia'))}</div></div>
-        <button class="boton boton-primario eval-empezar">${esc(t('eval.empezar'))}</button>
-      </div>`;
-    el.appendChild(capa);
+    const n = p.n;
+    const minitablero = `<div class="eval-mini">${['T', 'R', 'P', 'R', 'P', 'T', 'P', 'T', 'R'].map(f => ficha(f, 18)).join('')}</div>`;
+    const m = abrirModal(`
+      <div class="reglas-hoja eval-hoja">
+        <div class="maia-fila"><span class="eval-pop" style="--del:230ms">${maia('hablando', '', 72)}</span><div class="burbuja globo" style="--del:380ms">${esc(t('eval.intro.maia'))}</div></div>
+        <div class="regla-item eval-fila" style="--del:520ms"><div class="eval-ico-caja">${minitablero}</div><div><b>${esc(t('eval.intro.1', { n }))}</b><p>${esc(t('eval.intro.1b'))}</p></div></div>
+        <div class="regla-item eval-fila" style="--del:610ms"><div class="eval-ico-caja"><i class="eval-x2" aria-hidden="true">×2</i></div><div><b>${esc(t('eval.intro.2'))}</b><p>${esc(t('eval.intro.2b'))}</p></div></div>
+        <div class="regla-item eval-fila" style="--del:700ms"><div class="eval-ico-caja"><span class="sello lleno eval-sello" style="--t:44px" aria-hidden="true">${ICONO.check}</span></div><div><b>${esc(t('eval.intro.3'))}</b><p>${esc(t('eval.intro.3b'))}</p></div></div>
+        <button class="boton boton-primario ok eval-boton" style="--del:800ms">${esc(t('eval.empezar'))}</button>
+      </div>`, 'eval-modal');
     let cerrada = false;
-    const cerrar = () => {
-      if (cerrada) return; cerrada = true;
-      capa.classList.add('sale');
-      setTimeout(() => capa.remove(), 220);
-      bloqueado = false; inicio = Date.now();
-    };
-    capa.addEventListener('click', cerrar);
-    capa.querySelector('.eval-empezar').focus();
-    limpiezas.push(() => { cerrada = true; capa.remove(); });
+    const arrancar = () => { if (cerrada) return; cerrada = true; bloqueado = false; inicio = Date.now(); };
+    m.alCerrar(arrancar);
+    m.capa.querySelector('.ok').addEventListener('click', m.cerrar);
+    // Un tic suave por cada fila que entra
+    if (!movimientoReducido()) [520, 610, 700].forEach(ms => { const id = setTimeout(() => { if (!cerrada) sonar('tic'); }, ms + 120); limpiezas.push(() => clearTimeout(id)); });
+    limpiezas.push(() => { arrancar(); m.cerrar(); });
   }
 
   function ganar() {
@@ -1454,23 +1461,93 @@ function pantallaJuego(mi, ni) {
 // ---------- VICTORIA (estilo "lección completa") ----------
 const mmss = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 // Cuenta de 0 a "hasta" con tic suave en cada cambio. Devuelve una promesa que se cumple al terminar.
-function contarNumero(nodo, hasta, ms, { demora = 0, formato = String, tic = true, ctl = null } = {}) {
+function contarNumero(nodo, hasta, ms, { demora = 0, formato = String, tic = true, ctl = null, desde = 0 } = {}) {
   return new Promise(res => {
     if (movimientoReducido()) { nodo.textContent = formato(hasta); res(); return; }
-    nodo.textContent = formato(0);
+    nodo.textContent = formato(desde);
     const t0 = performance.now() + demora;
     let ultimo = null;
     const paso = (t) => {
       if (!nodo.isConnected) return res();
       if (ctl && ctl.saltando) { nodo.textContent = formato(hasta); res(); return; }
       const k = Math.max(0, Math.min(1, (t - t0) / ms)), e = 1 - Math.pow(1 - k, 3);
-      const v = Math.round(hasta * e);
+      const v = Math.round(desde + (hasta - desde) * e);
       if (v !== ultimo) { nodo.textContent = formato(v); if (tic && ultimo !== null) sonar('tic'); ultimo = v; }
       if (k < 1) requestAnimationFrame(paso);
       else { reiniciarClase(nodo, 'remata'); res(); }
     };
     requestAnimationFrame(paso);
   });
+}
+
+// Evaluación de desempeño: el distintivo ×2 se estampa sobre la tarjeta (sacudida + onda dorada) y los puntos suben al doble.
+async function momentoX2(tarjeta, valor, base, total, ctl) {
+  const x2 = tarjeta && tarjeta.querySelector('.stat-x2');
+  if (!x2 || !tarjeta.isConnected) { if (valor) valor.textContent = '+' + total; return; }
+  await ctl.espera(320);
+  if (!tarjeta.isConnected) return;
+  x2.classList.add('visto');
+  if (!ctl.saltando && !movimientoReducido()) {
+    // Mismas curvas que --resorte (var() no vale dentro de WAAPI)
+    ctl.anim(x2, [
+      { transform: 'rotate(-16deg) scale(3.6)', opacity: 0 },
+      { transform: 'rotate(-16deg) scale(3.2)', opacity: 1, offset: .22 },
+      { transform: 'rotate(6deg) scale(1)', opacity: 1 }
+    ], { duration: 440, easing: 'cubic-bezier(.3,1.6,.5,1)' });
+    await ctl.espera(230); // el golpe cae a ~55 % de la animación
+    if (!tarjeta.isConnected) return;
+    sonar('sello'); vibrar('exito');
+    const onda = document.createElement('i');
+    onda.className = 'stat-onda';
+    onda.setAttribute('aria-hidden', 'true');
+    tarjeta.appendChild(onda);
+    ctl.anim(onda, [{ transform: 'scale(.92)', opacity: 1 }, { transform: 'scale(1.18, 1.3)', opacity: .9, offset: .35 }, { transform: 'scale(1.45, 1.7)', opacity: 0 }], { duration: 620, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' });
+    setTimeout(() => onda.remove(), 700);
+    ctl.anim(tarjeta, [
+      { transform: 'translate3d(0,0,0) scale(1)' },
+      { transform: 'translate3d(-6px,3px,0) rotate(-1.6deg) scale(1.07)', offset: .16 },
+      { transform: 'translate3d(5px,-2px,0) rotate(1.2deg) scale(1.05)', offset: .34 },
+      { transform: 'translate3d(-3px,1px,0) rotate(-.6deg) scale(1.03)', offset: .54 },
+      { transform: 'translate3d(2px,0,0) scale(1.01)', offset: .74 },
+      { transform: 'translate3d(0,0,0) scale(1)' }
+    ], { duration: 480, easing: 'ease-out' });
+    ctl.anim(tarjeta.querySelector('.stat-caja'), [
+      { boxShadow: '0 0 0 0 rgba(255,200,61,0)', backgroundColor: '#FFF4D2' },
+      { boxShadow: '0 0 0 6px rgba(255,200,61,.55)', backgroundColor: '#FFE9A8', offset: .3 },
+      { boxShadow: '0 0 0 0 rgba(255,200,61,0)', backgroundColor: '#FFFFFF' }
+    ], { duration: 640, easing: 'ease-out' });
+    await ctl.espera(200);
+  }
+  await contarNumero(valor, total, 760, { formato: n => '+' + n, ctl, desde: base });
+}
+
+// Estallido de chispas doradas detrás de MAIA (cuadrados y rombos chicos, salen en todas direcciones y caen)
+function rafagaDorada(contenedor) {
+  if (!contenedor || movimientoReducido()) return;
+  const caja = document.createElement('div');
+  caja.className = 'rafaga rafaga-dorada';
+  caja.setAttribute('aria-hidden', 'true');
+  const colores = ['#FFC83D', '#FFE08A', '#F0AE1F', '#FFFFFF'];
+  for (let k = 0; k < 30; k++) {
+    const i = document.createElement('i');
+    i.style.background = colores[k % 4];
+    if (k % 3 === 0) i.style.borderRadius = '50%';
+    i.style.left = '50%';
+    const ang = (k / 30) * Math.PI * 2 + Math.random() * .4, v = 70 + Math.random() * 90;
+    const dx = Math.cos(ang) * v * 1.15, dy = Math.sin(ang) * v * .9 - 20, rot = (Math.random() * 540 - 270) | 0;
+    i.animate([
+      { transform: 'translate3d(0,0,0) rotate(0) scale(.3)', opacity: 1 },
+      { transform: `translate3d(${dx.toFixed(0)}px,${dy.toFixed(0)}px,0) rotate(${rot / 2}deg) scale(1.1)`, opacity: 1, offset: .5 },
+      { transform: `translate3d(${(dx * 1.15).toFixed(0)}px,${(dy + 80).toFixed(0)}px,0) rotate(${rot}deg) scale(.7)`, opacity: 0 }
+    ], { duration: 1000 + Math.random() * 400, easing: 'cubic-bezier(.2,.7,.4,1)', fill: 'forwards', delay: Math.random() * 80 });
+    caja.appendChild(i);
+  }
+  const aro = document.createElement('i');
+  aro.className = 'aro-dorado';
+  aro.animate([{ transform: 'translate(-50%,-50%) scale(.35)', opacity: .9 }, { transform: 'translate(-50%,-50%) scale(2.3)', opacity: 0 }], { duration: 760, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' });
+  caja.prepend(aro);
+  contenedor.appendChild(caja);
+  setTimeout(() => caja.remove(), 1700);
 }
 
 // Diseño aprobado (vuelve al de antes): MAIA con destellos, título, línea de MAIA, fila de 3 sellos
@@ -1492,9 +1569,9 @@ function pantallaVictoria({ mi, est = 3, puntos, registro, linea, nuevoDia, seg 
   const el = montar(`
     <div class="victoria-centro">
       <div class="victoria-maia"><div class="victoria-salto">${maia('feliz', 'flota', 160)}</div>${destellos}</div>
-      <h1 class="titulo-grande sube" style="--del:300ms">${t('vic.titulo')}</h1>
+      ${evaluacion ? `<span class="eval-tag sube" style="--del:240ms">${esc(t('eval.nombre'))}</span>` : ''}
+      <h1 class="titulo-grande sube" style="--del:300ms">${evaluacion ? t('eval.aprobada.titulo') : t('vic.titulo')}</h1>
       <p class="victoria-linea sube" style="--del:380ms">${esc(evaluacion ? t('eval.aprobada.linea') : linea)}</p>
-      ${evaluacion ? `<div class="sello-eval" role="img" aria-label="${esc(t('eval.aprobada'))}" style="--del:${T_SELLO + 3 * PASO_SELLO + 60}ms"><span class="sello-eval-ico">${ICONO.evaluacion}</span><b>${esc(t('eval.aprobada'))}</b></div>` : ''}
       <div class="sellos sellos-chicos" role="img" aria-label="${t('vic.sellosAria', { n: est })}">${[0, 1, 2].map(k => `<span class="estampa${k < est ? '' : ' vacia'}" style="--del:${T_SELLO + k * PASO_SELLO}ms">${sello(k < est, 40)}</span>`).join('')}</div>
       <section class="stats-fila" aria-label="${t('vic.resumen')}">
         ${tarjeta('stat-maia', t('vic.productividad'), ICONO.rayo, '+' + puntos.total, 0).replace('</span>\n    </div>', `</span>${evaluacion ? '<i class="stat-x2" aria-hidden="true">×2</i>' : ''}\n    </div>`)}
@@ -1511,15 +1588,20 @@ function pantallaVictoria({ mi, est = 3, puntos, registro, linea, nuevoDia, seg 
   limpiezas.push(() => ctl.saltar());
   const despues = (ms, fn) => ctl.despues(movimientoReducido() ? 0 : ms, () => { if (el.isConnected && !ctl.saltando) fn(); });
   despues(330, () => { sonar('sello'); vibrar('medio'); }); // MAIA aterriza
-  if (evaluacion) despues(T_SELLO + 3 * PASO_SELLO + 300, () => { sonar('sello'); vibrar('exito'); }); // sello de la evaluación
+  if (evaluacion) despues(360, () => rafagaDorada(el.querySelector('.victoria-maia'))); // estallido dorado detrás de MAIA
   // Un "ding" por sello, cuando cae (el golpe de la animación .estampa llega al ~60 %)
   [0, 1, 2].forEach(k => despues(T_SELLO + k * PASO_SELLO + 250, () => {
     if (k < est) { sonar('selloDing', k); vibrar('tap'); } else sonar('selloVacio');
   }));
   const v = sel => el.querySelector(sel + ' .stat-valor');
   const t0 = T_STATS + 120;
+  // Evaluación: primero cuenta hasta los puntos base, el ×2 cae sobre la tarjeta y recién ahí sube al doble.
+  const conteoPuntos = evaluacion
+    ? contarNumero(v('.stat-maia'), puntos.total / 2, 800, { demora: t0, formato: n => '+' + n, ctl })
+      .then(() => momentoX2(el.querySelector('.stat-maia'), v('.stat-maia'), puntos.total / 2, puntos.total, ctl))
+    : contarNumero(v('.stat-maia'), puntos.total, 800, { demora: t0, formato: n => '+' + n, ctl });
   Promise.all([
-    contarNumero(v('.stat-maia'), puntos.total, 800, { demora: t0, formato: n => '+' + n, ctl }),
+    conteoPuntos,
     contarNumero(v('.stat-t'), precision, 700, { demora: t0 + 100, formato: n => n + '%', tic: false, ctl }),
     contarNumero(v('.stat-r'), seg, 700, { demora: t0 + 200, formato: mmss, tic: false, ctl })
   ]).then(() => { const b = el.querySelector('.fichar'); if (b && b.isConnected) b.classList.add('late'); });

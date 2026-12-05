@@ -3,7 +3,6 @@ const CLAVE = 'human.progreso.v1';
 
 // Todos los mundos y agendas desbloqueados (solo para revisión de diseño). Debe quedar en false.
 const DESBLOQUEAR_TODO = false;
-const PROBAR_EVALUACION = true; // TEMPORAL: ver nivelDesbloqueado
 const enApp = () => !!(typeof window !== 'undefined' && window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 
 function vacio() {
@@ -72,9 +71,6 @@ export function mundoDesbloqueado(mundos, i) {
 export function nivelDesbloqueado(mundos, mi, ni) {
   if (!mundoDesbloqueado(mundos, mi)) return false;
   if (desbloquearTodo || ni === 0) return true;
-  // TEMPORAL (prueba del onboarding de la Evaluación de desempeño): el día 28 de cada mes abierto está desbloqueado.
-  // Sacar antes de publicar: poner PROBAR_EVALUACION = false.
-  if (PROBAR_EVALUACION && mundos[mi].niveles[ni].evento === 'evaluacion') return true;
   return estrellasDe(mundos[mi].niveles[ni - 1].id) > 0;
 }
 

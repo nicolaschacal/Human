@@ -497,7 +497,6 @@ function tarjetaOficinaHTML(datos) {
       <div class="of-cab"><span>${esc(t('oficina.tarjeta', { nivel: nombreNivelOficina(of ? of.nivel : 0).toUpperCase() }))}</span><b>${tn('oficina.personas', of ? of.miembros.length : 1)}</b></div>
       <div class="of-caras">${caras}<span class="of-vacio">${ICO_MAS}</span></div>
       <button class="boton boton-primario of-boton recomendar">${ICO_COMPARTIR}${t('oficina.recomendar')}</button>
-      ${equipo ? '' : `<button class="of-codigo">${t('oficina.codigo')}</button>`}
     </section>`;
 }
 function conectarTarjetaOficina(el) {
@@ -505,8 +504,6 @@ function conectarTarjetaOficina(el) {
   if (!tj) return;
   tj.querySelector('.recomendar').addEventListener('click', () => abrirRecomendar());
   tj.querySelector('.of-vacio').addEventListener('click', () => abrirRecomendar());
-  const c = tj.querySelector('.of-codigo');
-  if (c) c.addEventListener('click', abrirCodigo);
 }
 
 // Hoja "Recomendar personal": enlace propio + compartir
@@ -538,34 +535,6 @@ function abrirRecomendar() {
   });
 }
 
-// Hoja "Tengo un código": entrar a la oficina de quien te recomendó
-function abrirCodigo() {
-  const m = abrirModal(`
-    <div class="guardar-hoja">
-      <div class="guardar-maia pop">${maia('hablando', 'flota', 96)}</div>
-      <h2>${t('cod.titulo')}</h2>
-      <p>${t('cod.texto')}</p>
-      <input class="campo-codigo" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="${t('cod.ph')}" aria-label="${t('cod.ph')}">
-      <p class="cod-error" role="alert"></p>
-      <button class="boton boton-primario entrar">${t('cod.entrar')}</button>
-      <button class="boton boton-fantasma ahora-no">${t('guardar.ahoraNo')}</button>
-    </div>`, 'modal-guardar', { hoja: true });
-  const campo = m.capa.querySelector('.campo-codigo');
-  const err = m.capa.querySelector('.cod-error');
-  m.capa.querySelector('.ahora-no').addEventListener('click', m.cerrar);
-  campo.addEventListener('input', () => { campo.value = campo.value.replace(/\D/g, ''); err.textContent = ''; });
-  m.capa.querySelector('.entrar').addEventListener('click', async ev => {
-    if (!campo.value) { campo.focus(); return; }
-    const b = ev.currentTarget;
-    b.disabled = true;
-    const r = await unirseOficina(campo.value);
-    b.disabled = false;
-    if (!r.ok) { vibrar('error'); err.textContent = tx('cod.err.' + r.error, t('cod.error')); return; }
-    m.cerrar();
-    setTimeout(() => modalBienvenidaOficina(r.referente), 250);
-  });
-}
-
 function modalBienvenidaOficina(referente) {
   const md = abrirModal(`
     <div class="guardar-hoja">
@@ -587,8 +556,15 @@ async function aplicarReferidoPendiente() {
   if (!codigo) return false;
   const r = await unirseOficina(codigo);
   if (r.ok || r.error !== 'red') olvidarReferido();
-  if (r.ok && !document.querySelector('.capa')) { modalBienvenidaOficina(r.referente); return true; }
+  if (r.ok) { if (!document.querySelector('.capa')) modalBienvenidaOficina(r.referente); return true; }
+  if (r.error !== 'red') aviso(tx('cod.err.' + r.error, t('cod.error')));
   return false;
+}
+// Enlace abierto con el juego ya instalado: se aplica ya si está en una pantalla tranquila (sin hoja abierta ni partida)
+export function enlaceReferidoAbierto() {
+  const p = document.body.dataset.pantalla;
+  if (!tutorialVisto() || p === 'juego' || document.querySelector('.capa')) return; // se aplica al volver al mapa
+  aplicarReferidoPendiente();
 }
 
 // Invitación ocasional de MAIA: "RR.HH. busca personal" (sin oficina con gente, desde la 10.ª agenda ganada,

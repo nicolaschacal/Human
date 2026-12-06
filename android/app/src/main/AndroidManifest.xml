@@ -18,6 +18,13 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Enlace de referido (Mi oficina): humaia.chaccal.com/r/N abre el juego si está instalado -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="humaia.chaccal.com" android:pathPrefix="/r/" />
+            </intent-filter>
         </activity>
 
         <!-- AdMob: ID de aplicación. TODO: reemplazar por los IDs reales de HUMAIA (este es el ID de prueba oficial de Google). -->

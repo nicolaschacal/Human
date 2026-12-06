@@ -69,6 +69,20 @@ export function referidoPendiente() {
 }
 export function olvidarReferido() { try { localStorage.removeItem(CLAVE_REF); } catch (e) { /* nada */ } }
 
+// Enlace humaia.chaccal.com/r/N abierto con el juego ya instalado (Android App Links): al arrancar o con el juego abierto.
+export function escucharEnlacesReferido(alLlegar) {
+  const P = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+  if (!P) return;
+  const usar = url => {
+    const m = /\/r\/(\d{1,8})\b/.exec(url || '');
+    if (!m) return;
+    guardarReferidoPendiente(m[1]);
+    if (alLlegar) alLlegar();
+  };
+  try { P.getLaunchUrl().then(r => usar(r && r.url)).catch(() => {}); } catch (e) { /* nada */ }
+  try { P.addListener('appUrlOpen', ev => usar(ev && ev.url)); } catch (e) { /* nada */ }
+}
+
 // Lee el Install Referrer de Google Play una sola vez (plugin nativo Referido; solo en la app de Android).
 export async function leerInstallReferrer() {
   const P = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Referido;

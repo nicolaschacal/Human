@@ -1,0 +1,13 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.nicolaschacal.humaia",
+      "sha256_cert_fingerprints": [
+        "8F:48:7E:DB:A2:3D:7E:4D:A1:EC:8D:A7:68:95:B1:4D:EF:33:53:8F:C3:14:6D:E8:61:A6:34:3B:AB:22:2E:A3",
+        "47:14:0F:62:96:65:C0:57:59:43:DE:14:CE:C5:30:50:2D:6A:8B:E1:32:61:46:1D:79:FC:2F:E0:7A:5E:B9:A4"
+      ]
+    }
+  }
+]

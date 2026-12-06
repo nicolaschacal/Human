@@ -518,7 +518,9 @@ button:focus-visible { outline: 3px solid var(--R); outline-offset: 2px; }
 .bienvenida-cara { width: 188px; animation: pop .6s cubic-bezier(.3,1.4,.5,1) both; }
 .bienvenida-cara svg { width: 100%; height: auto; display: block; }
 .bienvenida-cara .maia-parpado { animation: parpadeo 1.6s .5s 1 both; }
-.bienvenida-carga { display: flex; gap: 10px; }
+.bienvenida.desde-splash .bienvenida-cara { animation: none; }
+/* La cara queda en el centro exacto (como el splash nativo); los puntitos de carga van debajo */
+.bienvenida-carga { display: flex; gap: 10px; position: absolute; left: 0; right: 0; justify-content: center; top: calc(50% + 124px); }
 .bienvenida-carga i { width: 11px; height: 11px; border-radius: 6px; background: var(--tinta); opacity: .25; animation: carga 1.05s ease-in-out infinite; }
 .bienvenida-carga i:nth-child(2) { animation-delay: .17s; } .bienvenida-carga i:nth-child(3) { animation-delay: .34s; }
 @keyframes carga { 0%, 70%, 100% { opacity: .25; transform: none; } 35% { opacity: 1; transform: translateY(-4px); } }

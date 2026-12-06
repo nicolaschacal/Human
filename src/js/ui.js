@@ -516,10 +516,17 @@ const DUR_BIENVENIDA = () => movimientoReducido() ? 600 : 1900;
 let finBienvenida = 0; // performance.now() en que sale la bienvenida (las entradas animadas la esperan)
 function bienvenida() {
   const s = document.createElement('div');
-  s.className = 'bienvenida';
+  // En la app, el splash nativo ya muestra esta misma cara: sin animación de entrada, para que el cambio no se note
+  const splash = window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()
+    && window.Capacitor.Plugins && window.Capacitor.Plugins.SplashScreen;
+  s.className = 'bienvenida' + (splash ? ' desde-splash' : '');
   s.setAttribute('aria-hidden', 'true');
   s.innerHTML = `<div class="bienvenida-cara">${maiaCara('', 'der')}</div><div class="bienvenida-carga"><i></i><i></i><i></i></div><div class="bienvenida-logo">HUMAIA<small> Inc.</small></div>`;
   document.body.appendChild(s);
+  // Cierra el splash nativo recién cuando la bienvenida ya está pintada (dos frames)
+  if (splash) requestAnimationFrame(() => requestAnimationFrame(() => {
+    try { splash.hide({ fadeOutDuration: 150 }); } catch (e) { /* se cierra solo a los 4 s */ }
+  }));
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.content = '#FFC83D';
   const dur = Math.max(0, finBienvenida - performance.now());

@@ -6,7 +6,7 @@
     "build": "node tools/build.mjs",
     "build:site": "node tools/build.mjs && node tools/build-site.mjs",
     "build:app": "node tools/build.mjs && node tools/build-app.mjs",
-    "assets": "npx capacitor-assets generate --android --iconBackgroundColor '#FFC83D' --iconBackgroundColorDark '#FFC83D' --splashBackgroundColor '#F5F4F9' --splashBackgroundColorDark '#F5F4F9'"
+    "assets": "python3 tools/iconos-android.py"
   },
   "dependencies": {
     "@capacitor-community/admob": "^7.2.0",

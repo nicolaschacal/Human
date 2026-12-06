@@ -75,3 +75,16 @@ CREATE TABLE IF NOT EXISTS sesiones (          -- tokens extra: un dispositivo q
   jugador_id uuid NOT NULL REFERENCES jugadores(id) ON DELETE CASCADE,
   creado timestamptz NOT NULL DEFAULT now()
 );
+
+-- Mi oficina: equipos de amigos por referido, con meta semanal y niveles (aplicado 2026-12-06)
+CREATE TABLE IF NOT EXISTS oficinas (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  nivel smallint NOT NULL DEFAULT 0,          -- 0 Sótano … 6 Penthouse (ranking.js NIVELES_OFICINA)
+  creada timestamptz NOT NULL DEFAULT now(),
+  ultima_eval text,                           -- última semana evaluada ('2026-W49')
+  ultimo_resultado jsonb                      -- { semana, tipo: ascenso|sin-cambio|sin-meta, de, a, total, meta }
+);
+ALTER TABLE jugadores ADD COLUMN IF NOT EXISTS oficina_id uuid REFERENCES oficinas(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS oficina_visto text,  -- semana del último resultado de oficina que ya vio
+  ADD COLUMN IF NOT EXISTS referido_por uuid;   -- quién lo recomendó (solo estadística)
+CREATE INDEX IF NOT EXISTS jugadores_oficina ON jugadores (oficina_id) WHERE oficina_id IS NOT NULL;

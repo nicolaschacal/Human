@@ -30,6 +30,7 @@ public class MainActivity extends BridgeActivity implements ModifiedMainActivity
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(PantallaPlugin.class);
+        registerPlugin(ReferidoPlugin.class);
         // Primero el tema del juego (BridgeActivity pone AppTheme.NoActionBar dentro de super.onCreate).
         // Tocar la ventana antes congela el tema del splash y aparece una barra de título: por eso va después.
         super.onCreate(savedInstanceState);

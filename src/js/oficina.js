@@ -1,0 +1,86 @@
+// "Mi oficina": equipo de amigos por referido, con meta semanal y niveles (servidor: api/v1/oficina.js).
+// Se guarda una copia local para pintar al instante; la opción solo aparece en la Liga cuando la oficina tiene 2+ personas.
+import { pedirConToken, NIVELES_OFICINA } from './ranking.js';
+
+const CLAVE = 'human.oficina.v1';      // { datos: respuesta del GET, vistos: [ids de miembros ya conocidos] }
+const CLAVE_REF = 'human.referido.v1'; // código de referido pendiente de aplicar (Install Referrer o enlace)
+
+function leer() { try { return JSON.parse(localStorage.getItem(CLAVE)) || {}; } catch (e) { return {}; } }
+function escribir(d) { try { localStorage.setItem(CLAVE, JSON.stringify(d)); } catch (e) { /* nada */ } }
+
+// Última respuesta conocida: { codigo, oficina } (oficina null si no tiene)
+export const oficinaCache = () => leer().datos || null;
+export const tieneEquipo = datos => !!(datos && datos.oficina && datos.oficina.miembros.length >= 2);
+export const esUltimoNivel = nivel => nivel >= NIVELES_OFICINA - 1;
+
+function guardar(datos) {
+  const d = leer();
+  d.datos = datos;
+  escribir(d);
+  return datos;
+}
+
+export async function obtenerOficina() {
+  try { return guardar(await pedirConToken('/oficina')); } catch (e) { return oficinaCache(); }
+}
+
+// Unirse con un código (N° de legajo). Devuelve { ok, datos, referente } o { ok: false, error }
+export async function unirseOficina(codigo) {
+  try {
+    const r = await pedirConToken('/oficina', { metodo: 'POST', cuerpo: { accion: 'unirse', codigo: Number(codigo) } });
+    guardar({ codigo: r.codigo, oficina: r.oficina });
+    marcarMiembrosVistos(r.oficina);
+    return { ok: true, datos: r, referente: r.referente };
+  } catch (e) { return { ok: false, error: e.status && e.status < 500 ? e.message : 'red' }; }
+}
+export async function salirOficina() {
+  try { return { ok: true, datos: guardar(await pedirConToken('/oficina', { metodo: 'POST', cuerpo: { accion: 'salir' } })) }; } catch (e) { return { ok: false }; }
+}
+export async function marcarOficinaVista(semana) {
+  const d = leer();
+  if (d.datos && d.datos.oficina) { d.datos.oficina.resultado = null; escribir(d); }
+  try { await pedirConToken('/oficina', { metodo: 'POST', cuerpo: { accion: 'visto', semana } }); } catch (e) { /* se reintenta la próxima vez */ }
+}
+
+// Miembros nuevos desde la última vez (para avisar "X se sumó a tu oficina"); los marca como vistos.
+export function miembrosNuevos(oficina) {
+  if (!oficina) return [];
+  const d = leer();
+  const vistos = new Set(d.vistos || []);
+  const primera = !d.vistos;
+  const nuevos = primera ? [] : oficina.miembros.filter(m => !m.esVos && !vistos.has(m.id));
+  marcarMiembrosVistos(oficina);
+  return nuevos;
+}
+function marcarMiembrosVistos(oficina) {
+  const d = leer();
+  d.vistos = oficina ? oficina.miembros.map(m => m.id) : [];
+  escribir(d);
+}
+
+// ---------- Referido pendiente (llega por Install Referrer o por el enlace /r/N) ----------
+export function guardarReferidoPendiente(codigo) {
+  const n = Number(String(codigo || '').replace(/\D/g, ''));
+  if (!n) return;
+  try { localStorage.setItem(CLAVE_REF, JSON.stringify({ codigo: n, t: Date.now() })); } catch (e) { /* nada */ }
+}
+export function referidoPendiente() {
+  try { const r = JSON.parse(localStorage.getItem(CLAVE_REF)); return r && r.codigo ? r.codigo : null; } catch (e) { return null; }
+}
+export function olvidarReferido() { try { localStorage.removeItem(CLAVE_REF); } catch (e) { /* nada */ } }
+
+// Lee el Install Referrer de Google Play una sola vez (plugin nativo Referido; solo en la app de Android).
+export async function leerInstallReferrer() {
+  const P = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Referido;
+  if (!P || !P.leer) return;
+  try {
+    if (localStorage.getItem('human.referidoLeido.v1')) return;
+    const r = await P.leer();
+    localStorage.setItem('human.referidoLeido.v1', '1');
+    const m = /(?:^|[&?])r=(\d+)/.exec((r && r.referrer) || '');
+    if (m) guardarReferidoPendiente(m[1]);
+  } catch (e) { /* sin Play o sin datos */ }
+}
+
+// Enlace para compartir
+export const enlaceReferido = codigo => `https://humaia.chaccal.com/r/${codigo}`;

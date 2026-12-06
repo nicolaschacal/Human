@@ -17,6 +17,11 @@
       "source": "/game",
       "destination": "/game/",
       "permanent": true
+    },
+    {
+      "source": "/r/:codigo(\\d{1,8})",
+      "destination": "https://play.google.com/store/apps/details?id=com.nicolaschacal.humaia&referrer=r%3D:codigo",
+      "permanent": false
     }
   ]
 }

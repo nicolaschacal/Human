@@ -54,6 +54,14 @@ export function calcularPuntos({ tamano, sellos, seg, fallos = 0, pistas = 0, mu
   return { lineas, total, mult: m };
 }
 
+// ---------- Oficina (equipo de amigos): niveles y meta semanal, compartidos por el juego y el servidor ----------
+// Niveles por nombre (textos en i18n: oficina.nivel.N). La oficina sube de nivel si cumple la meta de la semana; nunca baja.
+export const NIVELES_OFICINA = 7; // 0 Sótano · 1 Cubículos · 2 Open space · 3 Piso 12 · 4 Gerencia · 5 Directorio · 6 Penthouse
+export const TAM_OFICINA = 30;
+// Puntos por persona que juega esa semana; la meta crece con el nivel. Con menos de 2 personas activas no hay meta.
+export const metaPorPersona = nivel => 2000 + 500 * Math.max(0, nivel);
+export const metaOficina = (nivel, activos) => metaPorPersona(nivel) * Math.max(2, activos);
+
 // ---------- Semana laboral: lunes 00:00 America/Montevideo (UTC−3 fijo, sin horario de verano) ----------
 const OFFSET = 3 * 36e5;
 export function semanaDe(ms = Date.now()) {
@@ -251,6 +259,8 @@ function ligaCacheada(d) {
   if (d.liga && d.liga.semana && d.liga.semana.id === s.id) return { ...d.liga, jugadores: d.liga.jugadores.map(j => ({ ...j })), sinConexion: true };
   return ligaLocal(d);
 }
+// Última tabla guardada (para pintar al instante sin red)
+export function ligaGuardada() { const d = leer(); return d.liga || null; }
 // Para los avisos de MAIA: división y puesto de la última tabla real guardada esta semana (null si no hay).
 export function resumenLiga() {
   const d = leer();
@@ -305,6 +315,8 @@ export async function registrarPuntos(nivelId, puntos, desglose) {
   }
 }
 
+// Pedido autenticado al servidor de la liga (lo usa la oficina). Tira el error con .status si falla.
+export async function pedirConToken(ruta, opciones = {}) { const d = await asegurarJugador(); return api(ruta, { ...opciones, token: d.token }); }
 // Token del jugador de la liga (lo crea si hace falta). Lo usa la cuenta para vincular y guardar el progreso.
 export async function tokenLiga() { const d = await asegurarJugador(); return d.token; }
 // Este dispositivo pasa a ser otro jugador (cuenta de Google recuperada): se olvidan la tabla, la cola y los puntajes locales.

@@ -868,3 +868,42 @@ button:focus-visible { outline: 3px solid var(--R); outline-offset: 2px; }
 
 /* Punto rojo en el engranaje: el legajo todavía no está guardado */
 .punto-alerta { position: absolute; top: 7px; right: 7px; width: 10px; height: 10px; border-radius: 50%; background: var(--error); box-shadow: 0 0 0 2px var(--niebla); animation: pop .4s var(--resorte) both; }
+
+/* ---------- Mi oficina ---------- */
+.seg-liga { display: flex; gap: 4px; padding: 4px; background: var(--niebla); border-radius: 16px; margin: 10px 0 2px; }
+.seg-liga button { flex: 1; min-width: 0; border: 0; background: none; font-family: inherit; font-weight: 800; font-size: 14px; color: var(--gris); height: 40px; border-radius: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 8px; }
+.seg-liga button.sel { background: var(--papel); color: var(--tinta); box-shadow: 0 2px 6px rgba(30,33,64,.1); }
+.meta-of { background: var(--niebla); border-radius: 16px; padding: 10px 12px; margin: 10px 0 0; }
+.meta-of .fila { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 800; color: var(--gris); letter-spacing: .04em; }
+.meta-of .fila b { color: var(--tinta); font-weight: 900; font-variant-numeric: tabular-nums; }
+.meta-of .barra { height: 12px; border-radius: 99px; background: var(--linea); margin: 8px 0 6px; overflow: hidden; }
+.meta-of .barra i { display: block; height: 100%; border-radius: 99px; background: var(--maia); box-shadow: inset 0 -3px 0 var(--maia-osc); transition: width .6s var(--suave); }
+.meta-of small { font-size: 12px; font-weight: 800; color: var(--gris); }
+.of-linea { display: flex; align-items: center; gap: 10px; background: var(--niebla); border-radius: 14px; padding: 8px 12px; margin: 8px 0 0; font-size: 13px; font-weight: 800; color: var(--gris); }
+.of-linea b { color: var(--tinta); font-weight: 900; }
+.of-linea .mini { flex: 1; height: 8px; border-radius: 99px; background: var(--linea); overflow: hidden; }
+.of-linea .mini i { display: block; height: 100%; background: var(--maia); border-radius: 99px; }
+.oficina .of-botones { flex-shrink: 0; display: flex; flex-direction: column; gap: 4px; }
+.of-boton { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.of-boton svg { width: 20px; height: 20px; flex-shrink: 0; }
+.of-tarjeta { background: var(--niebla); border-radius: 20px; padding: 14px; display: flex; flex-direction: column; gap: 12px; flex-shrink: 0; }
+.of-cab { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.of-cab span { font-size: 12px; font-weight: 800; letter-spacing: .12em; color: var(--gris); }
+.of-cab b { font-size: 13px; font-weight: 900; color: var(--tinta); white-space: nowrap; }
+.of-caras { display: flex; align-items: center; min-height: 46px; }
+.of-caras > .avatar { margin-right: -8px; border: 3px solid var(--niebla); border-radius: 50%; }
+.of-vacio { width: 42px; height: 42px; border-radius: 50%; border: 2px dashed #C9C8D6; display: grid; place-items: center; color: #9A9CB5; margin-left: 14px; cursor: pointer; }
+.of-caras > .of-vacio:first-child { margin-left: 0; }
+.of-vacio svg { width: 18px; height: 18px; }
+.of-codigo { border: 0; background: none; font-family: inherit; font-weight: 800; font-size: 14px; color: var(--gris); text-decoration: underline; text-underline-offset: 3px; padding: 4px; min-height: 36px; }
+.codigo-caja { display: flex; align-items: center; gap: 10px; background: var(--niebla); border-radius: 16px; padding: 12px 14px; margin: 2px 0 6px; width: 100%; }
+.codigo-caja span { flex: 1; min-width: 0; font-weight: 800; font-size: 15px; color: var(--tinta); text-align: left; overflow-wrap: anywhere; }
+.codigo-caja small { display: block; font-size: 11px; letter-spacing: .12em; color: var(--gris); font-weight: 800; }
+.codigo-caja button { border: 0; background: var(--papel); border-radius: 12px; width: 44px; height: 44px; display: grid; place-items: center; color: var(--tinta); flex-shrink: 0; }
+.codigo-caja svg { width: 20px; height: 20px; }
+.campo-codigo { width: 100%; height: 54px; border-radius: 16px; border: 2px solid var(--linea); background: var(--papel); text-align: center; font-family: inherit; font-weight: 900; font-size: 22px; letter-spacing: .12em; color: var(--tinta); margin-top: 4px; }
+.campo-codigo:focus { outline: none; border-color: var(--maia); }
+.cod-error { min-height: 18px; margin: 2px 0 0; font-size: 13px; font-weight: 800; color: var(--error); }
+.nivel-of { display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 4px 0; }
+.nivel-of span { font-size: 14px; font-weight: 800; color: var(--gris); text-decoration: line-through; }
+.nivel-of b { font-size: 30px; font-weight: 900; color: var(--tinta); line-height: 1.1; }

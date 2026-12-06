@@ -4,6 +4,7 @@ import { cargarProgreso } from './progreso.js';
 import { cargarLegajo } from './legajo.js';
 import { iniciarUI, iniciarAtras, pantallaMapa, entrarANivel, avisoPendienteInicio } from './ui.js';
 import { iniciarGuardadoNube } from './cuenta.js';
+import { leerInstallReferrer } from './oficina.js';
 import { demoActivo, sembrarDemo, ejecutarDemo } from './demo.js';
 import { iniciarAvisos } from './avisos.js';
 import { iniciarAnuncios } from './anuncios.js';
@@ -19,6 +20,7 @@ async function arrancar() {
   iniciarAnuncios(); // consentimiento (UMP) + AdMob: solo en la app
   iniciarAvisos(); // notificaciones de MAIA: solo en la app de Capacitor
   iniciarGuardadoNube(); // con cuenta de Google: sube el progreso al salir del juego
+  leerInstallReferrer(); // ¿lo recomendó alguien? (Install Referrer de Google Play, una sola vez)
   avisoPendienteInicio(); // p. ej. «legajo recuperado» después de iniciar sesión
   if (demoActivo()) ejecutarDemo({ pantallaMapa, entrarANivel });
 }

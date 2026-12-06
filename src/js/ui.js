@@ -7,7 +7,8 @@ import {
 import { crearTablero, etiquetas } from './tablero.js';
 import { crearAyuda } from './pistas.js';
 import { mostrarAnuncio, intersticialTrasVictoria } from './anuncios.js';
-import { obtenerLiga, sincronizarCredencial, registrarPuntos, calcularPuntos, formatoCierre, marcarResultadoVisto, DIVISIONES } from './ranking.js';
+import { obtenerLiga, sincronizarCredencial, registrarPuntos, calcularPuntos, formatoCierre, marcarResultadoVisto, DIVISIONES, NIVELES_OFICINA, ligaGuardada } from './ranking.js';
+import { oficinaCache, tieneEquipo, esUltimoNivel, obtenerOficina, unirseOficina, salirOficina, marcarOficinaVista, miembrosNuevos, referidoPendiente, olvidarReferido, enlaceReferido } from './oficina.js';
 import {
   estrellasDe, registrarVictoria, tutorialVisto, marcarTutorial, inicioVisto, marcarInicio, memoVisto, marcarMemo,
   mundoDesbloqueado, nivelDesbloqueado, siguientePendiente, sumarKPI, kpiTotal,
@@ -354,6 +355,277 @@ function abrirIdiomas() {
     if (b.dataset.lang === lang) { m.cerrar(); return; }
     setLang(b.dataset.lang); // guarda y recarga
   }));
+}
+
+// ---------- Mi oficina (equipo de amigos por referido) ----------
+// Para quien no tiene oficina con gente, la Liga se ve igual que siempre: los botones "Mi grupo / Mi oficina"
+// y la línea de la meta después de ganar aparecen recién cuando la oficina tiene 2+ personas.
+const ICO_COMPARTIR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5.5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="18.5" r="2.6"/><path d="M8.3 10.8l7.4-4M8.3 13.2l7.4 4"/></svg>';
+const ICO_COPIAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>';
+const ICO_MAS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg>';
+const nombreNivelOficina = n => t('oficina.nivel.' + Math.max(0, Math.min(NIVELES_OFICINA - 1, n)));
+const segLigaHTML = (activa, divNombre) => `<div class="seg-liga" role="tablist">
+    <button role="tab" class="seg-grupo${activa === 'grupo' ? ' sel' : ''}" aria-selected="${activa === 'grupo'}">${esc(t('oficina.grupo', { div: divNombre }))}</button>
+    <button role="tab" class="seg-oficina${activa === 'oficina' ? ' sel' : ''}" aria-selected="${activa === 'oficina'}">${t('oficina.pestana')}</button>
+  </div>`;
+
+function metaOficinaHTML(of) {
+  if (of.activos < 2) return `<div class="meta-of"><small>${t('oficina.metaSola')}</small></div>`;
+  if (esUltimoNivel(of.nivel)) return `<div class="meta-of"><small>${t('oficina.metaMax')}</small></div>`;
+  const pct = Math.min(100, Math.round(of.total / Math.max(1, of.meta) * 100));
+  return `<div class="meta-of">
+      <div class="fila"><span>${t('oficina.meta')}</span><b>${fmtNum(of.total)} / ${fmtNum(of.meta)}</b></div>
+      <div class="barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div>
+      <small>${esc(t('oficina.metaSub', { nivel: nombreNivelOficina(of.nivel + 1) }))}</small>
+    </div>`;
+}
+
+function pantallaOficina() {
+  const yo = perfil();
+  const el = montar(`
+    <header class="rk-cab">
+      <span class="etiqueta rk-etiqueta"><span class="rk-liga of-cab-txt"></span></span>
+      <h1 class="of-nivel"></h1>
+      <p class="rk-cierre-txt"></p>
+      <div class="seg-slot"></div>
+      <div class="meta-slot"></div>
+    </header>
+    <ol class="rk-lista" aria-label="${t('oficina.pestana')}"></ol>
+    <div class="botones of-botones">
+      <button class="boton boton-primario of-boton recomendar">${ICO_COMPARTIR}${t('oficina.recomendar')}</button>
+      <button class="boton boton-fantasma salir">${t('oficina.salir')}</button>
+    </div>`, 'ranking rk-pestana oficina', { pestana: 'liga' });
+  let vivo = true;
+  limpiezas.push(() => { vivo = false; });
+  const liga = ligaGuardada();
+  const divNombre = liga ? nombreDivisionId(liga.division.id, liga.division.nombre) : nombreDivision(0);
+  el.querySelector('.seg-slot').innerHTML = segLigaHTML('oficina', divNombre);
+  el.querySelector('.seg-grupo').addEventListener('click', () => { sonar('tap'); pantallaRanking({}); });
+  el.querySelector('.recomendar').addEventListener('click', () => abrirRecomendar());
+  el.querySelector('.salir').addEventListener('click', confirmarSalirOficina);
+  const pintar = datos => {
+    if (!vivo) return;
+    const of = datos && datos.oficina;
+    if (!of) { pantallaRanking({}); return; }
+    el.querySelector('.of-cab-txt').textContent = t('oficina.cab', { n: tn('oficina.personas', of.miembros.length).toUpperCase() });
+    el.querySelector('.of-nivel').textContent = nombreNivelOficina(of.nivel);
+    el.querySelector('.rk-cierre-txt').textContent = t('oficina.cierre', { t: formatoCierre(of.cierre - Date.now()) });
+    el.querySelector('.meta-slot').innerHTML = metaOficinaHTML(of);
+    el.querySelector('.rk-lista').innerHTML = of.miembros.map((m, k) => `<li class="rk-fila ${m.esVos ? 'vos' : ''}" style="--n:${k}">
+        ${m.esVos ? '<i class="rk-sombra" aria-hidden="true"></i>' : ''}
+        <span class="rk-puesto">${k + 1}</span>
+        ${avatarHTML(m.esVos ? yo.avatar : m.avatar, 34, { marco: m.esVos ? yo.marco : m.marco, clase: 'rk-av' })}
+        <span class="rk-nombre">${esc(m.esVos ? nombreMostrado(yo.nombre) : m.nombre)}${m.esVos ? `<small class="rk-vos">${t('liga.vos')}</small>` : ''}</span>
+        <span class="rk-puntos">${fmtNum(m.puntos)}</span>
+      </li>`).join('');
+  };
+  pintar(oficinaCache());
+  obtenerOficina().then(datos => { pintar(datos); if (vivo) revisarOficina(datos); });
+}
+
+function confirmarSalirOficina() {
+  const m = abrirModal(`
+    <div class="hoja-centro eliminar-hoja">
+      <div class="pop">${maia('sospechosa', '', 96)}</div>
+      <h2>${t('oficina.salirTit')}</h2>
+      <p class="texto">${t('oficina.salirTxt')}</p>
+      <div class="botones">
+        <button class="boton boton-peligro si">${t('oficina.salirOk')}</button>
+        <button class="boton boton-fantasma no">${t('volver')}</button>
+      </div>
+    </div>`, 'modal-eliminar');
+  m.capa.querySelector('.no').addEventListener('click', m.cerrar);
+  m.capa.querySelector('.si').addEventListener('click', async ev => {
+    ev.currentTarget.disabled = true;
+    const r = await salirOficina();
+    m.cerrar();
+    if (!r.ok) { aviso(t('cod.error')); return; }
+    pantallaRanking({});
+  });
+}
+
+// Botones "Mi grupo / Mi oficina" en la pestaña Liga (solo con oficina de 2+ personas)
+function ponerSegLiga(el, divNombre, datos) {
+  const slot = el.querySelector('.seg-slot');
+  if (!slot || !tieneEquipo(datos)) return;
+  slot.innerHTML = segLigaHTML('grupo', divNombre);
+  slot.querySelector('.seg-oficina').addEventListener('click', () => { sonar('tap'); pantallaOficina(); });
+}
+
+// Línea de la meta después de ganar: "Oficina · +1.240 a la meta  ▬▬▬  73%"
+function lineaOficinaTrasGanar(el, delta) {
+  const datos = oficinaCache();
+  if (!tieneEquipo(datos) || !delta) return;
+  const of = datos.oficina;
+  const slot = el.querySelector('.rk-cab');
+  const pct = Math.min(100, Math.round((of.total + delta) / Math.max(1, of.meta) * 100));
+  slot.insertAdjacentHTML('beforeend', `<div class="of-linea sube"><span>${t('oficina.linea', { p: fmtNum(delta) })}</span>${of.activos >= 2 && !esUltimoNivel(of.nivel) ? `<span class="mini"><i style="width:${pct}%"></i></span><b>${pct}%</b>` : ''}</div>`);
+  obtenerOficina(); // actualiza la copia local
+}
+
+// Avisos de la oficina al entrar a la Liga o al Legajo: alguien se sumó · la oficina ascendió
+async function revisarOficina(datos) {
+  const of = datos && datos.oficina;
+  if (!of) return;
+  const nuevos = miembrosNuevos(of);
+  if (nuevos.length) aviso(t('oficina.nuevo', { n: nuevos.map(m => m.nombre).join(', ') }));
+  if (of.resultado && of.resultado.tipo === 'ascenso' && !document.querySelector('.capa')) await modalAscensoOficina(of.resultado);
+}
+
+function modalAscensoOficina(res) {
+  return new Promise(resolver => {
+    const md = abrirModal(`
+      <div class="hoja-centro liga-resultado">
+        <div class="liga-resultado-arte">${maia('feliz', '', 96)}</div>
+        <p class="etiqueta">${t('asc.cab')}</p>
+        <div class="nivel-of"><span>${esc(nombreNivelOficina(res.de))}</span><b>${esc(nombreNivelOficina(res.a))}</b></div>
+        <p class="memo-texto">${t('asc.texto')}</p>
+        <button class="boton boton-primario ok">${t('entendido')}</button>
+      </div>`);
+    sonar('ascenso'); vibrar('exito');
+    marcarOficinaVista(res.semana);
+    md.capa.querySelector('.ok').addEventListener('click', () => { md.cerrar(); resolver(); });
+  });
+}
+
+// Tarjeta "Mi oficina" del Legajo
+function tarjetaOficinaHTML(datos) {
+  const of = datos && datos.oficina;
+  const equipo = tieneEquipo(datos);
+  const caras = equipo ? of.miembros.filter(m => !m.esVos).slice(0, 5).map(m => avatarHTML(m.avatar, 40, { marco: m.marco })).join('') : '';
+  return `<section class="of-tarjeta sube" style="--del:220ms">
+      <div class="of-cab"><span>${esc(t('oficina.tarjeta', { nivel: nombreNivelOficina(of ? of.nivel : 0).toUpperCase() }))}</span><b>${tn('oficina.personas', of ? of.miembros.length : 1)}</b></div>
+      <div class="of-caras">${caras}<span class="of-vacio">${ICO_MAS}</span></div>
+      <button class="boton boton-primario of-boton recomendar">${ICO_COMPARTIR}${t('oficina.recomendar')}</button>
+      ${equipo ? '' : `<button class="of-codigo">${t('oficina.codigo')}</button>`}
+    </section>`;
+}
+function conectarTarjetaOficina(el) {
+  const tj = el.querySelector('.of-tarjeta');
+  if (!tj) return;
+  tj.querySelector('.recomendar').addEventListener('click', () => abrirRecomendar());
+  tj.querySelector('.of-vacio').addEventListener('click', () => abrirRecomendar());
+  const c = tj.querySelector('.of-codigo');
+  if (c) c.addEventListener('click', abrirCodigo);
+}
+
+// Hoja "Recomendar personal": enlace propio + compartir
+function abrirRecomendar() {
+  const codigo = (oficinaCache() && oficinaCache().codigo) || numeroLegajo();
+  const url = enlaceReferido(codigo);
+  const m = abrirModal(`
+    <div class="guardar-hoja">
+      <div class="guardar-maia pop">${maia('sospechosa', 'flota', 104)}</div>
+      <h2>${t('rec.titulo')}</h2>
+      <p>${t('rec.texto')}</p>
+      <div class="codigo-caja"><span><small>${t('rec.enlace')}</small>${esc(url.replace('https://', ''))}</span><button class="copiar" aria-label="${t('rec.copiar')}">${ICO_COPIAR}</button></div>
+      <button class="boton boton-primario of-boton compartir">${ICO_COMPARTIR}${t('rec.compartir')}</button>
+      <button class="boton boton-fantasma ahora-no">${t('guardar.ahoraNo')}</button>
+    </div>`, 'modal-guardar', { hoja: true });
+  const texto = t('rec.mensaje', { url });
+  const copiar = async () => {
+    try { await navigator.clipboard.writeText(texto); aviso(t('rec.copiado')); } catch (e) { aviso(url); }
+  };
+  m.capa.querySelector('.ahora-no').addEventListener('click', m.cerrar);
+  m.capa.querySelector('.copiar').addEventListener('click', copiar);
+  m.capa.querySelector('.compartir').addEventListener('click', async () => {
+    const P = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Share;
+    try {
+      if (P && P.share) { await P.share({ text: texto, dialogTitle: t('rec.titulo') }); return; }
+      if (navigator.share) { await navigator.share({ text: texto }); return; }
+    } catch (e) { return; /* canceló */ }
+    copiar();
+  });
+}
+
+// Hoja "Tengo un código": entrar a la oficina de quien te recomendó
+function abrirCodigo() {
+  const m = abrirModal(`
+    <div class="guardar-hoja">
+      <div class="guardar-maia pop">${maia('hablando', 'flota', 96)}</div>
+      <h2>${t('cod.titulo')}</h2>
+      <p>${t('cod.texto')}</p>
+      <input class="campo-codigo" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="${t('cod.ph')}" aria-label="${t('cod.ph')}">
+      <p class="cod-error" role="alert"></p>
+      <button class="boton boton-primario entrar">${t('cod.entrar')}</button>
+      <button class="boton boton-fantasma ahora-no">${t('guardar.ahoraNo')}</button>
+    </div>`, 'modal-guardar', { hoja: true });
+  const campo = m.capa.querySelector('.campo-codigo');
+  const err = m.capa.querySelector('.cod-error');
+  m.capa.querySelector('.ahora-no').addEventListener('click', m.cerrar);
+  campo.addEventListener('input', () => { campo.value = campo.value.replace(/\D/g, ''); err.textContent = ''; });
+  m.capa.querySelector('.entrar').addEventListener('click', async ev => {
+    if (!campo.value) { campo.focus(); return; }
+    const b = ev.currentTarget;
+    b.disabled = true;
+    const r = await unirseOficina(campo.value);
+    b.disabled = false;
+    if (!r.ok) { vibrar('error'); err.textContent = tx('cod.err.' + r.error, t('cod.error')); return; }
+    m.cerrar();
+    setTimeout(() => modalBienvenidaOficina(r.referente), 250);
+  });
+}
+
+function modalBienvenidaOficina(referente) {
+  const md = abrirModal(`
+    <div class="guardar-hoja">
+      <div class="guardar-maia pop">${maia('feliz', 'flota', 104)}</div>
+      <h2>${esc(referente ? t('bienv.titulo', { n: referente }) : t('bienv.tituloSin'))}</h2>
+      <p>${t('bienv.texto')}</p>
+      <button class="boton boton-primario ok">${t('entendido')}</button>
+    </div>`, 'modal-guardar', { hoja: true });
+  sonar('ascenso'); vibrar('exito');
+  md.capa.querySelector('.ok').addEventListener('click', () => {
+    md.cerrar();
+    if (document.body.dataset.pantalla === 'perfil') pantallaPerfil();
+  });
+}
+
+// Código de referido pendiente (Install Referrer): se aplica al llegar al mapa después del tutorial
+async function aplicarReferidoPendiente() {
+  const codigo = referidoPendiente();
+  if (!codigo) return false;
+  const r = await unirseOficina(codigo);
+  if (r.ok || r.error !== 'red') olvidarReferido();
+  if (r.ok && !document.querySelector('.capa')) { modalBienvenidaOficina(r.referente); return true; }
+  return false;
+}
+
+// Invitación ocasional de MAIA: "RR.HH. busca personal" (sin oficina con gente, desde la 10.ª agenda ganada,
+// cada 14 días como mínimo y hasta 3 veces en total).
+const CLAVE_BUSCA = 'human.buscaPersonal.v1';
+function tocaBuscaPersonal() {
+  if (tieneEquipo(oficinaCache()) || agendasGanadas() < 10) return false;
+  let d = {};
+  try { d = JSON.parse(localStorage.getItem(CLAVE_BUSCA)) || {}; } catch (e) { /* nada */ }
+  return (d.veces || 0) < 3 && Date.now() - (d.ultima || 0) > 14 * 864e5;
+}
+function invitarBuscaPersonal() {
+  try {
+    const d = JSON.parse(localStorage.getItem(CLAVE_BUSCA)) || {};
+    localStorage.setItem(CLAVE_BUSCA, JSON.stringify({ veces: (d.veces || 0) + 1, ultima: Date.now() }));
+  } catch (e) { /* nada */ }
+  const m = abrirModal(`
+    <div class="guardar-hoja">
+      <div class="guardar-maia pop">${maia('sospechosa', 'flota', 112)}</div>
+      <h2>${t('busca.titulo')}</h2>
+      <p>${t('busca.texto')}</p>
+      <button class="boton boton-primario of-boton recomendar">${ICO_COMPARTIR}${t('busca.boton')}</button>
+      <button class="boton boton-fantasma ahora-no">${t('guardar.ahoraNo')}</button>
+    </div>`, 'modal-guardar', { hoja: true });
+  m.capa.querySelector('.ahora-no').addEventListener('click', m.cerrar);
+  m.capa.querySelector('.recomendar').addEventListener('click', () => { m.cerrar(); setTimeout(abrirRecomendar, 250); });
+}
+
+// Al llegar al mapa: primero un referido pendiente; si no, a lo sumo una invitación (guardar o buscar personal)
+function invitacionesDelMapa() {
+  setTimeout(async () => {
+    if (document.querySelector('.capa')) return;
+    if (await aplicarReferidoPendiente()) return;
+    if (document.querySelector('.capa')) return;
+    if (tocaInvitarAGuardar()) invitarAGuardar();
+    else if (tocaBuscaPersonal()) invitarBuscaPersonal();
+  }, 900);
 }
 
 // ---------- Guardar progreso (cuenta) ----------
@@ -1136,7 +1408,7 @@ export function pantallaMapa(pisoInicial) {
   limpiezas.push(() => { parar(); document.removeEventListener('keydown', teclas); });
 
   el.querySelector('.boton-ajustes').addEventListener('click', abrirAjustes);
-  if (tocaInvitarAGuardar()) setTimeout(() => { if (!document.querySelector('.capa')) invitarAGuardar(); }, 900);
+  invitacionesDelMapa();
   carril.addEventListener('click', ev => {
     const nodo = ev.target.closest('.cal-dia, .cal-ticket');
     if (nodo) {
@@ -1770,6 +2042,7 @@ function pantallaRanking({ registro = null, ganados = 0, mi = 0 }) {
       <span class="etiqueta rk-etiqueta"><span class="rk-div"></span><span class="rk-liga">${t('liga.semanal')}</span></span>
       <h1>${t('liga.tabla')}</h1>
       <p class="rk-cierre-txt">${t('liga.cierreCarga')}</p>
+      ${animar ? '' : '<div class="seg-slot"></div>'}
       ${animar ? `<div class="rk-reaccion" aria-live="polite"><span class="rk-reaccion-maia">${maiaMini('feliz')}</span><div><b class="rk-reaccion-tit"></b><small class="rk-reaccion-sub"></small></div></div>` : ''}
     </header>
     <ol class="rk-lista" aria-label="${t('liga.tabla')}"></ol>
@@ -1846,6 +2119,9 @@ function pantallaRanking({ registro = null, ganados = 0, mi = 0 }) {
 
     if (!res) {
       festejarLogros();
+      const divNombre = nombreDivisionId(div.id, div.nombre);
+      ponerSegLiga(el, divNombre, oficinaCache());
+      const pedidoOficina = obtenerOficina().then(d => { if (vivo) ponerSegLiga(el, divNombre, d); return d; });
       pintar(liga.jugadores, zonas);
       if (!movimientoReducido()) {
         lista.classList.add('entra');
@@ -1853,8 +2129,11 @@ function pantallaRanking({ registro = null, ganados = 0, mi = 0 }) {
       }
       centrar(lista.querySelector('.rk-fila.vos'));
       if (liga.resultadoAnterior) await modalResultadoLiga(liga.resultadoAnterior);
+      const datosOf = await pedidoOficina;
+      if (vivo) await revisarOficina(datosOf);
       return;
     }
+    lineaOficinaTrasGanar(el, res.delta);
     await animarLiga(res, liga, zonas, total);
     if (vivo) festejarLogros();
   })();
@@ -2317,12 +2596,20 @@ function pantallaPerfil() {
       ${dato('d-racha', ICONO.check, mejorRacha(), t('perfil.mejorRacha'), 2)}
       ${dato('d-kpi', ICONO.rayo, fmtNum(kpiTotal()), t('perfil.productividad'), 3)}
     </section>
+    ${tarjetaOficinaHTML(oficinaCache())}
     <div class="logros-cab sube" style="--del:260ms"><span>${t('perfil.logros', { a: ganados, b: logros.length })}</span><button class="ver-todos">${t('perfil.verTodos')}</button></div>
     <section class="logros-grilla" aria-label="${t('perfil.logrosAria')}">${vista.map(logroHTML).join('')}</section>`, 'perfil', { pestana: 'legajo' });
   let vivo = true;
   limpiezas.push(() => { vivo = false; });
   el.querySelector('.cred-editar').addEventListener('click', abrirEditarCredencial);
   el.querySelector('.ver-todos').addEventListener('click', abrirLogros);
+  conectarTarjetaOficina(el);
+  obtenerOficina().then(datos => {
+    if (!vivo || !datos) return;
+    const tj = el.querySelector('.of-tarjeta');
+    if (tj) { tj.outerHTML = tarjetaOficinaHTML(datos).replace(' sube"', '"'); conectarTarjetaOficina(el); }
+    revisarOficina(datos);
+  });
   obtenerLiga().then(liga => {
     if (!vivo) return;
     notarDivision(liga.division.nivel);

@@ -6,7 +6,7 @@
   "android": {
     "backgroundColor": "#F5F4F9",
     "allowMixedContent": false,
-    "adjustMarginsForEdgeToEdge": "force"
+    "adjustMarginsForEdgeToEdge": "disable"
   },
   "plugins": {
     "SplashScreen": {
@@ -18,7 +18,7 @@
       "androidScaleType": "CENTER_INSIDE"
     },
     "StatusBar": {
-      "overlaysWebView": false,
+      "overlaysWebView": true,
       "style": "LIGHT"
     },
     "LocalNotifications": {

@@ -1,5 +1,54 @@
 package com.nicolaschacal.humaia;
 
+import android.graphics.Color;
+import android.os.Bundle;
+import android.webkit.WebView;
+import androidx.activity.EdgeToEdge;
+import androidx.activity.SystemBarStyle;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.WebViewListener;
+import java.util.Locale;
 
-public class MainActivity extends BridgeActivity {}
+// Pantalla completa (borde a borde) en todas las versiones de Android: el juego se dibuja detrás de la barra de
+// estado y de la de navegación, sin franjas negras. La medida de esas barras se le pasa al CSS como
+// --sist-arr / --sist-aba (en px), que estilos.css usa para los márgenes seguros.
+public class MainActivity extends BridgeActivity {
+    private String insetsJs = null;
+
+    @Override
+    public void onCreate(Bundle savedInstanceState) {
+        // Primero el tema del juego (el splash lo cambia a AppTheme.NoActionBar dentro de super.onCreate).
+        // Tocar la ventana antes congela el tema del splash y aparece una barra de título: por eso va después.
+        super.onCreate(savedInstanceState);
+        // Barras transparentes con íconos oscuros (el juego es claro)
+        EdgeToEdge.enable(this,
+            SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
+            SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT));
+
+        WebView webView = getBridge().getWebView();
+        ViewCompat.setOnApplyWindowInsetsListener(webView, (v, windowInsets) -> {
+            Insets s = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            float d = getResources().getDisplayMetrics().density;
+            insetsJs = String.format(Locale.US,
+                "(function(){var r=document.documentElement.style;" +
+                "r.setProperty('--sist-arr','%.1fpx');r.setProperty('--sist-aba','%.1fpx');" +
+                "r.setProperty('--sist-izq','%.1fpx');r.setProperty('--sist-der','%.1fpx');})()",
+                s.top / d, s.bottom / d, s.left / d, s.right / d);
+            aplicar(webView);
+            return windowInsets;
+        });
+        // Al cargar (o recargar) la página se vuelven a pasar las medidas
+        getBridge().addWebViewListener(new WebViewListener() {
+            @Override
+            public void onPageLoaded(WebView w) { aplicar(w); }
+        });
+        ViewCompat.requestApplyInsets(webView);
+    }
+
+    private void aplicar(WebView w) {
+        if (insetsJs != null) w.post(() -> w.evaluateJavascript(insetsJs, null));
+    }
+}

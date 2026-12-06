@@ -151,7 +151,7 @@
  "guardar.noDisp": "Disponible dans l'appli. Ici, on fait encore confiance à votre mémoire.",
  "guardar.error": "Échec de la sauvegarde. Réessayez.",
  "guardar.invitaTitulo": "Ton dossier n'existe que sur ce téléphone",
- "guardar.invitaTexto": "Tu as gagné {n} agendas. Sauvegarde ta progression avec Google et elle te suit partout.",
+ "guardar.invitaTexto": "Tu as gagné {n} agendas. Sauvegarde ta progression et elle te suit partout.",
  "guardar.ahoraNo": "Pas maintenant",
  "guardar.restaurado": "Dossier récupéré. Bon retour. Personne n'a remarqué ton absence. Presque personne.",
  "guardar.sinLegajo": "Aucun dossier trouvé pour ce compte. Tu repars de zéro, mais c'est sauvegardé désormais.",

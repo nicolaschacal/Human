@@ -7,7 +7,7 @@
 import { API_BASE, tokenLiga, adoptarJugador, eliminarJugadorServidor } from './ranking.js';
 
 // Id del cliente OAuth "web" de Google Cloud (el mismo que GOOGLE_CLIENT_ID en Vercel). Vacío: Google no disponible.
-export const GOOGLE_WEB_CLIENT_ID = '';
+export const GOOGLE_WEB_CLIENT_ID = '401395433295-2984o3r4ka6qj0td2esgdeg7oaearke7.apps.googleusercontent.com';
 
 const CLAVE = 'human.cuenta.v1';
 const PREFIJO_DATOS = 'human.';

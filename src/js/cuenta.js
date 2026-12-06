@@ -50,11 +50,11 @@ export async function iniciarSesion(proveedor) {
   let idToken;
   try {
     await iniciarPlugin();
-    const r = await plugin().login({ provider: 'google', options: { scopes: ['email', 'profile'] } });
+    const r = await plugin().login({ provider: 'google', options: {} }); // email, perfil y openid vienen por defecto
     idToken = r && r.result && r.result.idToken;
   } catch (e) {
-    const m = String((e && (e.message || e.code)) || e).toLowerCase();
-    return { ok: false, motivo: /cancel/.test(m) ? 'cancelado' : 'error' };
+    const m = String((e && (e.message || e.code)) || e);
+    return { ok: false, motivo: /cancel/i.test(m) ? 'cancelado' : 'error', detalle: m };
   }
   if (!idToken) return { ok: false, motivo: 'cancelado' };
   try {
@@ -64,14 +64,17 @@ export async function iniciarSesion(proveedor) {
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ proveedor, idToken, progreso: exportarLocal() })
     });
-    if (!resp.ok) return { ok: false, motivo: 'error' };
+    if (!resp.ok) {
+      const d = await resp.json().catch(() => null);
+      return { ok: false, motivo: 'error', detalle: `servidor ${resp.status} ${(d && d.error) || ''}`.trim() };
+    }
     const r = await resp.json();
     if (r.token) adoptarJugador({ id: r.id, token: r.token, legajo: r.legajo });
     if (r.restaurado && r.progreso) importarLocal(r.progreso);
     escribir({ proveedor, desde: Date.now() });
     return { ok: true, restaurado: !!(r.restaurado && r.progreso) };
   } catch (e) {
-    return { ok: false, motivo: 'error' };
+    return { ok: false, motivo: 'error', detalle: String((e && e.message) || e) };
   }
 }
 

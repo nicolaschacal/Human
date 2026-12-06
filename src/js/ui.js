@@ -390,7 +390,7 @@ function abrirGuardar() {
     if (r.ok) { sonar('ascenso'); vibrar('exito'); m.cerrar(); aviso(t('guardar.ok')); return; }
     if (r.motivo === 'cancelado') return;
     vibrar('tap');
-    aviso(r.motivo === 'no-disponible' ? t('guardar.noDisp') : t('guardar.error'));
+    aviso(r.motivo === 'no-disponible' ? t('guardar.noDisp') : t('guardar.error') + (r.detalle ? ` (${String(r.detalle).slice(0, 80)})` : ''));
   }));
   m.capa.querySelector('.guardar-eliminar').addEventListener('click', () => { m.cerrar(); setTimeout(confirmarEliminar, 220); });
 }
@@ -585,7 +585,7 @@ function pantallaInicio() {
       b.disabled = false;
       if (r.ok && r.restaurado) { vibrar('exito'); recargarConAviso('guardar.restaurado'); return; }
       if (r.ok) { aviso(t('guardar.sinLegajo')); marcarInicio(); pantallaOnboarding(); return; }
-      if (r.motivo !== 'cancelado') { vibrar('tap'); aviso(t('guardar.error')); }
+      if (r.motivo !== 'cancelado') { vibrar('tap'); aviso(t('guardar.error') + (r.detalle ? ` (${String(r.detalle).slice(0, 80)})` : '')); }
       return;
     }
     marcarInicio();

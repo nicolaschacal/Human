@@ -526,6 +526,9 @@ function bienvenida() {
   // Cierra el splash nativo recién cuando la bienvenida ya está pintada (dos frames)
   if (splash) requestAnimationFrame(() => requestAnimationFrame(() => {
     try { splash.hide({ fadeOutDuration: 150 }); } catch (e) { /* se cierra solo a los 4 s */ }
+    // Al cerrarse el splash, Android reaplica las barras del tema: se vuelve a pedir pantalla completa
+    const P = window.Capacitor.Plugins.Pantalla;
+    if (P && P.completa) [0, 250, 700, 1500].forEach(ms => setTimeout(() => P.completa().catch(() => {}), ms));
   }));
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.content = '#FFC83D';

@@ -28,10 +28,42 @@ export function iniciarAnuncios() {
   listo = (async () => {
     try { const c = await A.requestConsentInfo(); if (c && c.isConsentFormAvailable && c.status === 'REQUIRED') await A.showConsentForm(); } catch (e) { console.warn('UMP', e); }
     if (plataforma() === 'ios') try { const s = await A.trackingAuthorizationStatus(); if (s && s.status === 'notDetermined') await A.requestTrackingAuthorization(); } catch (e) { /* nada */ }
-    try { await A.initialize({ initializeForTesting: ADMOB.testing, testingDevices: [] }); return true; } catch (e) { console.warn('AdMob init', e); return false; }
+    try { await A.initialize({ initializeForTesting: ADMOB.testing, testingDevices: [] }); } catch (e) { console.warn('AdMob init', e); return false; }
+    precargar('video'); precargar('inter'); // el próximo anuncio siempre listo
+    return true;
   })();
   return listo;
 }
+
+// ---------- Precarga ----------
+// Siempre hay un video y un intersticial cargados de antemano, así se muestran al instante.
+// Al mostrarse uno, se carga el siguiente. Un anuncio cargado vence a la hora (AdMob): se recarga a los 50 min.
+const VENCE_MS = 50 * 60 * 1000;
+const carga = { video: { ok: false, t: 0, p: null, espera: 0, reintento: null }, inter: { ok: false, t: 0, p: null, espera: 0, reintento: null } };
+function precargar(tipo) {
+  const A = nativo() && plugin();
+  const c = carga[tipo];
+  if (!A) return Promise.resolve(false);
+  if (c.ok && Date.now() - c.t < VENCE_MS) return Promise.resolve(true);
+  if (c.p) return c.p;
+  c.ok = false;
+  clearTimeout(c.reintento);
+  c.p = (async () => {
+    try {
+      if (tipo === 'video') await A.prepareRewardVideoAd({ adId: ADMOB[plataforma()].rewarded, isTesting: ADMOB.testing });
+      else await A.prepareInterstitial({ adId: ADMOB[plataforma()].interstitial, isTesting: ADMOB.testing });
+      c.ok = true; c.t = Date.now(); c.espera = 0;
+      return true;
+    } catch (e) {
+      console.warn('precarga ' + tipo, e);
+      c.espera = Math.min((c.espera || 15000) * 2, 5 * 60 * 1000); // reintenta: 30 s, 1 min, 2 min… hasta 5 min
+      c.reintento = setTimeout(() => precargar(tipo), c.espera);
+      return false;
+    } finally { c.p = null; }
+  })();
+  return c.p;
+}
+const usar = tipo => { carga[tipo].ok = false; };
 
 // Video con recompensa real. Resuelve true (recompensado), false (cerrado sin recompensa) o null (no se pudo mostrar).
 async function videoReal() {
@@ -50,11 +82,16 @@ async function videoReal() {
       await on('onRewardedVideoAdFailedToShow', () => cerrar(premio ? true : null));
       setTimeout(() => cerrar(premio ? true : null), 20000); // sin respuesta: no dejar al jugador colgado
       try {
-        await A.prepareRewardVideoAd({ adId: ADMOB[plataforma()].rewarded, isTesting: ADMOB.testing });
+        // Normalmente ya está precargado y sale al instante; si no, se carga ahora
+        if (!(await precargar('video'))) return cerrar(null);
+        usar('video');
         await A.showRewardVideoAd();
       } catch (e) { console.warn('rewarded', e); cerrar(premio ? true : null); }
     });
-  } finally { hs.forEach(h => { try { h.remove(); } catch (e) { /* nada */ } }); }
+  } finally {
+    hs.forEach(h => { try { h.remove(); } catch (e) { /* nada */ } });
+    precargar('video'); // deja listo el próximo
+  }
 }
 const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 
@@ -80,13 +117,19 @@ export async function intersticialTrasVictoria() {
       await on('interstitialAdDismissed', () => cerrar(true));
       await on('interstitialAdFailedToLoad', () => cerrar(false));
       await on('interstitialAdFailedToShow', () => cerrar(false));
-      setTimeout(() => cerrar(false), 8000); // si no carga rápido, se sigue jugando
+      setTimeout(() => cerrar(false), 8000); // si no responde, se sigue jugando
       try {
-        await A.prepareInterstitial({ adId: ADMOB[plataforma()].interstitial, isTesting: ADMOB.testing });
+        // Solo se muestra si ya está precargado: nunca hace esperar al jugador entre partidas
+        const c = carga.inter;
+        if (!c.ok || Date.now() - c.t >= VENCE_MS) { precargar('inter'); return cerrar(false); }
+        usar('inter');
         await A.showInterstitial();
       } catch (e) { console.warn('interstitial', e); cerrar(false); }
     });
-  } finally { hs.forEach(h => { try { h.remove(); } catch (e) { /* nada */ } }); }
+  } finally {
+    hs.forEach(h => { try { h.remove(); } catch (e) { /* nada */ } });
+    precargar('inter'); // deja listo el próximo
+  }
 }
 
 // Devuelve una promesa que resuelve true si corresponde dar la recompensa.

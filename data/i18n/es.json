@@ -150,6 +150,8 @@
  "guardar.ok": "Legajo guardado. Ahora te seguimos a todos lados.",
  "guardar.noDisp": "Disponible en la app. Acá todavía confiamos en tu memoria.",
  "guardar.error": "No pudimos guardar. Probá de nuevo.",
+ "guardar.restaurado": "Legajo recuperado. Bienvenido de vuelta. Nadie notó tu ausencia. Casi nadie.",
+ "guardar.sinLegajo": "No encontramos un legajo con esa cuenta. Empezás de cero, pero ya queda guardado.",
  "eliminar.titulo": "¿Eliminar tu cuenta?",
  "eliminar.texto": "Se borra todo: agendas, sellos, liga, logros y tu credencial. Volvés a tu primer día. No hay vuelta atrás.",
  "eliminar.si": "ELIMINAR TODO",

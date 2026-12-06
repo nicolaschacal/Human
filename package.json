@@ -17,7 +17,9 @@
     "@capacitor/local-notifications": "^7.0.7",
     "@capacitor/splash-screen": "^7.0.5",
     "@capacitor/status-bar": "^7.0.6",
-    "@neondatabase/serverless": "^1.0.2"
+    "@capgo/capacitor-social-login": "^7.20.0",
+    "@neondatabase/serverless": "^1.0.2",
+    "jose": "^6.3.0"
   },
   "devDependencies": {
     "@capacitor/assets": "^3.0.5",

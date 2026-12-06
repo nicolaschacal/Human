@@ -1,18 +1,21 @@
-// Cuenta del jugador: "Guardar progreso" con Apple o Google y "Eliminar cuenta".
-// Hoy es un stub: en la web no hay inicio de sesión (la UI muestra "Disponible en la app").
-// En la app (Capacitor) se enchufan los plugins nativos y el servidor; ver DISENO.md §13.
-//
-// Plugins previstos (window.Capacitor.Plugins):
-//   Apple  → SignInWithApple (@capacitor-community/apple-sign-in): authorize() → response.identityToken
-//   Google → GoogleAuth (@codetrix-studio/capacitor-google-auth): signIn() → authentication.idToken
-// El token se manda a POST /api/v1/cuenta/vincular; el servidor lo valida, crea o recupera la
-// cuenta, le asocia el progreso del dispositivo y devuelve el progreso fusionado + un token de sesión.
-import { eliminarJugadorServidor } from './ranking.js';
-const CLAVE = 'human.cuenta.v1';
-const PREFIJO_DATOS = 'human.';           // todo el progreso local vive bajo este prefijo
-export const API_BASE = null;              // p. ej. 'https://api.chaccal.com/human' cuando exista el servidor
+// Cuenta del jugador: "Guardar progreso" con Google (Apple queda para iOS) y "Eliminar cuenta".
+// En la app (Capacitor) usa el plugin SocialLogin (@capgo/capacitor-social-login): el idToken de Google se
+// manda a POST /api/v1/cuenta/vincular, que lo valida y asocia la cuenta al jugador de la liga.
+// Si la cuenta ya tenía un legajo (reinstalación o teléfono nuevo), el servidor devuelve ese progreso y este
+// dispositivo pasa a ser ese jugador. Con la cuenta vinculada, el progreso se sube solo (PUT /cuenta/progreso)
+// después de cada agenda ganada y al salir del juego. En la web no hay inicio de sesión.
+import { API_BASE, tokenLiga, adoptarJugador, eliminarJugadorServidor } from './ranking.js';
 
-const PLUGIN = { apple: 'SignInWithApple', google: 'GoogleAuth' };
+// Id del cliente OAuth "web" de Google Cloud (el mismo que GOOGLE_CLIENT_ID en Vercel). Vacío: Google no disponible.
+export const GOOGLE_WEB_CLIENT_ID = '';
+
+const CLAVE = 'human.cuenta.v1';
+const PREFIJO_DATOS = 'human.';
+const NO_SE_COPIAN = new Set([CLAVE, 'human.liga.v3']); // la liga y la cuenta las maneja el servidor
+
+const nativo = () => !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+const plataforma = () => (window.Capacitor && window.Capacitor.getPlatform ? window.Capacitor.getPlatform() : 'web');
+const plugin = () => (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.SocialLogin) || null;
 
 function leer() {
   try { return JSON.parse(localStorage.getItem(CLAVE)) || null; } catch (e) { return null; }
@@ -24,43 +27,80 @@ function escribir(d) {
 // { vinculada, proveedor: 'apple'|'google'|null, desde }
 export function estadoCuenta() {
   const d = leer();
-  return { vinculada: !!(d && d.token), proveedor: (d && d.proveedor) || null, desde: (d && d.desde) || null };
+  return { vinculada: !!(d && d.proveedor), proveedor: (d && d.proveedor) || null, desde: (d && d.desde) || null };
 }
 
 export function disponible(proveedor) {
-  const plugins = window.Capacitor && window.Capacitor.Plugins;
-  return !!(API_BASE && plugins && plugins[PLUGIN[proveedor]]);
+  if (!nativo() || !plugin()) return false;
+  if (proveedor === 'google') return !!GOOGLE_WEB_CLIENT_ID;
+  return false; // Apple: cuando el juego salga en iOS
+}
+export const muestraApple = () => plataforma() === 'ios';
+
+let iniciado = null;
+function iniciarPlugin() {
+  iniciado ??= plugin().initialize({ google: { webClientId: GOOGLE_WEB_CLIENT_ID, mode: 'online' } });
+  return iniciado;
 }
 
-// Devuelve { ok: true } o { ok: false, motivo: 'no-disponible' | 'cancelado' | 'error' }
+// Devuelve { ok: true, restaurado } o { ok: false, motivo: 'no-disponible' | 'cancelado' | 'error' }.
+// restaurado: true si se trajo un legajo guardado (la UI recarga para mostrarlo).
 export async function iniciarSesion(proveedor) {
   if (!disponible(proveedor)) return { ok: false, motivo: 'no-disponible' };
-  const plugin = window.Capacitor.Plugins[PLUGIN[proveedor]];
+  let idToken;
   try {
-    let idToken;
-    if (proveedor === 'apple') {
-      const r = await plugin.authorize({ clientId: 'com.chaccal.humaia', redirectURI: '', scopes: '' });
-      idToken = r && r.response && r.response.identityToken;
-    } else {
-      const r = await plugin.signIn();
-      idToken = r && r.authentication && r.authentication.idToken;
-    }
-    if (!idToken) return { ok: false, motivo: 'cancelado' };
-    const resp = await fetch(`${API_BASE}/api/v1/cuenta/vincular`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
+    await iniciarPlugin();
+    const r = await plugin().login({ provider: 'google', options: { scopes: ['email', 'profile'] } });
+    idToken = r && r.result && r.result.idToken;
+  } catch (e) {
+    const m = String((e && (e.message || e.code)) || e).toLowerCase();
+    return { ok: false, motivo: /cancel/.test(m) ? 'cancelado' : 'error' };
+  }
+  if (!idToken) return { ok: false, motivo: 'cancelado' };
+  try {
+    const token = await tokenLiga();
+    const resp = await fetch(`${API_BASE}/cuenta/vincular`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ proveedor, idToken, progreso: exportarLocal() })
     });
     if (!resp.ok) return { ok: false, motivo: 'error' };
-    const { token, progreso } = await resp.json();
-    if (progreso) importarLocal(progreso);
-    escribir({ proveedor, token, desde: Date.now() });
-    return { ok: true };
+    const r = await resp.json();
+    if (r.token) adoptarJugador({ id: r.id, token: r.token, legajo: r.legajo });
+    if (r.restaurado && r.progreso) importarLocal(r.progreso);
+    escribir({ proveedor, desde: Date.now() });
+    return { ok: true, restaurado: !!(r.restaurado && r.progreso) };
   } catch (e) {
     return { ok: false, motivo: 'error' };
   }
 }
 
-// Todas las claves locales del juego (progreso, legajo, liga, ajustes, perfil, cuenta)
+// ---------- Guardado automático ----------
+let espera = null;
+async function subir(keepalive = false) {
+  if (!estadoCuenta().vinculada) return;
+  try {
+    const token = await tokenLiga();
+    await fetch(`${API_BASE}/cuenta/progreso`, {
+      method: 'PUT', keepalive,
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ progreso: exportarLocal() })
+    });
+  } catch (e) { /* sin red: se sube la próxima vez */ }
+}
+// Después de cada agenda ganada (con una pequeña espera para juntar cambios).
+export function guardarEnNube() {
+  if (!estadoCuenta().vinculada) return;
+  clearTimeout(espera);
+  espera = setTimeout(() => subir(), 1500);
+}
+// Al salir del juego (pasar a segundo plano) se sube en el momento.
+export function iniciarGuardadoNube() {
+  if (!nativo()) return;
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { clearTimeout(espera); subir(true); } });
+}
+
+// Todas las claves locales del juego (progreso, legajo, ajustes, perfil…), sin la liga ni la cuenta
 function clavesLocales() {
   const claves = [];
   try {
@@ -73,21 +113,19 @@ function clavesLocales() {
 }
 export function exportarLocal() {
   const o = {};
-  clavesLocales().filter(k => k !== CLAVE).forEach(k => { o[k] = localStorage.getItem(k); });
+  clavesLocales().filter(k => !NO_SE_COPIAN.has(k)).forEach(k => { o[k] = localStorage.getItem(k); });
   return o;
 }
 function importarLocal(o) {
-  try { Object.entries(o).forEach(([k, v]) => { if (k.startsWith(PREFIJO_DATOS) && k !== CLAVE) localStorage.setItem(k, v); }); } catch (e) { /* nada */ }
+  try {
+    clavesLocales().filter(k => !NO_SE_COPIAN.has(k)).forEach(k => localStorage.removeItem(k));
+    Object.entries(o).forEach(([k, v]) => { if (k.startsWith(PREFIJO_DATOS) && !NO_SE_COPIAN.has(k) && typeof v === 'string') localStorage.setItem(k, v); });
+  } catch (e) { /* nada */ }
 }
 
-// Elimina la cuenta: en el servidor (si hay sesión) y todo el progreso local. Sin vuelta atrás.
+// Elimina la cuenta: el jugador en el servidor (con su progreso guardado) y todo lo local. Sin vuelta atrás.
 export async function eliminarCuenta() {
-  await eliminarJugadorServidor(); // jugador de la liga (si no hay red, se borra lo local igual)
-  const d = leer();
-  if (API_BASE && d && d.token) {
-    try {
-      await fetch(`${API_BASE}/api/v1/cuenta`, { method: 'DELETE', headers: { Authorization: `Bearer ${d.token}` } });
-    } catch (e) { /* se borra lo local igual; el servidor reintenta por su lado */ }
-  }
+  await eliminarJugadorServidor(); // si no hay red, se borra lo local igual
   clavesLocales().forEach(k => { try { localStorage.removeItem(k); } catch (e) { /* nada */ } });
+  try { const p = plugin(); if (p && GOOGLE_WEB_CLIENT_ID) { await iniciarPlugin(); await p.logout({ provider: 'google' }); } } catch (e) { /* nada */ }
 }

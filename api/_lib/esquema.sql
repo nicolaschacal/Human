@@ -67,3 +67,11 @@ CREATE TABLE limites (                       -- límite de pedidos por minuto
   ventana timestamptz NOT NULL,
   cuenta integer NOT NULL
 );
+
+-- Guardado de progreso con cuenta de Google (aplicado 2026-12-06)
+ALTER TABLE jugadores ADD COLUMN IF NOT EXISTS progreso jsonb, ADD COLUMN IF NOT EXISTS progreso_act timestamptz;
+CREATE TABLE IF NOT EXISTS sesiones (          -- tokens extra: un dispositivo que recupera la cuenta en otro teléfono
+  token_hash text PRIMARY KEY,
+  jugador_id uuid NOT NULL REFERENCES jugadores(id) ON DELETE CASCADE,
+  creado timestamptz NOT NULL DEFAULT now()
+);

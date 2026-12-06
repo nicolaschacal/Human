@@ -90,7 +90,10 @@ export const nuevoToken = () => randomBytes(32).toString('base64url');
 export async function autenticar(req, obligatorio = true) {
   const m = /^Bearer\s+([\w-]{20,100})$/.exec(req.headers.authorization || '');
   if (!m) { if (obligatorio) throw new ErrorHttp(401, 'sin-token'); return null; }
-  const [j] = await sql()`SELECT * FROM jugadores WHERE token_hash = ${hashToken(m[1])}`;
+  const h = hashToken(m[1]);
+  // Token propio del jugador o una sesión extra (otro dispositivo que inició sesión con la misma cuenta de Google)
+  const [j] = await sql()`SELECT * FROM jugadores WHERE token_hash = ${h}
+    UNION ALL SELECT j.* FROM sesiones s JOIN jugadores j ON j.id = s.jugador_id WHERE s.token_hash = ${h} LIMIT 1`;
   if (!j && obligatorio) throw new ErrorHttp(401, 'token-invalido');
   return j || null;
 }

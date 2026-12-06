@@ -5,7 +5,7 @@
   --papel: #FFFFFF; --niebla: #F5F4F9; --linea: #E7E6EE; --vacia: #EEEDF4;
   --maia: #FFC83D; --maia-osc: #E2A91F; --cta: #FFC83D; --cta-labio: #F0AE1F; --error: #F2545B;
   --T: #1FB59A; --T-osc: #14917A; --R: #8B6CF6; --R-osc: #6A4BD8; --P: #FF8A5B; --P-osc: #E2683A;
-  --seguro-arr: max(env(safe-area-inset-top, 0px), var(--sist-arr, 0px)); --seguro-aba: max(env(safe-area-inset-bottom, 0px), var(--sist-aba, 0px));
+  --seguro-arr: env(safe-area-inset-top, 0px); --seguro-aba: env(safe-area-inset-bottom, 0px);
   --nav-pie: max(10px, calc(var(--seguro-aba) + 2px)); --nav-h: calc(78px + var(--nav-pie));
   /* Movimiento: tokens compartidos. UI 180–320 ms con salida suave; premios con resorte. */
   --resorte: cubic-bezier(.3,1.6,.5,1); --resorte-suave: cubic-bezier(.34,1.3,.64,1); --suave: cubic-bezier(.2,.8,.2,1); --sale: cubic-bezier(.4,0,1,1);

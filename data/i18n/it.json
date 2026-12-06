@@ -70,7 +70,7 @@
  "ajustes.musica": "Musica",
  "ajustes.sonidos": "Suoni",
  "ajustes.vibracion": "Vibrazione",
- "ajustes.avisos": "Avvisi di MAIA",
+ "ajustes.avisos": "Notifiche",
  "ajustes.avisosNo": "Attivali dalle impostazioni del telefono.",
  "aviso.titulo": "MAIA · HR",
  "aviso.dia": [
@@ -150,6 +150,8 @@
  "guardar.ok": "Scheda salvata. Ora ti seguiamo ovunque.",
  "guardar.noDisp": "Disponibile nell'app. Qui ci fidiamo ancora della tua memoria.",
  "guardar.error": "Non siamo riusciti a salvare. Riprova.",
+ "guardar.restaurado": "Fascicolo recuperato. Bentornato. Nessuno ha notato la tua assenza. Quasi nessuno.",
+ "guardar.sinLegajo": "Nessun fascicolo trovato con questo account. Riparti da zero, ma d'ora in poi è salvato.",
  "eliminar.titulo": "Eliminare il tuo account?",
  "eliminar.texto": "Si cancella tutto: agende, timbri, lega, traguardi e il tuo badge. Torni al primo giorno. Non si torna indietro.",
  "eliminar.si": "ELIMINA TUTTO",

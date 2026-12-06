@@ -70,7 +70,7 @@
  "ajustes.musica": "Música",
  "ajustes.sonidos": "Sons",
  "ajustes.vibracion": "Vibração",
- "ajustes.avisos": "Avisos da MAIA",
+ "ajustes.avisos": "Notificações",
  "ajustes.avisosNo": "Ative nas configurações do telefone.",
  "aviso.titulo": "MAIA · RH",
  "aviso.dia": [
@@ -150,6 +150,8 @@
  "guardar.ok": "Ficha salva. Agora te seguimos para todo lado.",
  "guardar.noDisp": "Disponível no app. Aqui ainda confiamos na sua memória.",
  "guardar.error": "Não conseguimos salvar. Tente de novo.",
+ "guardar.restaurado": "Ficha recuperada. Bem-vindo de volta. Ninguém notou sua ausência. Quase ninguém.",
+ "guardar.sinLegajo": "Não encontramos uma ficha com essa conta. Você começa do zero, mas agora fica salvo.",
  "eliminar.titulo": "Excluir sua conta?",
  "eliminar.texto": "Tudo é apagado: agendas, selos, liga, conquistas e seu crachá. Você volta ao primeiro dia. Não há volta.",
  "eliminar.si": "EXCLUIR TUDO",

@@ -70,7 +70,7 @@
  "ajustes.musica": "Musik",
  "ajustes.sonidos": "Töne",
  "ajustes.vibracion": "Vibration",
- "ajustes.avisos": "MAIA-Hinweise",
+ "ajustes.avisos": "Mitteilungen",
  "ajustes.avisosNo": "Aktiviere sie in den Telefoneinstellungen.",
  "aviso.titulo": "MAIA · Personal",
  "aviso.dia": [
@@ -150,6 +150,8 @@
  "guardar.ok": "Akte gesichert. Jetzt folgen wir dir überallhin.",
  "guardar.noDisp": "In der App verfügbar. Hier vertrauen wir noch auf dein Gedächtnis.",
  "guardar.error": "Speichern fehlgeschlagen. Versuch es nochmal.",
+ "guardar.restaurado": "Akte wiederhergestellt. Willkommen zurück. Niemand hat dein Fehlen bemerkt. Fast niemand.",
+ "guardar.sinLegajo": "Zu diesem Konto gibt es keine Akte. Du fängst neu an, aber ab jetzt wird gespeichert.",
  "eliminar.titulo": "Konto löschen?",
  "eliminar.texto": "Alles wird gelöscht: Pläne, Stempel, Liga, Erfolge und dein Ausweis. Zurück zum ersten Tag. Es gibt kein Zurück.",
  "eliminar.si": "ALLES LÖSCHEN",

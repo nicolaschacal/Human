@@ -1,5 +1,6 @@
 package com.nicolaschacal.humaia;
 
+import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.webkit.WebView;
@@ -10,7 +11,12 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import com.getcapacitor.BridgeActivity;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginHandle;
 import com.getcapacitor.WebViewListener;
+import ee.forgr.capacitor.social.login.GoogleProvider;
+import ee.forgr.capacitor.social.login.ModifiedMainActivityForSocialLoginPlugin;
+import ee.forgr.capacitor.social.login.SocialLoginPlugin;
 import java.util.Locale;
 
 // Pantalla completa (borde a borde) en todas las versiones de Android: el juego se dibuja detrás de la barra de
@@ -18,7 +24,7 @@ import java.util.Locale;
 // --sist-arr / --sist-aba (en px), que estilos.css usa para los márgenes seguros.
 // Ojo: al cerrarse el splash, la librería de splash vuelve a aplicar las barras del tema; por eso el tema
 // (styles.xml) también las deja transparentes y el juego vuelve a pedir pantalla completa (plugin Pantalla).
-public class MainActivity extends BridgeActivity {
+public class MainActivity extends BridgeActivity implements ModifiedMainActivityForSocialLoginPlugin {
     private String insetsJs = null;
 
     @Override
@@ -63,6 +69,21 @@ public class MainActivity extends BridgeActivity {
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         if (getBridge() != null && getBridge().getWebView() != null) ViewCompat.requestApplyInsets(getBridge().getWebView());
     }
+
+    // Inicio de sesión con Google (plugin SocialLogin): Android devuelve acá la respuesta del permiso de la cuenta.
+    @Override
+    public void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode >= GoogleProvider.REQUEST_AUTHORIZE_GOOGLE_MIN && requestCode < GoogleProvider.REQUEST_AUTHORIZE_GOOGLE_MAX) {
+            PluginHandle handle = getBridge().getPlugin("SocialLogin");
+            if (handle == null) return;
+            Plugin plugin = handle.getInstance();
+            if (plugin instanceof SocialLoginPlugin) ((SocialLoginPlugin) plugin).handleGoogleLoginIntent(requestCode, data);
+        }
+    }
+
+    @Override
+    public void IHaveModifiedTheMainActivityForTheUseWithSocialLoginPlugin() {}
 
     private void aplicar(WebView w) {
         if (insetsJs != null) w.post(() -> w.evaluateJavascript(insetsJs, null));

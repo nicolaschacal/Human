@@ -70,7 +70,7 @@
  "ajustes.musica": "Musique",
  "ajustes.sonidos": "Sons",
  "ajustes.vibracion": "Vibration",
- "ajustes.avisos": "Avis de MAIA",
+ "ajustes.avisos": "Notifications",
  "ajustes.avisosNo": "Active-les dans les réglages du téléphone.",
  "aviso.titulo": "MAIA · RH",
  "aviso.dia": [
@@ -150,6 +150,8 @@
  "guardar.ok": "Dossier sauvegardé. Nous vous suivons désormais partout.",
  "guardar.noDisp": "Disponible dans l'appli. Ici, on fait encore confiance à votre mémoire.",
  "guardar.error": "Échec de la sauvegarde. Réessayez.",
+ "guardar.restaurado": "Dossier récupéré. Bon retour. Personne n'a remarqué ton absence. Presque personne.",
+ "guardar.sinLegajo": "Aucun dossier trouvé pour ce compte. Tu repars de zéro, mais c'est sauvegardé désormais.",
  "eliminar.titulo": "Supprimer votre compte ?",
  "eliminar.texto": "Tout est effacé : plannings, tampons, ligue, succès et badge. Retour au premier jour. Pas de retour en arrière.",
  "eliminar.si": "TOUT SUPPRIMER",

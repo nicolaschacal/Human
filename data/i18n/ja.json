@@ -70,7 +70,7 @@
  "ajustes.musica": "音楽",
  "ajustes.sonidos": "効果音",
  "ajustes.vibracion": "振動",
- "ajustes.avisos": "MAIAのお知らせ",
+ "ajustes.avisos": "通知",
  "ajustes.avisosNo": "端末の設定でオンにしてください。",
  "aviso.titulo": "MAIA · 人事部",
  "aviso.dia": [
@@ -150,6 +150,8 @@
  "guardar.ok": "保存しました。これでどこへでも追いかけられます。",
  "guardar.noDisp": "アプリで利用できます。ここではまだ記憶力を信頼しています。",
  "guardar.error": "保存できませんでした。もう一度どうぞ。",
+ "guardar.restaurado": "ファイルを復元しました。おかえりなさい。誰もあなたの不在に気づきませんでした。ほぼ誰も。",
+ "guardar.sinLegajo": "このアカウントのファイルは見つかりませんでした。最初からですが、これからは保存されます。",
  "eliminar.titulo": "アカウントを削除しますか？",
  "eliminar.texto": "すべて消えます。スケジュール、スタンプ、リーグ、実績、社員証。初日に戻ります。元には戻せません。",
  "eliminar.si": "すべて削除",

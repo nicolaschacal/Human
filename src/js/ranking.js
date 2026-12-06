@@ -305,6 +305,14 @@ export async function registrarPuntos(nivelId, puntos, desglose) {
   }
 }
 
+// Token del jugador de la liga (lo crea si hace falta). Lo usa la cuenta para vincular y guardar el progreso.
+export async function tokenLiga() { const d = await asegurarJugador(); return d.token; }
+// Este dispositivo pasa a ser otro jugador (cuenta de Google recuperada): se olvidan la tabla, la cola y los puntajes locales.
+export function adoptarJugador({ id, token, legajo }) {
+  escribir({ id, token, legajo });
+  if (legajo) fijarLegajo(legajo);
+}
+
 // Baja del jugador en el servidor (DELETE /jugador). Devuelve true si se borró; sin red o sin token: false (se borra lo local igual).
 export async function eliminarJugadorServidor() {
   const d = leer();

@@ -24,6 +24,14 @@
     "LocalNotifications": {
       "smallIcon": "ic_stat_maia",
       "iconColor": "#FFC83D"
+    },
+    "SocialLogin": {
+      "providers": {
+        "google": true,
+        "facebook": false,
+        "apple": true,
+        "twitter": false
+      }
     }
   },
   "server": {

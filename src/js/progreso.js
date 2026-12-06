@@ -42,6 +42,8 @@ export function registrarVictoria(idNivel, estrellas) {
   }
 }
 
+// Cantidad de agendas ganadas (con al menos una estrella)
+export function agendasGanadas() { return Object.keys(estado.estrellas || {}).length; }
 export function tutorialVisto() { return !!estado.tutorialVisto; }
 
 // Pantalla de título (HUMAIA Inc. · "Un puzzle de agendas…"): solo en el primer arranque.

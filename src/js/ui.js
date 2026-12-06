@@ -11,8 +11,7 @@ import { obtenerLiga, sincronizarCredencial, registrarPuntos, calcularPuntos, fo
 import {
   estrellasDe, registrarVictoria, tutorialVisto, marcarTutorial, inicioVisto, marcarInicio, memoVisto, marcarMemo,
   mundoDesbloqueado, nivelDesbloqueado, siguientePendiente, sumarKPI, kpiTotal,
-  registrarDia, rachaDias, mejorRacha, calendarioAsistencia, presenteHoy, primerDia
-} from './progreso.js';
+  registrarDia, rachaDias, mejorRacha, calendarioAsistencia, presenteHoy, primerDia, agendasGanadas } from './progreso.js';
 import { AVATARES, MARCOS, avatarHTML, marcoPorId, nombreAvatar, nombreMarco } from './avatares.js';
 import { perfil, numeroLegajo, guardarCredencial, notarDivision, registrarPartida, nombreMostrado, nombreLegajo, NOMBRE_DEFECTO, NOMBRE_MAX } from './perfil.js';
 import { t, tx, tn, ta, lang, LANGS, setLang, fmtNum, diaCorto, horaTxt } from './i18n.js';
@@ -358,6 +357,47 @@ function abrirIdiomas() {
 }
 
 // ---------- Guardar progreso (cuenta) ----------
+// Punto rojo en el engranaje mientras el legajo no está guardado (solo en la app, donde se puede guardar).
+const faltaGuardar = () => disponible('google') && !estadoCuenta().vinculada;
+// Invitación de MAIA a guardar: una vez al ganar la 5.ª agenda y, si dijo «Ahora no», otra al completar el mes 1. Nunca más.
+const CLAVE_INVITA = 'human.invitaGuardar.v1';
+function tocaInvitarAGuardar() {
+  if (!faltaGuardar()) return false;
+  let veces = 0;
+  try { veces = (JSON.parse(localStorage.getItem(CLAVE_INVITA)) || {}).veces || 0; } catch (e) { /* nada */ }
+  const g = agendasGanadas();
+  return (veces === 0 && g >= 5) || (veces === 1 && g >= 31);
+}
+function invitarAGuardar() {
+  try {
+    const v = (JSON.parse(localStorage.getItem(CLAVE_INVITA)) || {}).veces || 0;
+    localStorage.setItem(CLAVE_INVITA, JSON.stringify({ veces: v + 1, ultima: Date.now() }));
+  } catch (e) { /* nada */ }
+  const m = abrirModal(`
+    <div class="guardar-hoja invita-guardar">
+      <div class="guardar-maia pop">${maia('sospechosa', 'flota', 112)}</div>
+      <h2>${t('guardar.invitaTitulo')}</h2>
+      <p>${t('guardar.invitaTexto', { n: agendasGanadas() })}</p>
+      <button class="boton boton-google" data-prov="google">${LOGO_GOOGLE}${t('guardar.google')}</button>
+      <button class="boton boton-fantasma ahora-no">${t('guardar.ahoraNo')}</button>
+    </div>`, 'modal-guardar', { hoja: true });
+  m.capa.querySelector('.ahora-no').addEventListener('click', () => m.cerrar());
+  m.capa.querySelector('[data-prov]').addEventListener('click', async ev => {
+    const b = ev.currentTarget;
+    b.disabled = true;
+    const r = await iniciarSesion('google');
+    b.disabled = false;
+    if (r.ok && r.restaurado) { sonar('ascenso'); vibrar('exito'); m.cerrar(); recargarConAviso('guardar.restaurado'); return; }
+    if (r.ok) {
+      sonar('ascenso'); vibrar('exito'); m.cerrar(); aviso(t('guardar.ok'));
+      document.querySelectorAll('.boton-ajustes .punto-alerta').forEach(p => p.remove());
+      return;
+    }
+    if (r.motivo === 'cancelado') return;
+    vibrar('tap');
+    aviso(t('guardar.error') + (r.detalle ? ` (${String(r.detalle).slice(0, 80)})` : ''));
+  });
+}
 // Después de recuperar un legajo se recarga el juego (todo el estado se lee al arrancar) y se avisa al volver.
 function recargarConAviso(clave) {
   try { sessionStorage.setItem('humaia.avisoInicio', clave); } catch (e) { /* nada */ }
@@ -387,7 +427,7 @@ function abrirGuardar() {
     const r = await iniciarSesion(b.dataset.prov);
     b.disabled = false;
     if (r.ok && r.restaurado) { sonar('ascenso'); vibrar('exito'); m.cerrar(); recargarConAviso('guardar.restaurado'); return; }
-    if (r.ok) { sonar('ascenso'); vibrar('exito'); m.cerrar(); aviso(t('guardar.ok')); return; }
+    if (r.ok) { sonar('ascenso'); vibrar('exito'); m.cerrar(); aviso(t('guardar.ok')); document.querySelectorAll('.boton-ajustes .punto-alerta').forEach(p => p.remove()); return; }
     if (r.motivo === 'cancelado') return;
     vibrar('tap');
     aviso(r.motivo === 'no-disponible' ? t('guardar.noDisp') : t('guardar.error') + (r.detalle ? ` (${String(r.detalle).slice(0, 80)})` : ''));
@@ -884,7 +924,7 @@ export function pantallaMapa(pisoInicial) {
   // y al soltar un resorte crítico-amortiguado (con un pelito de rebote) lo asienta en el mes.
   const el = montar(`
     <header class="mapa-barra">
-      <button class="boton-ajustes" aria-label="${t('ajustes.titulo')}">${ICONO.engranaje}</button>
+      <button class="boton-ajustes" aria-label="${t('ajustes.titulo')}">${ICONO.engranaje}${faltaGuardar() ? '<span class="punto-alerta" aria-hidden="true"></span>' : ''}</button>
       ${widgetLegajo()}
     </header>
     <nav class="mapa-nav" aria-label="${t('mapa.pisos')}">
@@ -1096,6 +1136,7 @@ export function pantallaMapa(pisoInicial) {
   limpiezas.push(() => { parar(); document.removeEventListener('keydown', teclas); });
 
   el.querySelector('.boton-ajustes').addEventListener('click', abrirAjustes);
+  if (tocaInvitarAGuardar()) setTimeout(() => { if (!document.querySelector('.capa')) invitarAGuardar(); }, 900);
   carril.addEventListener('click', ev => {
     const nodo = ev.target.closest('.cal-dia, .cal-ticket');
     if (nodo) {

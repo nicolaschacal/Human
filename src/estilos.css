@@ -239,7 +239,7 @@ button:focus-visible { outline: 3px solid var(--R); outline-offset: 2px; }
 /* ---------- MAPA ---------- */
 .mapa { padding: calc(var(--seguro-arr) + 16px) 0 var(--nav-h); gap: 0; }
 .mapa-barra { display: flex; justify-content: space-between; align-items: center; padding: 0 14px 6px; flex-shrink: 0; }
-.boton-ajustes { width: 44px; height: 44px; border: 0; border-radius: 14px; background: var(--niebla); color: var(--tinta); display: flex; align-items: center; justify-content: center; padding: 0; }
+.boton-ajustes { position: relative; width: 44px; height: 44px; border: 0; border-radius: 14px; background: var(--niebla); color: var(--tinta); display: flex; align-items: center; justify-content: center; padding: 0; }
 .boton-ajustes svg { width: 24px; height: 24px; transition: transform .6s var(--resorte); }
 .boton-ajustes:active { transform: scale(.9); transition-duration: .06s; }
 .boton-ajustes:active svg { transform: rotate(60deg); transition-duration: .2s; }
@@ -865,3 +865,6 @@ button:focus-visible { outline: 3px solid var(--R); outline-offset: 2px; }
 .rafaga-dorada i { width: 10px; height: 10px; }
 .rafaga-dorada .aro-dorado { left: 50%; top: 0; width: 130px; height: 130px; border-radius: 50%; border: 4px solid var(--cta); background: radial-gradient(circle, rgba(255,224,138,.55), rgba(255,200,61,0) 70%); opacity: 0; }
 .victoria-salto { position: relative; z-index: 1; }
+
+/* Punto rojo en el engranaje: el legajo todavía no está guardado */
+.punto-alerta { position: absolute; top: 7px; right: 7px; width: 10px; height: 10px; border-radius: 50%; background: var(--error); box-shadow: 0 0 0 2px var(--niebla); animation: pop .4s var(--resorte) both; }

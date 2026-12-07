@@ -56,7 +56,9 @@ function cargarEfectos() {
 function desbloquear() {
   const c = crearContexto();
   if (!c) return;
-  if (c.state === 'suspended') c.resume().catch(() => {});
+  // iOS deja el contexto en 'interrupted' (no 'suspended') tras un cartel del sistema (ATT, permisos),
+  // una llamada, Siri o un anuncio: hay que reanudarlo en cualquier estado que no sea 'running'.
+  if (c.state !== 'running') c.resume().catch(() => {});
   try { // buffer mudo: "despierta" la salida en iOS
     const b = c.createBuffer(1, 1, 22050), s = c.createBufferSource();
     s.buffer = b; s.connect(c.destination); s.start(0);
@@ -69,16 +71,15 @@ function desbloquear() {
 }
 
 export function iniciarSonido() {
-  const uno = () => {
-    desbloquear();
-    if (ctx && ctx.state !== 'suspended') ['pointerdown', 'touchend', 'keydown'].forEach(t => document.removeEventListener(t, uno, true));
-  };
+  // El listener queda siempre: si iOS interrumpe el audio más tarde, el próximo toque lo despierta.
+  const uno = () => { if (!ctx || ctx.state !== 'running') { if (!enAnuncio || !ctx) desbloquear(); } };
   ['pointerdown', 'touchend', 'keydown'].forEach(t => document.addEventListener(t, uno, true));
   document.addEventListener('visibilitychange', () => {
     if (!ctx) return;
     if (document.hidden) ctx.suspend().catch(() => {});
     else if (listo && !enAnuncio) ctx.resume().catch(() => {});
   });
+  window.addEventListener('pageshow', () => { if (ctx && listo && !enAnuncio && !document.hidden) ctx.resume().catch(() => {}); });
   suscribirAjustes((clave, valor) => { if (clave === 'musica') musica(valor); });
 }
 

@@ -42,8 +42,7 @@
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>GADApplicationIdentifier</key>
-	<!-- TODO: reemplazar por el ID real de la app de iOS en AdMob (ca-app-pub-5234060487291612~…). Este es el de prueba de Google; tiene que coincidir con ADMOB.ios.app de src/js/anuncios.js. -->
-	<string>ca-app-pub-3940256099942544~1458002511</string>
+	<string>ca-app-pub-5234060487291612~7505953796</string>
 	<key>GADDelayAppMeasurementInit</key>
 	<true/>
 	<key>NSUserTrackingUsageDescription</key>

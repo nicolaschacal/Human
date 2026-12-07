@@ -1,0 +1,3 @@
+/* Texto del permiso de seguimiento (App Tracking Transparency) */
+"NSUserTrackingUsageDescription" = "Usamos esta permissão para mostrar anúncios mais relevantes para você. O jogo funciona do mesmo jeito se você não aceitar.";
+"CFBundleDisplayName" = "HUMAIA Inc.";

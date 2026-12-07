@@ -10,5 +10,5 @@ if (!existsSync(join(RAIZ, 'dist', 'index.html'))) throw new Error('Falta dist/:
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
 cpSync(join(RAIZ, 'landing'), OUT, { recursive: true });
-cpSync(join(RAIZ, 'dist'), join(OUT, 'game'), { recursive: true });
-console.log('site/ listo (landing + legales en la raíz, juego en /game/)');
+// El juego ya no se publica en la web (solo apps): /game redirige a la landing (vercel.json).
+console.log('site/ listo (landing + legales; el juego web no se publica)');

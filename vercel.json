@@ -15,8 +15,13 @@
   "redirects": [
     {
       "source": "/game",
-      "destination": "/game/",
-      "permanent": true
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/game/:ruta*",
+      "destination": "/",
+      "permanent": false
     },
     {
       "source": "/r/:codigo(\\d{1,8})",

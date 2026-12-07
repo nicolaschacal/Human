@@ -58,13 +58,14 @@ export async function oficinaDe(yo, ahora = Date.now()) {
 const miembrosDe = async id => (await sql()`SELECT count(*)::int AS n FROM jugadores WHERE oficina_id = ${id}`)[0].n;
 
 // Devuelve el nombre de quien recomendó (para la bienvenida).
-export async function unirse(yo, codigo) {
+// cambiar: pasarse desde una oficina con gente (el jugador ya lo confirmó en el juego); la oficina vieja sigue con los demás.
+export async function unirse(yo, codigo, { cambiar = false } = {}) {
   const legajo = entero(codigo, 1, 99999999, 'codigo');
   const [ref] = await sql()`SELECT * FROM jugadores WHERE legajo = ${legajo}`;
   if (!ref) throw new ErrorHttp(404, 'codigo-invalido');
   if (ref.id === yo.id) throw new ErrorHttp(422, 'codigo-propio');
   if (yo.oficina_id && yo.oficina_id === ref.oficina_id) return nombreDe(ref);
-  if (yo.oficina_id && (await miembrosDe(yo.oficina_id)) > 1) throw new ErrorHttp(409, 'ya-en-oficina');
+  if (!cambiar && yo.oficina_id && (await miembrosDe(yo.oficina_id)) > 1) throw new ErrorHttp(409, 'ya-en-oficina', { referente: nombreDe(ref) });
   let destino = ref.oficina_id;
   if (destino && (await miembrosDe(destino)) >= TAM_OFICINA) throw new ErrorHttp(409, 'oficina-llena');
   const db = sql();
@@ -91,7 +92,7 @@ export default endpoint(['GET', 'POST'], async (req, { cuerpo }) => {
   if (req.method === 'POST') {
     await limitar(`oficina|${yo.id}`, 20);
     const accion = cuerpo.accion;
-    if (accion === 'unirse') referente = await unirse(yo, cuerpo.codigo);
+    if (accion === 'unirse') referente = await unirse(yo, cuerpo.codigo, { cambiar: cuerpo.cambiar === true });
     else if (accion === 'salir') await salir(yo);
     else if (accion === 'visto') {
       if (typeof cuerpo.semana !== 'string' || !/^\d{4}-W\d{2}$/.test(cuerpo.semana)) throw new ErrorHttp(422, 'semana-invalida');

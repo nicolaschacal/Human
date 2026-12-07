@@ -182,7 +182,7 @@ async function api(ruta, { metodo = 'GET', cuerpo, token } = {}) {
       body: cuerpo ? JSON.stringify(cuerpo) : undefined
     });
     const datos = resp.status === 204 ? null : await resp.json().catch(() => null);
-    if (!resp.ok) { const e = new Error((datos && datos.error) || `HTTP ${resp.status}`); e.status = resp.status; throw e; }
+    if (!resp.ok) { const e = new Error((datos && datos.error) || `HTTP ${resp.status}`); e.status = resp.status; e.datos = datos; throw e; }
     return datos;
   } finally { if (t) clearTimeout(t); }
 }

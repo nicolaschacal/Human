@@ -828,5 +828,10 @@
  "bienv.tituloSin": "Ya estás en la oficina",
  "bienv.texto": "Ya trabajan en la misma oficina. Van a ver los puntos de la semana del otro. Y compararse. Sobre todo compararse.",
  "asc.cab": "LA OFICINA CUMPLIÓ LA META",
- "asc.texto": "Ascenso colectivo. Mismo escritorio, otro nombre. Así funciona el crecimiento."
+ "asc.texto": "Ascenso colectivo. Mismo escritorio, otro nombre. Así funciona el crecimiento.",
+ "cambio.titulo": "{n} te quiere en su oficina",
+ "cambio.texto.1": "Ya trabajás en otra oficina, con {n} persona más. Solo se puede estar en una: si te pasás, esa persona sigue sin vos.",
+ "cambio.texto.n": "Ya trabajás en otra oficina, con {n} personas más. Solo se puede estar en una: si te pasás, ellas siguen sin vos.",
+ "cambio.si": "Pasarme a la de {n}",
+ "cambio.no": "Me quedo donde estoy"
 }

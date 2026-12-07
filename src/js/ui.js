@@ -557,8 +557,30 @@ async function aplicarReferidoPendiente() {
   const r = await unirseOficina(codigo);
   if (r.ok || r.error !== 'red') olvidarReferido();
   if (r.ok) { if (!document.querySelector('.capa')) modalBienvenidaOficina(r.referente); return true; }
+  if (r.error === 'ya-en-oficina') { if (!document.querySelector('.capa')) modalCambiarOficina(codigo, r.referente); return true; }
   if (r.error !== 'red') aviso(tx('cod.err.' + r.error, t('cod.error')));
   return false;
+}
+// Ya está en una oficina con gente y abrió el enlace de otra persona: explica y deja pasarse en un paso
+function modalCambiarOficina(codigo, referente) {
+  const actual = oficinaCache() && oficinaCache().oficina;
+  const n = actual ? actual.miembros.length - 1 : 0;
+  const m = abrirModal(`
+    <div class="guardar-hoja">
+      <div class="guardar-maia pop">${maia('sospechosa', 'flota', 104)}</div>
+      <h2>${esc(t('cambio.titulo', { n: referente || '' }))}</h2>
+      <p>${esc(tn('cambio.texto', n, { n }))}</p>
+      <button class="boton boton-primario pasarme">${esc(t('cambio.si', { n: referente || '' }))}</button>
+      <button class="boton boton-fantasma quedarme">${t('cambio.no')}</button>
+    </div>`, 'modal-guardar', { hoja: true });
+  m.capa.querySelector('.quedarme').addEventListener('click', m.cerrar);
+  m.capa.querySelector('.pasarme').addEventListener('click', async ev => {
+    ev.currentTarget.disabled = true;
+    const r = await unirseOficina(codigo, { cambiar: true });
+    m.cerrar();
+    if (!r.ok) { aviso(tx('cod.err.' + r.error, t('cod.error'))); return; }
+    setTimeout(() => modalBienvenidaOficina(r.referente), 250);
+  });
 }
 // Enlace abierto con el juego ya instalado: se aplica ya si está en una pantalla tranquila (sin hoja abierta ni partida)
 export function enlaceReferidoAbierto() {

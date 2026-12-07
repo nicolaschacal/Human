@@ -682,5 +682,10 @@
  "bienv.tituloSin": "Você está no escritório",
  "bienv.texto": "Agora vocês trabalham no mesmo escritório. Vão ver os pontos da semana um do outro. E se comparar. Principalmente se comparar.",
  "asc.cab": "O ESCRITÓRIO CUMPRIU A META",
- "asc.texto": "Promoção coletiva. Mesma mesa, outro nome. É assim que se cresce."
+ "asc.texto": "Promoção coletiva. Mesma mesa, outro nome. É assim que se cresce.",
+ "cambio.titulo": "{n} quer você na oficina dele",
+ "cambio.texto.1": "Você já trabalha em outro escritório, com mais {n} pessoa. Só dá para estar em um: se mudar, ela fica sem você.",
+ "cambio.texto.n": "Você já trabalha em outro escritório, com mais {n} pessoas. Só dá para estar em um: se mudar, elas ficam sem você.",
+ "cambio.si": "Ir para o de {n}",
+ "cambio.no": "Ficar onde estou"
 }

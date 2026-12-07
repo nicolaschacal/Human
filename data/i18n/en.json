@@ -682,5 +682,10 @@
  "bienv.tituloSin": "You're in the office",
  "bienv.texto": "You now share an office. You'll see each other's weekly points. And compare. Mostly compare.",
  "asc.cab": "THE OFFICE HIT ITS GOAL",
- "asc.texto": "Collective promotion. Same desk, new name. That's how growth works."
+ "asc.texto": "Collective promotion. Same desk, new name. That's how growth works.",
+ "cambio.titulo": "{n} wants you in their office",
+ "cambio.texto.1": "You already work in another office, with {n} other person. You can only be in one: if you switch, they stay behind.",
+ "cambio.texto.n": "You already work in another office, with {n} other people. You can only be in one: if you switch, they stay behind.",
+ "cambio.si": "Switch to {n}'s office",
+ "cambio.no": "Stay where I am"
 }

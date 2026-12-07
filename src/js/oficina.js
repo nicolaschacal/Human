@@ -25,13 +25,13 @@ export async function obtenerOficina() {
 }
 
 // Unirse con un código (N° de legajo). Devuelve { ok, datos, referente } o { ok: false, error }
-export async function unirseOficina(codigo) {
+export async function unirseOficina(codigo, { cambiar = false } = {}) {
   try {
-    const r = await pedirConToken('/oficina', { metodo: 'POST', cuerpo: { accion: 'unirse', codigo: Number(codigo) } });
+    const r = await pedirConToken('/oficina', { metodo: 'POST', cuerpo: { accion: 'unirse', codigo: Number(codigo), ...(cambiar ? { cambiar: true } : {}) } });
     guardar({ codigo: r.codigo, oficina: r.oficina });
     marcarMiembrosVistos(r.oficina);
     return { ok: true, datos: r, referente: r.referente };
-  } catch (e) { return { ok: false, error: e.status && e.status < 500 ? e.message : 'red' }; }
+  } catch (e) { return { ok: false, error: e.status && e.status < 500 ? e.message : 'red', referente: e.datos && e.datos.referente }; }
 }
 export async function salirOficina() {
   try { return { ok: true, datos: guardar(await pedirConToken('/oficina', { metodo: 'POST', cuerpo: { accion: 'salir' } })) }; } catch (e) { return { ok: false }; }

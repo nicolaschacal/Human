@@ -30,7 +30,7 @@ const ORIGENES = [
   /^https:\/\/human-[a-z0-9-]+\.vercel\.app$/,          // previews del proyecto
   /^capacitor:\/\/localhost$/, /^https?:\/\/localhost(:\d+)?$/, /^http:\/\/127\.0\.0\.1(:\d+)?$/
 ];
-export class ErrorHttp extends Error { constructor(status, msg) { super(msg); this.status = status; } }
+export class ErrorHttp extends Error { constructor(status, msg, extra) { super(msg); this.status = status; this.extra = extra; } }
 
 export function responder(res, status, datos) {
   res.statusCode = status;
@@ -58,7 +58,7 @@ export function endpoint(metodos, fn) {
       if (r && r.status) return responder(res, r.status, r.datos);
       return responder(res, 200, r);
     } catch (e) {
-      if (e instanceof ErrorHttp) return responder(res, e.status, { error: e.message });
+      if (e instanceof ErrorHttp) return responder(res, e.status, { error: e.message, ...(e.extra || {}) });
       console.error(e);
       return responder(res, 500, { error: 'error-interno' });
     }

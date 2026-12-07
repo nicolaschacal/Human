@@ -682,5 +682,10 @@
  "bienv.tituloSin": "Sei nell'ufficio",
  "bienv.texto": "Ora lavorate nello stesso ufficio. Vedrete i punti settimanali dell'altro. E vi confronterete. Soprattutto vi confronterete.",
  "asc.cab": "L'UFFICIO HA RAGGIUNTO L'OBIETTIVO",
- "asc.texto": "Promozione collettiva. Stessa scrivania, altro nome. Così funziona la crescita."
+ "asc.texto": "Promozione collettiva. Stessa scrivania, altro nome. Così funziona la crescita.",
+ "cambio.titulo": "{n} ti vuole nel suo ufficio",
+ "cambio.texto.1": "Lavori già in un altro ufficio, con {n} altra persona. Si può stare in uno solo: se cambi, resta senza di te.",
+ "cambio.texto.n": "Lavori già in un altro ufficio, con altre {n} persone. Si può stare in uno solo: se cambi, restano senza di te.",
+ "cambio.si": "Passa all'ufficio di {n}",
+ "cambio.no": "Resto dove sono"
 }

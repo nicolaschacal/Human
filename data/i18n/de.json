@@ -682,5 +682,10 @@
  "bienv.tituloSin": "Du bist im Büro",
  "bienv.texto": "Ihr teilt jetzt ein Büro. Ihr seht die Wochenpunkte des anderen. Und vergleicht euch. Vor allem vergleicht ihr euch.",
  "asc.cab": "DAS BÜRO HAT DAS ZIEL ERREICHT",
- "asc.texto": "Kollektive Beförderung. Gleicher Schreibtisch, neuer Name. So funktioniert Wachstum."
+ "asc.texto": "Kollektive Beförderung. Gleicher Schreibtisch, neuer Name. So funktioniert Wachstum.",
+ "cambio.titulo": "{n} will dich in seinem Büro",
+ "cambio.texto.1": "Du arbeitest schon in einem anderen Büro, mit {n} weiteren Person. Man kann nur in einem sein: Wenn du wechselst, bleibt sie ohne dich.",
+ "cambio.texto.n": "Du arbeitest schon in einem anderen Büro, mit {n} weiteren Personen. Man kann nur in einem sein: Wenn du wechselst, bleiben sie ohne dich.",
+ "cambio.si": "Zu {n} wechseln",
+ "cambio.no": "Bleiben, wo ich bin"
 }

@@ -89,7 +89,7 @@ ALTER TABLE jugadores ADD COLUMN IF NOT EXISTS oficina_id uuid REFERENCES oficin
   ADD COLUMN IF NOT EXISTS referido_por uuid;   -- quién lo recomendó (solo estadística)
 CREATE INDEX IF NOT EXISTS jugadores_oficina ON jugadores (oficina_id) WHERE oficina_id IS NOT NULL;
 
--- Moderación de nombres: denuncias entre jugadores (App Store 1.2) (pendiente de aplicar)
+-- Moderación de nombres: denuncias entre jugadores (App Store 1.2) (aplicado en Neon 2026-12-06)
 CREATE TABLE IF NOT EXISTS denuncias (         -- una por par; con 3 denunciantes distintos el nombre vuelve a 'Empleado'
   denunciante uuid NOT NULL REFERENCES jugadores(id) ON DELETE CASCADE,
   denunciado uuid NOT NULL REFERENCES jugadores(id) ON DELETE CASCADE,

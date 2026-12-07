@@ -142,7 +142,18 @@ function importarLocal(o) {
 
 // Elimina la cuenta: el jugador en el servidor (con su progreso guardado) y todo lo local. Sin vuelta atrás.
 export async function eliminarCuenta() {
-  await eliminarJugadorServidor(); // si no hay red, se borra lo local igual
+  // Cuenta de Apple: se pide una autorización nueva para que el servidor revoque el token en Apple (regla 5.1.1(v)).
+  // Si el jugador la cancela o falla, la cuenta se borra igual.
+  let extra = null;
+  if (estadoCuenta().proveedor === 'apple' && disponible('apple')) {
+    try {
+      await iniciarPlugin();
+      const r = await plugin().login({ provider: 'apple', options: { scopes: [] } });
+      const codigo = r && r.result && r.result.accessToken && r.result.accessToken.token;
+      if (codigo) extra = { appleCode: codigo };
+    } catch (e) { /* cancelado: se borra igual */ }
+  }
+  await eliminarJugadorServidor(extra); // si no hay red, se borra lo local igual
   clavesLocales().forEach(k => { try { localStorage.removeItem(k); } catch (e) { /* nada */ } });
   try { const p = plugin(); if (p && disponible('google')) { await iniciarPlugin(); await p.logout({ provider: 'google' }); } } catch (e) { /* nada */ }
   try { const p = plugin(); if (p && disponible('apple')) { await iniciarPlugin(); await p.logout({ provider: 'apple' }); } } catch (e) { /* nada */ }

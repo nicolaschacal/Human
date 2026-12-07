@@ -33,7 +33,7 @@ Never two the same activity in a row, and every day and every hour has its exact
 Stuck? Ask for a hint in two steps: first MAIA highlights the area to look at, then she explains the deduction, pointing to the exact tile (above, below, to the left, to the right). You learn the logic instead of just getting the answer.
 
 ⚠️ MARKS INSTEAD OF LIVES
-Wrong guesses add a mark to your file. Three marks and you are suspended. Clear one by waiting or by watching a short training video.
+Wrong guesses add a strike to your file. Three strikes and you are suspended. Clear one by waiting or by watching a short training video.
 
 🏆 WEEKLY LEAGUE
 Earn productivity points and climb the weekly Productivity Table, from Intern all the way up to the Board. Promotion, same salary.
@@ -47,7 +47,7 @@ MAIA comments on everything: your errors, your streak, your breaks. Optional dai
 🌍 PLAY IN YOUR LANGUAGE
 English, Spanish, Portuguese, French, German, Italian, Japanese and Korean.
 
-HUMAIA Inc. is free to play. It shows ads (including optional rewarded videos for hints and clearing marks). Your progress is saved on your device; a display name and league points are shared only to place you in the weekly league.
+HUMAIA Inc. is free to play. It shows ads (including optional rewarded videos for hints and clearing strikes). Your progress is saved on your device; a display name and league points are shared only to place you in the weekly league.
 
 Support: support@chaccal.com
 

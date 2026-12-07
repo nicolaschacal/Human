@@ -20,6 +20,7 @@ import { perfil, numeroLegajo, guardarCredencial, notarDivision, registrarPartid
 import { t, tx, tn, ta, lang, LANGS, setLang, fmtNum, diaCorto, horaTxt } from './i18n.js';
 import { estadoLogros, revisarLogros, iconoLogro, LOGROS } from './logros.js';
 import { cafeEnviadoHoy, mandarCafe, cafesNuevos, marcarCafesVistos } from './cafe.js';
+import { estaObservado, alternarObservado, cambiosObservados, MAX_OBSERVADOS } from './observacion.js';
 import { estadoCuenta, iniciarSesion, eliminarCuenta, disponible, muestraApple, guardarEnNube } from './cuenta.js';
 import { sonar, iniciarSonido } from './sonido.js';
 import { vibrar } from './haptica.js';
@@ -439,6 +440,7 @@ function abrirHojaJugador({ clave, nombre, avatar, denunciable, legajo = null, f
       </section>` : ''}
       ${!bloq && of ? `<div class="fh-oficina"><span class="perfil-ico">${ICO_OFICINA}</span><div><b>${t('ficha.tuOficina')}</b><span>${t('ficha.aporte', { p: fmtNum(of.aporte || 0) })}</span></div></div>` : ''}
       ${!bloq && of ? `<button class="boton boton-primario cafe" ${cafeHecho ? 'disabled' : ''}>${ICO_CAFE}${t(cafeHecho ? 'cafe.enviado' : 'cafe.mandar')}</button>` : ''}
+      ${!bloq && !of && semana ? `<button class="boton ${estaObservado(clave) ? 'boton-secundario' : 'boton-primario'} observar">${ICO_OJO}${t(estaObservado(clave) ? 'obs.quitar' : 'obs.poner')}</button>` : ''}
       <div class="fh-mod">
         ${denunciable && !bloq ? `<button class="denunciar" ${denunciado ? 'disabled' : ''}>${ICO_BANDERA}${t(denunciado ? 'mod.denunciado' : 'mod.denunciar')}</button><i aria-hidden="true"></i>` : ''}
         <button class="bloquear">${ICO_BLOQUEO}${t(bloq ? 'mod.desbloquear' : 'mod.bloquear')}</button>
@@ -454,6 +456,15 @@ function abrirHojaJugador({ clave, nombre, avatar, denunciable, legajo = null, f
     m.cerrar();
     if (alCambiar) alCambiar();
     aviso(t('cafe.enviadoAviso', { n: nombre }));
+  });
+  const bObs = c.querySelector('.observar');
+  if (bObs) bObs.addEventListener('click', () => {
+    const r = alternarObservado(clave);
+    if (r === null) { sonar('error'); aviso(t('obs.lleno', { n: MAX_OBSERVADOS })); return; }
+    sonar(r ? 'sello' : 'tap'); vibrar(r ? 'exito' : 'tap');
+    m.cerrar();
+    if (alCambiar) alCambiar();
+    aviso(t(r ? 'obs.puesto' : 'obs.quitado', { n: nombre }));
   });
   const bDen = c.querySelector('.denunciar');
   if (bDen) bDen.addEventListener('click', async () => {
@@ -490,6 +501,7 @@ function fichaBot(j, division) {
   return { sinFaltar, semana, dias, agendas, sellos, kpi: agendas * (90 + Math.floor(r() * 80)), division, hoy: semana[6] && sinFaltar > 0,
     desde: f.getFullYear() + '-' + String(f.getMonth() + 1).padStart(2, '0') + '-' + String(f.getDate()).padStart(2, '0'), logros: ids.slice(0, nLog) };
 }
+const ICO_OJO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const ICO_CAFE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M17 11h1a2 2 0 0 1 0 4h-1M8 3v3M12 3v3"/></svg>';
 const ICO_OFICINA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16M16 9h2a2 2 0 0 1 2 2v10M3 21h18M8 7h4M8 11h4M8 15h4"/></svg>';
 const ICO_BANDERA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg>';
@@ -550,7 +562,7 @@ function pantallaOficina() {
       denunciable: m.propio !== false, legajo: m.legajo, f: m.ficha || null, of: { id: m.id, aporte: m.puntos } }, pintarMiembros);
   });
   pintar(oficinaCache());
-  novedadesOficina().then(() => { if (vivo) revisarCafes(oficinaCache()); });
+  novedadesOficina();
   obtenerOficina().then(datos => { pintar(datos); if (vivo) revisarOficina(datos); });
 }
 
@@ -643,7 +655,6 @@ async function revisarOficina(datos) {
   const nuevos = miembrosNuevos(of);
   if (nuevos.length) aviso(t('oficina.nuevo', { n: nuevos.map(m => m.nombre).join(', ') }));
   if (of.resultado && of.resultado.tipo === 'ascenso' && !document.querySelector('.capa')) await modalAscensoOficina(of.resultado);
-  revisarCafes(datos);
 }
 
 function modalAscensoOficina(res) {
@@ -1282,7 +1293,21 @@ function abrirReglas() {
 let pisoVisto = null; // piso que estaba mirando el jugador (para volver desde otras pestañas)
 let recienAprobada = null; // agenda recién aprobada por primera vez: al volver al mapa se "sella"
 
+// Cafés de tus compañeros: se muestran al entrar al juego (en Agendas), una vez por sesión y sin pisar otro aviso.
+let cafesRevisados = false;
+function revisarCafesAlEntrar() {
+  if (cafesRevisados) return;
+  cafesRevisados = true;
+  const intentar = (datos, n = 0) => {
+    if (document.querySelector('.capa, .bienvenida')) { if (n < 40) setTimeout(() => intentar(datos, n + 1), 500); return; }
+    revisarCafes(datos);
+  };
+  setTimeout(() => intentar(oficinaCache()), 900);
+  obtenerOficina().then(d => { if (d && cafesNuevos(d.oficina).length) setTimeout(() => intentar(d), 1400); });
+}
+
 export function pantallaMapa(pisoInicial) {
+  revisarCafesAlEntrar();
   const ms = mundos();
   const sig = siguientePendiente(ms);
   const sellar = recienAprobada;
@@ -2248,7 +2273,7 @@ function pantallaRanking({ registro = null, ganados = 0, mi = 0 }) {
       ${j.esVos ? '<i class="rk-sombra" aria-hidden="true"></i>' : ''}
       <span class="rk-puesto">${puesto}</span>
       ${j.esVos ? avatarHTML(yo.avatar, 34, { marco: yo.marco, clase: 'rk-av' }) : bloq ? avatarHTML('maia', 34, { clase: 'rk-av' }) : avatarRival(j, 34)}
-      <span class="rk-nombre">${esc(j.esVos ? nombreMostrado(yo.nombre) : bloq ? t('mod.bloqueadoNombre') : nombreRival(j))}${j.esVos ? `<small class="rk-vos">${t('liga.vos')}</small>` : ''}</span>
+      <span class="rk-nombre">${esc(j.esVos ? nombreMostrado(yo.nombre) : bloq ? t('mod.bloqueadoNombre') : nombreRival(j))}${j.esVos ? `<small class="rk-vos">${t('liga.vos')}</small>` : ''}${!j.esVos && !bloq && estaObservado(claveJugador(j)) ? `<i class="rk-obs" title="${t('obs.en')}">${ICO_OJO}</i>` : ''}</span>
       <span class="rk-puntos">${fmt(j.puntos)}</span>
     </li>`;
   };
@@ -2303,6 +2328,8 @@ function pantallaRanking({ registro = null, ganados = 0, mi = 0 }) {
       ponerSegLiga(el, divNombre, oficinaCache());
       const pedidoOficina = obtenerOficina().then(d => { if (vivo) ponerSegLiga(el, divNombre, d); return d; });
       pintar(liga.jugadores, zonas);
+      cambiosObservados(liga.jugadores, claveJugador, nombreRival).slice(0, 2).forEach((cb, k) =>
+        setTimeout(() => { if (vivo) aviso(t(cb.paso === 'te-supero' ? 'obs.teSupero' : 'obs.loSuperaste', { n: cb.nombre })); }, 700 + k * 2600));
       tocarFilas(lista, f => {
         const j = liga.jugadores.find(x => x.id === f.dataset.id);
         if (!j || j.esVos) return;
@@ -2663,23 +2690,34 @@ function asistenciaOficinaHTML(datos) {
   const of = datos.oficina;
   const yo = perfil();
   const vino = m => (m.esVos ? presenteHoy() : !!(m.ficha && m.ficha.hoy));
-  const faltan = of.miembros.filter(m => !vino(m) && !estaBloqueado(claveJugador(m)));
-  const otro = faltan.find(m => !m.esVos && !cafeEnviadoHoy(m.id));
   const n = of.completa || 0;
-  const caras = of.miembros.slice(0, 6).map(m => `<span class="ao-cara ${vino(m) ? 'vino' : ''}">${avatarHTML(m.esVos ? yo.avatar : m.avatar, 44, { marco: m.esVos ? yo.marco : m.marco })}${vino(m) ? `<i class="hoy-ok">${ICONO.check}</i>` : ''}<small>${esc(m.esVos ? t('liga.vos') : m.nombre)}</small></span>`).join('');
-  const linea = !faltan.length ? t('aof.todos') : faltan.some(m => m.esVos) ? t('aof.faltasVos') : t('aof.falta', { n: faltan.map(m => m.nombre).join(', ') });
+  const todos = of.miembros.every(vino);
+  const filas = of.miembros.map(m => {
+    const bloq = !m.esVos && estaBloqueado(claveJugador(m));
+    const ok = vino(m);
+    let accion = '';
+    if (!ok && m.esVos) accion = `<button class="boton boton-primario ao-fichar">${t('aof.fichar')}</button>`;
+    else if (!ok && !bloq) accion = cafeEnviadoHoy(m.id) ? `<span class="ao-enviado">${ICO_CAFE}${t('aof.cafeOk')}</span>` : `<button class="boton boton-primario ao-cafe" data-id="${esc(String(m.id))}">${ICO_CAFE}${t('aof.cafe')}</button>`;
+    return `<li class="ao-fila ${ok ? 'vino' : 'falta'}">
+        <span class="rk-av-hoy">${bloq ? avatarHTML('maia', 36, { clase: 'rk-av' }) : avatarHTML(m.esVos ? yo.avatar : m.avatar, 36, { marco: m.esVos ? yo.marco : m.marco, clase: 'rk-av' })}${ok ? `<i class="hoy-ok">${ICONO.check}</i>` : ''}</span>
+        <span class="ao-quien"><b>${esc(m.esVos ? t('aof.vos') : bloq ? t('mod.bloqueadoNombre') : m.nombre)}</b><small>${t(ok ? 'aof.fichó' : m.esVos ? 'aof.teFalta' : 'aof.noFicho')}</small></span>
+        ${accion}
+      </li>`;
+  }).join('');
+  const corto = of.corto && of.corto.nombre ? t('aof.corto', { n: of.corto.nombre, f: fechaCorta(new Date(of.corto.fecha + 'T12:00:00')) }) : '';
   return `
     <section class="tarjeta-gris asistencia-of sube" style="--del:380ms">
       <div class="asistencia-cab"><span>${t('aof.cab')}</span><span>${esc(nombreNivelOficina(of.nivel))}</span></div>
       <div class="ao-total"><b>${fmtNum(n)}</b><span>${tn('aof.dias', n)}</span></div>
-      <div class="ao-caras">${caras}</div>
-      <div class="ao-pie"><span>${esc(linea)}</span>${otro ? `<button class="boton boton-primario ao-cafe" data-id="${esc(String(otro.id))}">${ICO_CAFE}${t('cafe.mandarA', { n: otro.nombre })}</button>` : ''}</div>
+      <p class="ao-regla">${t(todos ? 'aof.todos' : 'aof.regla', { n: n + 1 })}</p>
+      <ul class="ao-lista">${filas}</ul>
+      ${corto ? `<p class="ao-corto">${esc(corto)}</p>` : ''}
     </section>`;
 }
 function conectarAsistenciaOficina(el) {
-  const b = el.querySelector('.ao-cafe');
-  if (!b) return;
-  b.addEventListener('click', async () => {
+  const f = el.querySelector('.ao-fichar');
+  if (f) f.addEventListener('click', () => { sonar('tap'); const s = siguientePendiente(mundos()); entrarANivel(s.mi, s.ni); });
+  el.querySelectorAll('.ao-cafe').forEach(b => b.addEventListener('click', async () => {
     const datos = oficinaCache();
     const m = datos && datos.oficina && datos.oficina.miembros.find(x => String(x.id) === b.dataset.id);
     if (!m) return;
@@ -2690,7 +2728,7 @@ function conectarAsistenciaOficina(el) {
     aviso(t('cafe.enviadoAviso', { n: m.nombre }));
     const sec = el.querySelector('.asistencia-of');
     if (sec) { sec.outerHTML = asistenciaOficinaHTML(oficinaCache()).replace(' sube"', '"'); conectarAsistenciaOficina(el); }
-  });
+  }));
 }
 
 // ---------- LEGAJO (credencial de empleado) ----------

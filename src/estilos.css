@@ -972,15 +972,7 @@ button:focus-visible { outline: 3px solid var(--R); outline-offset: 2px; }
 .ao-total { display: flex; align-items: baseline; gap: 8px; }
 .ao-total b { font-size: 34px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
 .ao-total span { font-size: 15px; font-weight: 800; color: var(--texto-2); }
-.ao-caras { display: flex; gap: 12px; flex-wrap: wrap; }
-.ao-cara { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; width: 52px; }
 .ao-cara:not(.vino) > .av, .ao-cara:not(.vino) > span:first-child { opacity: .45; filter: grayscale(1); }
-.ao-cara .hoy-ok { right: 0; bottom: 18px; box-shadow: 0 0 0 2px var(--niebla); }
-.ao-cara small { font-size: 11px; font-weight: 800; color: var(--gris); max-width: 52px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ao-pie { display: flex; align-items: center; gap: 10px; }
-.ao-pie > span { flex: 1; font-size: 13px; font-weight: 700; color: var(--texto-2); }
-.ao-pie .boton { width: auto; height: 44px; padding: 0 14px; font-size: 13px; letter-spacing: .02em; flex-shrink: 0; }
-.ao-pie .boton svg { width: 16px; height: 16px; }
 
 /* Café recibido y novedades de la oficina */
 .cafe-avs { display: flex; justify-content: center; align-items: center; position: relative; }
@@ -996,3 +988,19 @@ button:focus-visible { outline: 3px solid var(--R); outline-offset: 2px; }
 .fh-etq { margin: 2px 0 -4px; }
 .fh-mas7 { align-self: center; font-size: 18px; font-weight: 900; color: var(--T-osc); margin-right: 2px; line-height: 1; }
 .fh-logros-cab { margin: 2px 0 -4px; }
+.ao-regla { margin: -4px 0 0 !important; font-size: 13px !important; font-weight: 700; color: var(--gris) !important; }
+.ao-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.ao-fila { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 8px 10px 8px 10px; border-radius: 16px; background: var(--papel); box-shadow: inset 0 0 0 2px var(--linea); }
+.ao-fila.falta .rk-av { filter: grayscale(1); opacity: .55; }
+.ao-quien { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ao-quien b { font-size: 15px; font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ao-quien small { font-size: 12px; font-weight: 800; color: var(--gris); }
+.ao-fila.vino .ao-quien small { color: var(--T-osc); }
+.ao-fila .boton { width: auto; height: 40px; padding: 0 14px; font-size: 13px; letter-spacing: .04em; flex-shrink: 0; gap: 6px; }
+.ao-fila .boton svg { width: 16px; height: 16px; }
+.ao-enviado { display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 800; color: var(--gris); flex-shrink: 0; }
+.ao-enviado svg { width: 15px; height: 15px; }
+.ao-corto { margin: 0 !important; font-size: 12px !important; font-weight: 700; color: var(--gris) !important; text-align: center; }
+.rk-obs { display: inline-flex; vertical-align: middle; margin-left: 6px; width: 18px; height: 18px; color: var(--R); }
+.rk-obs svg { width: 18px; height: 18px; }
+.ficha-hoja .boton.observar svg { width: 20px; height: 20px; }

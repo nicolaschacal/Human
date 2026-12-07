@@ -18,7 +18,8 @@ import { claveJugador, estaBloqueado, alternarBloqueo, yaDenunciado, denunciarNo
 import { nombreInapropiado } from './filtro-nombres.js';
 import { perfil, numeroLegajo, guardarCredencial, notarDivision, registrarPartida, nombreMostrado, nombreLegajo, NOMBRE_DEFECTO, NOMBRE_MAX } from './perfil.js';
 import { t, tx, tn, ta, lang, LANGS, setLang, fmtNum, diaCorto, horaTxt } from './i18n.js';
-import { estadoLogros, revisarLogros, iconoLogro } from './logros.js';
+import { estadoLogros, revisarLogros, iconoLogro, LOGROS } from './logros.js';
+import { cafeEnviadoHoy, mandarCafe, cafesNuevos, marcarCafesVistos } from './cafe.js';
 import { estadoCuenta, iniciarSesion, eliminarCuenta, disponible, muestraApple, guardarEnNube } from './cuenta.js';
 import { sonar, iniciarSonido } from './sonido.js';
 import { vibrar } from './haptica.js';
@@ -391,25 +392,61 @@ function tocarFilas(lista, fn) {
   lista.addEventListener('click', ir);
   lista.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); ir(ev); } });
 }
-// Hoja inferior con la foto y el nombre de otro jugador. alCambiar: repintar la lista (bloqueo).
-function abrirHojaJugador({ clave, nombre, avatar, denunciable }, alCambiar) {
+// Hoja inferior de otro jugador: su ficha de empleado (días sin faltar, sellos, agendas, logros, oficina) con
+// "Mandar un café" si es compañero de oficina; Denunciar nombre / Bloquear quedan chiquitos al pie.
+// f (opcional, del servidor): { sinFaltar, semana: [7 bool], dias, sellos, agendas, logros: [ids], desde, hoy, division }
+// of (opcional): { id, aporte } cuando es de tu oficina. alCambiar: repintar la lista (bloqueo o café).
+function abrirHojaJugador({ clave, nombre, avatar, denunciable, legajo = null, f = null, of = null }, alCambiar) {
   if (!clave) return;
   const bloq = estaBloqueado(clave);
   const denunciado = yaDenunciado(clave);
-  const m = abrirModal(`
-    <div class="guardar-hoja jugador-hoja">
-      <div class="jh-av pop">${bloq ? avatarHTML('maia', 88) : avatar}</div>
-      <h2>${esc(bloq ? t('mod.bloqueadoNombre') : nombre)}</h2>
-      <p>${t(bloq ? 'mod.subBloqueado' : 'mod.sub')}</p>
-      <div class="botones">
-        ${denunciable ? `<button class="boton boton-secundario denunciar" ${denunciado ? 'disabled' : ''}>${ICO_BANDERA}${t(denunciado ? 'mod.denunciado' : 'mod.denunciar')}</button>` : ''}
-        <button class="boton ${bloq ? 'boton-secundario' : 'boton-peligro'} bloquear">${ICO_BLOQUEO}${t(bloq ? 'mod.desbloquear' : 'mod.bloquear')}</button>
-        <button class="boton boton-fantasma cerrar-hoja">${t('volver')}</button>
+  const cafeHecho = of && cafeEnviadoHoy(of.id);
+  const dato = (clase, ico, valor, rotulo) => `<div class="perfil-dato ${clase}"><span class="perfil-ico">${ico}</span><b>${valor}</b><span>${rotulo}</span></div>`;
+  const logros = f && Array.isArray(f.logros) ? f.logros.map(id => LOGROS.find(l => l.id === id)).filter(Boolean) : [];
+  const fichaHTML = bloq || !f ? '' : `
+      <div class="fh-asist">
+        <span class="racha-insignia">${ICONO.check}</span>
+        <div class="fh-asist-txt"><b>${fmtNum(f.sinFaltar || 0)}</b><span>${tn('racha.sinFaltar', f.sinFaltar || 0)}</span></div>
+        ${Array.isArray(f.semana) ? `<div class="fh-semana" aria-label="${t('ficha.semanaAria', { n: f.semana.filter(Boolean).length })}">${f.semana.map(x => `<i class="${x ? 'si' : ''}"></i>`).join('')}</div>` : ''}
       </div>
-      <p class="guardar-nota">${t('mod.nota')}</p>
+      <section class="perfil-datos fh-datos">
+        ${dato('d-racha', ICONO.check, fmtNum(f.dias || 0), t('ficha.dias'))}
+        ${dato('d-sellos', ICONO.estrella, fmtNum(f.sellos || 0), t('perfil.sellos'))}
+        ${dato('d-agendas', ICONO.calendario, fmtNum(f.agendas || 0), tn('perfil.agendas', f.agendas || 0))}
+        ${dato('d-kpi', ICONO.rayo, fmtNum(logros.length), t('ficha.logros'))}
+      </section>
+      ${logros.length ? `<div class="fh-logros" aria-label="${t('perfil.logrosAria')}">${logros.slice(0, 5).map(l => `<span class="logro-ico" style="--c:${l.color}" title="${esc(l.nombre)}">${iconoLogro(l.ico)}</span>`).join('')}${logros.length > 5 ? `<span class="fh-mas">+${logros.length - 5}</span>` : ''}</div>` : ''}`;
+  const m = abrirModal(`
+    <div class="guardar-hoja jugador-hoja ficha-hoja">
+      <div class="fh-cab">
+        <div class="jh-av pop">${bloq ? avatarHTML('maia', 88) : avatar}</div>
+        <div class="fh-cab-txt">
+          ${!bloq && legajo != null ? `<span class="cred-num">${t('perfil.legajoN', { n: String(legajo).padStart(6, '0') })}</span>` : ''}
+          <h2>${esc(bloq ? t('mod.bloqueadoNombre') : nombre)}</h2>
+          ${!bloq && f ? `<div class="fh-chips">${f.division != null ? `<span class="fh-chip liga">${esc(t('perfil.liga', { div: nombreDivision(f.division) }))}</span>` : ''}${f.hoy ? `<span class="fh-chip hoy">${t('ficha.fichoHoy')}</span>` : ''}</div>` : ''}
+          ${!bloq && f && f.desde ? `<span class="cred-ingreso">${t('perfil.ingreso', { f: fechaCorta(new Date(f.desde + 'T12:00:00')) })}</span>` : ''}
+        </div>
+      </div>
+      ${bloq ? `<p>${t('mod.subBloqueado')}</p>` : ''}
+      ${fichaHTML}
+      ${!bloq && of ? `<div class="fh-oficina"><span class="perfil-ico">${ICO_OFICINA}</span><div><b>${t('ficha.tuOficina')}</b><span>${t('ficha.aporte', { p: fmtNum(of.aporte || 0) })}</span></div></div>` : ''}
+      ${!bloq && of ? `<button class="boton boton-primario cafe" ${cafeHecho ? 'disabled' : ''}>${ICO_CAFE}${t(cafeHecho ? 'cafe.enviado' : 'cafe.mandar')}</button>` : ''}
+      <div class="fh-mod">
+        ${denunciable && !bloq ? `<button class="denunciar" ${denunciado ? 'disabled' : ''}>${ICO_BANDERA}${t(denunciado ? 'mod.denunciado' : 'mod.denunciar')}</button><i aria-hidden="true"></i>` : ''}
+        <button class="bloquear">${ICO_BLOQUEO}${t(bloq ? 'mod.desbloquear' : 'mod.bloquear')}</button>
+      </div>
     </div>`, 'modal-guardar', { hoja: true });
   const c = m.capa;
-  c.querySelector('.cerrar-hoja').addEventListener('click', m.cerrar);
+  const bCafe = c.querySelector('.cafe');
+  if (bCafe) bCafe.addEventListener('click', async () => {
+    bCafe.disabled = true;
+    const ok = await mandarCafe(of.id);
+    if (!ok) { bCafe.disabled = false; sonar('error'); aviso(t('cod.error')); return; }
+    sonar('sello'); vibrar('exito');
+    m.cerrar();
+    if (alCambiar) alCambiar();
+    aviso(t('cafe.enviadoAviso', { n: nombre }));
+  });
   const bDen = c.querySelector('.denunciar');
   if (bDen) bDen.addEventListener('click', async () => {
     bDen.disabled = true;
@@ -427,6 +464,8 @@ function abrirHojaJugador({ clave, nombre, avatar, denunciable }, alCambiar) {
     aviso(t(ahora ? 'mod.bloqueadoAviso' : 'mod.desbloqueadoAviso'));
   });
 }
+const ICO_CAFE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M17 11h1a2 2 0 0 1 0 4h-1M8 3v3M12 3v3"/></svg>';
+const ICO_OFICINA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16M16 9h2a2 2 0 0 1 2 2v10M3 21h18M8 7h4M8 11h4M8 15h4"/></svg>';
 const ICO_BANDERA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg>';
 const ICO_BLOQUEO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/></svg>';
 
@@ -472,7 +511,7 @@ function pantallaOficina() {
       return `<li class="rk-fila ${m.esVos ? 'vos' : 'tocable'} ${bloq ? 'bloq' : ''}" data-k="${k}" style="--n:${k}"${m.esVos ? '' : ' role="button" tabindex="0"'}>
         ${m.esVos ? '<i class="rk-sombra" aria-hidden="true"></i>' : ''}
         <span class="rk-puesto">${k + 1}</span>
-        ${bloq ? avatarHTML('maia', 34, { clase: 'rk-av' }) : avatarHTML(m.esVos ? yo.avatar : m.avatar, 34, { marco: m.esVos ? yo.marco : m.marco, clase: 'rk-av' })}
+        <span class="rk-av-hoy">${bloq ? avatarHTML('maia', 34, { clase: 'rk-av' }) : avatarHTML(m.esVos ? yo.avatar : m.avatar, 34, { marco: m.esVos ? yo.marco : m.marco, clase: 'rk-av' })}${(m.esVos ? presenteHoy() : m.ficha && m.ficha.hoy) ? `<i class="hoy-ok" title="${t('ficha.fichoHoy')}">${ICONO.check}</i>` : ''}</span>
         <span class="rk-nombre">${esc(m.esVos ? nombreMostrado(yo.nombre) : bloq ? t('mod.bloqueadoNombre') : m.nombre)}${m.esVos ? `<small class="rk-vos">${t('liga.vos')}</small>` : ''}</span>
         <span class="rk-puntos">${fmtNum(m.puntos)}</span>
       </li>`;
@@ -482,10 +521,53 @@ function pantallaOficina() {
     const m = miembros[+f.dataset.k];
     if (!m || m.esVos) return;
     abrirHojaJugador({ clave: claveJugador(m), nombre: m.nombre, avatar: avatarHTML(m.avatar, 88, { marco: m.marco }),
-      denunciable: m.propio !== false }, pintarMiembros);
+      denunciable: m.propio !== false, legajo: m.legajo, f: m.ficha || null, of: { id: m.id, aporte: m.puntos } }, pintarMiembros);
   });
   pintar(oficinaCache());
+  novedadesOficina().then(() => { if (vivo) revisarCafes(oficinaCache()); });
   obtenerOficina().then(datos => { pintar(datos); if (vivo) revisarOficina(datos); });
+}
+
+// Una sola vez: qué hay de nuevo en la oficina (ficha de compañeros, café, asistencia de la oficina)
+const CLAVE_NOVEDAD_OF = 'human.novedad.oficina.v1';
+function novedadesOficina() {
+  try { if (localStorage.getItem(CLAVE_NOVEDAD_OF)) return Promise.resolve(); localStorage.setItem(CLAVE_NOVEDAD_OF, '1'); } catch (e) { return Promise.resolve(); }
+  return new Promise(resolver => {
+    const fila = (ico, clase, txt) => `<li><span class="perfil-ico ${clase}">${ico}</span><span>${txt}</span></li>`;
+    const md = abrirModal(`
+      <div class="hoja-centro novedad-of">
+        <div class="pop">${maia('feliz', 'flota', 96)}</div>
+        <p class="etiqueta">${t('novOf.cab')}</p>
+        <h2>${t('novOf.tit')}</h2>
+        <ul class="novedad-lista">
+          ${fila(ICONO.check, 'd-racha', t('novOf.ficha'))}
+          ${fila(ICO_CAFE, 'd-sellos', t('novOf.cafe'))}
+          ${fila(ICONO.calendario, 'd-agendas', t('novOf.asist'))}
+        </ul>
+        <button class="boton boton-primario ok">${t('entendido')}</button>
+      </div>`);
+    md.capa.querySelector('.ok').addEventListener('click', () => { sonar('tap'); md.cerrar(); resolver(); });
+  });
+}
+
+// Cafés que te mandaron tus compañeros (uno por persona y día; se muestran una vez)
+function revisarCafes(datos) {
+  const of = datos && datos.oficina;
+  const nuevos = cafesNuevos(of);
+  if (!nuevos.length || document.querySelector('.capa')) return;
+  marcarCafesVistos(nuevos);
+  const c0 = nuevos[0];
+  const nombres = nuevos.map(c => c.nombre).join(', ');
+  const md = abrirModal(`
+    <div class="hoja-centro cafe-recibido">
+      <div class="cafe-avs pop">${nuevos.slice(0, 3).map(c => avatarHTML(c.avatar, 72, { marco: c.marco })).join('')}<span class="cafe-taza">${ICO_CAFE}</span></div>
+      <p class="etiqueta">${t('cafe.cab')}</p>
+      <h2>${esc(nuevos.length === 1 ? t('cafe.recibido1', { n: c0.nombre }) : t('cafe.recibidoN', { n: nombres }))}</h2>
+      <p class="memo-texto">${t('cafe.maia')}</p>
+      <button class="boton boton-primario ok">${t('cafe.gracias')}</button>
+    </div>`);
+  sonar('sello'); vibrar('exito');
+  md.capa.querySelector('.ok').addEventListener('click', () => { sonar('tap'); md.cerrar(); });
 }
 
 function confirmarSalirOficina() {
@@ -535,6 +617,7 @@ async function revisarOficina(datos) {
   const nuevos = miembrosNuevos(of);
   if (nuevos.length) aviso(t('oficina.nuevo', { n: nuevos.map(m => m.nombre).join(', ') }));
   if (of.resultado && of.resultado.tipo === 'ascenso' && !document.querySelector('.capa')) await modalAscensoOficina(of.resultado);
+  revisarCafes(datos);
 }
 
 function modalAscensoOficina(res) {
@@ -2199,7 +2282,7 @@ function pantallaRanking({ registro = null, ganados = 0, mi = 0 }) {
         if (!j || j.esVos) return;
         // Bots: solo bloquear (no hay a quién denunciar). Reales sin nombre propio (id + legajo): tampoco.
         abrirHojaJugador({ clave: claveJugador(j), nombre: nombreRival(j), avatar: avatarRival(j, 88),
-          denunciable: j.nombre !== NOMBRE_DEFECTO /* también bots: que no se note quién es bot (el servidor responde 422 y se toma como enviada) */ }, () => {
+          legajo: j.bot ? null : j.legajo, f: j.ficha || null, denunciable: j.nombre !== NOMBRE_DEFECTO /* también bots: que no se note quién es bot (el servidor responde 422 y se toma como enviada) */ }, () => {
           const y = lista.scrollTop; pintar(liga.jugadores, zonas); lista.scrollTop = y;
         });
       });
@@ -2525,11 +2608,12 @@ function pantallaRacha({ alSeguir = null, celebrar = false } = {}) {
       <div class="asistencia-cab"><span>${t('racha.registro')}</span><span>${t('racha.semanas')}</span></div>
       ${calendarioHTML(calendarioAsistencia())}
     </section>
-    <p class="lema sube" style="--del:500ms">${t('racha.lema').replace(/<g>(.*?)<\/g>/, '<span class="verde">$1</span>').replace(/<v>(.*?)<\/v>/, '<span class="violeta">$1</span>')}</p>
+    ${asistenciaOficinaHTML(oficinaCache()) || `<p class="lema sube" style="--del:500ms">${t('racha.lema').replace(/<g>(.*?)<\/g>/, '<span class="verde">$1</span>').replace(/<v>(.*?)<\/v>/, '<span class="violeta">$1</span>')}</p>`}
     <div class="espaciador"></div>
     ${alSeguir ? `<div class="botones sube" style="--del:420ms"><button class="boton boton-primario seguir">${t('inicio.seguir')}</button></div>` : ''}`,
   'racha', { pestana: alSeguir ? null : 'asistencia' });
   if (alSeguir) el.querySelector('.seguir').addEventListener('click', alSeguir);
+  conectarAsistenciaOficina(el);
   if (celebrar && dias > desde) {
     // El número gira al nuevo (cuentakilómetros) mientras la insignia estalla. Tocar adelanta.
     const ctl = lineaDeTiempo();
@@ -2543,6 +2627,43 @@ function pantallaRacha({ alSeguir = null, celebrar = false } = {}) {
       odometro(num, desde, dias, 420, ctl, { tic: false, formato: false }).then(() => reiniciarClase(num, 'remata'));
     });
   }
+}
+
+// Asistencia de la oficina (pestaña Asistencia): días seguidos en que fichó toda la oficina, quién fichó hoy
+// y un café para el que falta. Solo con oficina de 2+ personas. of.completa: lo calcula el servidor.
+function asistenciaOficinaHTML(datos) {
+  if (!tieneEquipo(datos)) return '';
+  const of = datos.oficina;
+  const yo = perfil();
+  const vino = m => (m.esVos ? presenteHoy() : !!(m.ficha && m.ficha.hoy));
+  const faltan = of.miembros.filter(m => !vino(m) && !estaBloqueado(claveJugador(m)));
+  const otro = faltan.find(m => !m.esVos && !cafeEnviadoHoy(m.id));
+  const n = of.completa || 0;
+  const caras = of.miembros.slice(0, 6).map(m => `<span class="ao-cara ${vino(m) ? 'vino' : ''}">${avatarHTML(m.esVos ? yo.avatar : m.avatar, 44, { marco: m.esVos ? yo.marco : m.marco })}${vino(m) ? `<i class="hoy-ok">${ICONO.check}</i>` : ''}<small>${esc(m.esVos ? t('liga.vos') : m.nombre)}</small></span>`).join('');
+  const linea = !faltan.length ? t('aof.todos') : faltan.some(m => m.esVos) ? t('aof.faltasVos') : t('aof.falta', { n: faltan.map(m => m.nombre).join(', ') });
+  return `
+    <section class="tarjeta-gris asistencia-of sube" style="--del:380ms">
+      <div class="asistencia-cab"><span>${t('aof.cab')}</span><span>${esc(nombreNivelOficina(of.nivel))}</span></div>
+      <div class="ao-total"><b>${fmtNum(n)}</b><span>${tn('aof.dias', n)}</span></div>
+      <div class="ao-caras">${caras}</div>
+      <div class="ao-pie"><span>${esc(linea)}</span>${otro ? `<button class="boton boton-primario ao-cafe" data-id="${esc(String(otro.id))}">${ICO_CAFE}${t('cafe.mandarA', { n: otro.nombre })}</button>` : ''}</div>
+    </section>`;
+}
+function conectarAsistenciaOficina(el) {
+  const b = el.querySelector('.ao-cafe');
+  if (!b) return;
+  b.addEventListener('click', async () => {
+    const datos = oficinaCache();
+    const m = datos && datos.oficina && datos.oficina.miembros.find(x => String(x.id) === b.dataset.id);
+    if (!m) return;
+    b.disabled = true;
+    const ok = await mandarCafe(m.id);
+    if (!ok) { b.disabled = false; sonar('error'); aviso(t('cod.error')); return; }
+    sonar('sello'); vibrar('exito');
+    aviso(t('cafe.enviadoAviso', { n: m.nombre }));
+    const sec = el.querySelector('.asistencia-of');
+    if (sec) { sec.outerHTML = asistenciaOficinaHTML(oficinaCache()).replace(' sube"', '"'); conectarAsistenciaOficina(el); }
+  });
 }
 
 // ---------- LEGAJO (credencial de empleado) ----------

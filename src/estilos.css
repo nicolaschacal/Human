@@ -921,3 +921,75 @@ button:focus-visible { outline: 3px solid var(--R); outline-offset: 2px; }
 .editar-error[hidden] { display: none; }
 .editar-error p { margin: 0; font-size: 14px; font-weight: 800; line-height: 1.35; color: #9E2A30; }
 .editar-nombre .campo.sacude { animation: tiembla .4s; }
+
+/* ---------- Ficha de otro jugador (hoja inferior) ---------- */
+.ficha-hoja { text-align: left; gap: 12px; }
+.ficha-hoja .fh-cab { display: flex; align-items: center; gap: 14px; }
+.ficha-hoja .jh-av { margin: 0; flex-shrink: 0; }
+.ficha-hoja .fh-cab-txt { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
+.ficha-hoja .fh-cab-txt h2 { margin: 0; font-size: 24px; line-height: 1.1; }
+.ficha-hoja .cred-num { font-size: 11px; font-weight: 800; letter-spacing: .12em; color: var(--gris); }
+.ficha-hoja .cred-ingreso { font-size: 12px; font-weight: 700; color: var(--gris); }
+.fh-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.fh-chip { font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 99px; }
+.fh-chip.liga { background: var(--tinta); color: #FFF; }
+.fh-chip.hoy { background: #E8F8F3; color: var(--T-osc); }
+.fh-asist { display: flex; align-items: center; gap: 12px; background: var(--niebla); border-radius: 18px; padding: 12px 14px; }
+.fh-asist .racha-insignia { width: 42px; height: 42px; }
+.fh-asist .racha-insignia > svg { width: 22px; height: 22px; }
+.fh-asist-txt { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.fh-asist-txt b { font-size: 26px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+.fh-asist-txt span { font-size: 13px; font-weight: 800; color: var(--gris); }
+.fh-semana { display: flex; gap: 4px; }
+.fh-semana i { width: 9px; height: 24px; border-radius: 5px; background: var(--vacia); }
+.fh-semana i.si { background: var(--T); }
+.fh-datos .perfil-dato { padding: 10px 12px; }
+.fh-datos .perfil-dato b { font-size: 19px; }
+.fh-logros { display: flex; gap: 8px; align-items: center; }
+.fh-logros .logro-ico { width: 48px; height: 48px; border-radius: 15px; box-shadow: inset 0 -4px 0 rgba(0,0,0,.15); }
+.fh-logros .logro-ico svg { width: 22px; height: 22px; }
+.fh-mas { width: 48px; height: 48px; border-radius: 15px; background: var(--niebla); display: flex; align-items: center; justify-content: center; font-weight: 900; color: var(--gris); }
+.fh-oficina { display: flex; align-items: center; gap: 12px; background: var(--niebla); border-radius: 18px; padding: 10px 14px; }
+.fh-oficina .perfil-ico { background: var(--tinta); }
+.fh-oficina div { display: flex; flex-direction: column; min-width: 0; }
+.fh-oficina b { font-size: 15px; font-weight: 900; }
+.fh-oficina span:not(.perfil-ico) { font-size: 12px; font-weight: 700; color: var(--gris); }
+.ficha-hoja .boton.cafe svg { width: 20px; height: 20px; }
+.fh-mod { display: flex; justify-content: center; align-items: center; gap: 4px; margin-top: 2px; }
+.fh-mod button { background: none; border: 0; min-height: 44px; padding: 0 10px; display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 800; color: var(--gris); }
+.fh-mod button:disabled { opacity: .55; }
+.fh-mod button svg { width: 14px; height: 14px; }
+.fh-mod i { width: 1px; height: 18px; background: var(--linea); }
+
+/* "Fichó hoy" sobre el avatar (lista de la oficina y asistencia de la oficina) */
+.rk-av-hoy { position: relative; display: inline-flex; flex-shrink: 0; }
+.hoy-ok { position: absolute; right: -4px; bottom: -4px; width: 18px; height: 18px; border-radius: 9px; background: var(--T); color: #FFF; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 2px var(--papel); }
+.hoy-ok svg { width: 11px; height: 11px; }
+.rk-fila.vos .hoy-ok { box-shadow: 0 0 0 2px var(--maia); }
+
+/* Asistencia de la oficina (pestaña Asistencia) */
+.asistencia-of { align-items: stretch; padding: 16px 16px 14px; border-radius: 26px; flex-shrink: 0; }
+.ao-total { display: flex; align-items: baseline; gap: 8px; }
+.ao-total b { font-size: 34px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+.ao-total span { font-size: 15px; font-weight: 800; color: var(--texto-2); }
+.ao-caras { display: flex; gap: 12px; flex-wrap: wrap; }
+.ao-cara { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; width: 52px; }
+.ao-cara:not(.vino) > .av, .ao-cara:not(.vino) > span:first-child { opacity: .45; filter: grayscale(1); }
+.ao-cara .hoy-ok { right: 0; bottom: 18px; box-shadow: 0 0 0 2px var(--niebla); }
+.ao-cara small { font-size: 11px; font-weight: 800; color: var(--gris); max-width: 52px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ao-pie { display: flex; align-items: center; gap: 10px; }
+.ao-pie > span { flex: 1; font-size: 13px; font-weight: 700; color: var(--texto-2); }
+.ao-pie .boton { width: auto; height: 44px; padding: 0 14px; font-size: 13px; letter-spacing: .02em; flex-shrink: 0; }
+.ao-pie .boton svg { width: 16px; height: 16px; }
+
+/* Café recibido y novedades de la oficina */
+.cafe-avs { display: flex; justify-content: center; align-items: center; position: relative; }
+.cafe-avs > *:not(:first-child):not(.cafe-taza) { margin-left: -14px; }
+.cafe-taza { position: absolute; right: calc(50% - 64px); bottom: -6px; width: 40px; height: 40px; border-radius: 20px; background: var(--maia); box-shadow: inset 0 -3px 0 var(--cta-labio); display: flex; align-items: center; justify-content: center; color: var(--tinta); }
+.cafe-taza svg { width: 22px; height: 22px; }
+.novedad-lista { list-style: none; margin: 4px 0 14px; padding: 0; display: flex; flex-direction: column; gap: 10px; text-align: left; }
+.novedad-lista li { display: flex; align-items: center; gap: 12px; font-size: 14px; font-weight: 700; color: var(--texto-2); }
+.novedad-lista .perfil-ico { flex-shrink: 0; }
+.novedad-lista .perfil-ico svg { width: 20px; height: 20px; }
+.perfil-ico.d-racha { background: var(--T); } .perfil-ico.d-sellos { background: var(--maia); color: var(--tinta); } .perfil-ico.d-agendas { background: var(--R); }
+.racha:has(.asistencia-of) { overflow-y: auto; }

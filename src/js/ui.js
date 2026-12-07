@@ -2196,7 +2196,7 @@ function pantallaRanking({ registro = null, ganados = 0, mi = 0 }) {
         if (!j || j.esVos) return;
         // Bots: solo bloquear (no hay a quién denunciar). Reales sin nombre propio (id + legajo): tampoco.
         abrirHojaJugador({ clave: claveJugador(j), nombre: nombreRival(j), avatar: avatarRival(j, 88),
-          denunciable: !j.bot && j.nombre !== NOMBRE_DEFECTO }, () => {
+          denunciable: j.nombre !== NOMBRE_DEFECTO // también bots: que no se note quién es bot (el servidor responde 422 y se toma como enviada) }, () => {
           const y = lista.scrollTop; pintar(liga.jugadores, zonas); lista.scrollTop = y;
         });
       });

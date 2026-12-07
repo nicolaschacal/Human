@@ -6,6 +6,7 @@ import { createRequire } from 'node:module';
 import {
   DIVISIONES, TAM_GRUPO, MARCO_IDS, botsDe, ordenarTabla, zonasDe, semanaDe, iniciales, nombreJugadorPorDefecto
 } from '../../src/js/ranking.js';
+import { nombreInapropiado } from '../../src/js/filtro-nombres.js';
 
 let _sql = null;
 export const sql = () => (_sql ??= neon(process.env.DATABASE_URL));
@@ -168,7 +169,10 @@ async function tablaGrupo(g, frac, yoId, extra = null) {
   const bots = botsDe(`${g.semana}|${g.division}|${g.numero}`, g.division, Math.max(0, TAM_GRUPO - filas.length), frac, evitar);
   return ordenarTabla([...bots, ...filas]);
 }
-function fila(j, puntos, orden, esVos) {
+// Nombres viejos que no pasan el filtro actual se muestran como el nombre por defecto (id + legajo).
+export const nombrePublico = n => (!n || nombreInapropiado(n) ? 'Empleado' : n);
+function fila(j0, puntos, orden, esVos) {
+  const j = { ...j0, nombre: nombrePublico(j0.nombre) };
   return {
     id: `j${j.legajo}`, _uuid: j.id, nombre: j.nombre, iniciales: esVos ? 'VOS' : iniciales(j.nombre === 'Empleado' ? nombreJugadorPorDefecto(j.legajo) : j.nombre),
     color: esVos ? '#FFC83D' : ['#1FB59A', '#8B6CF6', '#FF8A5B', '#1E2140', '#F0AE1F', '#4A4F6E'][j.legajo % 6],

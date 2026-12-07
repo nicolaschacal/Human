@@ -369,6 +369,7 @@
  "editar.nombre": "NOME",
  "editar.nombreAria": "Nome",
  "editar.nombreEnUso": "Un altro dipendente ha già questo nome. Scegline un altro.",
+ "editar.nombreInapropiado": "Questo nome non supera il filtro delle Risorse Umane. Provane un altro.",
  "editar.foto": "Foto",
  "editar.marco": "Cornice",
  "editar.nota": "Le cornici si sbloccano a ogni promozione di lega.",
@@ -687,5 +688,16 @@
  "cambio.texto.1": "Lavori già in un altro ufficio, con {n} altra persona. Si può stare in uno solo: se cambi, resta senza di te.",
  "cambio.texto.n": "Lavori già in un altro ufficio, con altre {n} persone. Si può stare in uno solo: se cambi, restano senza di te.",
  "cambio.si": "Passa all'ufficio di {n}",
- "cambio.no": "Resto dove sono"
+ "cambio.no": "Resto dove sono",
+ "mod.denunciar": "Segnala nome",
+ "mod.denunciado": "Segnalazione inviata",
+ "mod.bloquear": "Blocca",
+ "mod.desbloquear": "Sblocca",
+ "mod.bloqueadoNombre": "Giocatore bloccato",
+ "mod.sub": "Qualcosa che le Risorse Umane dovrebbero sapere su questo dipendente?",
+ "mod.subBloqueado": "L’hai bloccato. Resta in classifica, ma non vedi il suo nome né la sua foto.",
+ "mod.nota": "Bloccare cambia solo quello che vedi tu, su questo dispositivo.",
+ "mod.gracias": "Grazie. Le Risorse Umane verificheranno.",
+ "mod.bloqueadoAviso": "Bloccato. Per te non esiste più. Per la classifica sì.",
+ "mod.desbloqueadoAviso": "Sbloccato. Di nuovo nel tuo campo visivo."
 }

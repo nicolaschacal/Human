@@ -369,6 +369,7 @@
  "editar.nombre": "이름",
  "editar.nombreAria": "이름",
  "editar.nombreEnUso": "이미 다른 직원이 쓰는 이름입니다. 다른 이름을 골라 주세요.",
+ "editar.nombreInapropiado": "그 이름은 인사팀 필터를 통과하지 못합니다. 다른 이름을 써 보세요.",
  "editar.foto": "사진",
  "editar.marco": "프레임",
  "editar.nota": "프레임은 리그 승진 때마다 열립니다.",
@@ -687,5 +688,16 @@
  "cambio.texto.1": "이미 다른 사무실에서 {n}명과 일하고 있어요. 한 곳에만 있을 수 있어요. 옮기면 그 사람은 남아요.",
  "cambio.texto.n": "이미 다른 사무실에서 {n}명과 일하고 있어요. 한 곳에만 있을 수 있어요. 옮기면 그들은 남아요.",
  "cambio.si": "{n}님의 사무실로 옮기기",
- "cambio.no": "지금 그대로 있기"
+ "cambio.no": "지금 그대로 있기",
+ "mod.denunciar": "이름 신고",
+ "mod.denunciado": "신고 완료",
+ "mod.bloquear": "차단",
+ "mod.desbloquear": "차단 해제",
+ "mod.bloqueadoNombre": "차단된 플레이어",
+ "mod.sub": "이 직원에 대해 인사팀이 알아야 할 것이 있나요?",
+ "mod.subBloqueado": "차단한 상태입니다. 순위표에는 남지만 이름과 사진은 보이지 않습니다.",
+ "mod.nota": "차단은 이 기기에서 보이는 것만 바꿉니다.",
+ "mod.gracias": "감사합니다. 인사팀이 검토하겠습니다.",
+ "mod.bloqueadoAviso": "차단했습니다. 당신에게는 더 이상 존재하지 않습니다. 순위표에는 존재합니다.",
+ "mod.desbloqueadoAviso": "차단을 해제했습니다. 다시 시야에 들어옵니다."
 }

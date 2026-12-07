@@ -369,6 +369,7 @@
  "editar.nombre": "NAME",
  "editar.nombreAria": "Name",
  "editar.nombreEnUso": "Another employee already has that name. Pick another.",
+ "editar.nombreInapropiado": "That name doesn't pass HR's filter. Try another one.",
  "editar.foto": "Photo",
  "editar.marco": "Frame",
  "editar.nota": "Frames unlock with each league promotion.",
@@ -687,5 +688,16 @@
  "cambio.texto.1": "You already work in another office, with {n} other person. You can only be in one: if you switch, they stay behind.",
  "cambio.texto.n": "You already work in another office, with {n} other people. You can only be in one: if you switch, they stay behind.",
  "cambio.si": "Switch to {n}'s office",
- "cambio.no": "Stay where I am"
+ "cambio.no": "Stay where I am",
+ "mod.denunciar": "Report name",
+ "mod.denunciado": "Report sent",
+ "mod.bloquear": "Block",
+ "mod.desbloquear": "Unblock",
+ "mod.bloqueadoNombre": "Blocked player",
+ "mod.sub": "Anything HR should know about this employee?",
+ "mod.subBloqueado": "You blocked them. They're still on the board, but you won't see their name or photo.",
+ "mod.nota": "Blocking only changes what you see, on this device.",
+ "mod.gracias": "Thanks. HR will look into it.",
+ "mod.bloqueadoAviso": "Blocked. To you, they no longer exist. To the board, they do.",
+ "mod.desbloqueadoAviso": "Unblocked. Back in your field of view."
 }

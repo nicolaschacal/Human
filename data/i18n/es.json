@@ -369,6 +369,7 @@
  "editar.nombre": "NOMBRE",
  "editar.nombreAria": "Nombre",
  "editar.nombreEnUso": "Ese nombre ya lo usa otro empleado. Elegí otro.",
+ "editar.nombreInapropiado": "Ese nombre no pasa el filtro de RR.HH. Probá con otro.",
  "editar.foto": "Foto",
  "editar.marco": "Marco",
  "editar.nota": "Los marcos se desbloquean con cada ascenso de liga.",
@@ -833,5 +834,16 @@
  "cambio.texto.1": "Ya trabajás en otra oficina, con {n} persona más. Solo se puede estar en una: si te pasás, esa persona sigue sin vos.",
  "cambio.texto.n": "Ya trabajás en otra oficina, con {n} personas más. Solo se puede estar en una: si te pasás, ellas siguen sin vos.",
  "cambio.si": "Pasarme a la de {n}",
- "cambio.no": "Me quedo donde estoy"
+ "cambio.no": "Me quedo donde estoy",
+ "mod.denunciar": "Denunciar nombre",
+ "mod.denunciado": "Denuncia enviada",
+ "mod.bloquear": "Bloquear",
+ "mod.desbloquear": "Desbloquear",
+ "mod.bloqueadoNombre": "Jugador bloqueado",
+ "mod.sub": "¿Algo que RR.HH. deba saber sobre este empleado?",
+ "mod.subBloqueado": "Lo tenés bloqueado. Sigue en la tabla, pero no ves su nombre ni su foto.",
+ "mod.nota": "Bloquear solo cambia lo que ves vos, en este dispositivo.",
+ "mod.gracias": "Gracias. RR.HH. lo va a revisar.",
+ "mod.bloqueadoAviso": "Bloqueado. Para vos ya no existe. Para la tabla, sí.",
+ "mod.desbloqueadoAviso": "Desbloqueado. Vuelve a tu campo visual."
 }

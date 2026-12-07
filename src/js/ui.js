@@ -14,6 +14,8 @@ import {
   mundoDesbloqueado, nivelDesbloqueado, siguientePendiente, sumarKPI, kpiTotal,
   registrarDia, rachaDias, mejorRacha, calendarioAsistencia, presenteHoy, primerDia, agendasGanadas } from './progreso.js';
 import { AVATARES, MARCOS, avatarHTML, marcoPorId, nombreAvatar, nombreMarco } from './avatares.js';
+import { claveJugador, estaBloqueado, alternarBloqueo, yaDenunciado, denunciarNombre } from './moderacion.js';
+import { nombreInapropiado } from './filtro-nombres.js';
 import { perfil, numeroLegajo, guardarCredencial, notarDivision, registrarPartida, nombreMostrado, nombreLegajo, NOMBRE_DEFECTO, NOMBRE_MAX } from './perfil.js';
 import { t, tx, tn, ta, lang, LANGS, setLang, fmtNum, diaCorto, horaTxt } from './i18n.js';
 import { estadoLogros, revisarLogros, iconoLogro } from './logros.js';
@@ -380,6 +382,54 @@ function metaOficinaHTML(of) {
     </div>`;
 }
 
+// ---------- Otro jugador: denunciar nombre / bloquear ----------
+const avatarRival = (j, tam) => (j.foto ? avatarHTML(j.avatar, tam, { marco: j.marco, clase: tam < 50 ? 'rk-av' : '' })
+  : `<span class="rk-avatar${tam < 50 ? '' : ' rk-avatar-grande'}" style="--c:${j.color}">${esc(j.iniciales)}</span>`);
+// Toque (o Enter) en una fila .tocable de la lista
+function tocarFilas(lista, fn) {
+  const ir = ev => { const f = ev.target.closest('.rk-fila.tocable'); if (f && lista.contains(f)) { sonar('tap'); vibrar('tap'); fn(f); } };
+  lista.addEventListener('click', ir);
+  lista.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); ir(ev); } });
+}
+// Hoja inferior con la foto y el nombre de otro jugador. alCambiar: repintar la lista (bloqueo).
+function abrirHojaJugador({ clave, nombre, avatar, denunciable }, alCambiar) {
+  if (!clave) return;
+  const bloq = estaBloqueado(clave);
+  const denunciado = yaDenunciado(clave);
+  const m = abrirModal(`
+    <div class="guardar-hoja jugador-hoja">
+      <div class="jh-av pop">${bloq ? avatarHTML('maia', 88) : avatar}</div>
+      <h2>${esc(bloq ? t('mod.bloqueadoNombre') : nombre)}</h2>
+      <p>${t(bloq ? 'mod.subBloqueado' : 'mod.sub')}</p>
+      <div class="botones">
+        ${denunciable ? `<button class="boton boton-secundario denunciar" ${denunciado ? 'disabled' : ''}>${ICO_BANDERA}${t(denunciado ? 'mod.denunciado' : 'mod.denunciar')}</button>` : ''}
+        <button class="boton ${bloq ? 'boton-secundario' : 'boton-peligro'} bloquear">${ICO_BLOQUEO}${t(bloq ? 'mod.desbloquear' : 'mod.bloquear')}</button>
+        <button class="boton boton-fantasma cerrar-hoja">${t('volver')}</button>
+      </div>
+      <p class="guardar-nota">${t('mod.nota')}</p>
+    </div>`, 'modal-guardar', { hoja: true });
+  const c = m.capa;
+  c.querySelector('.cerrar-hoja').addEventListener('click', m.cerrar);
+  const bDen = c.querySelector('.denunciar');
+  if (bDen) bDen.addEventListener('click', async () => {
+    bDen.disabled = true;
+    const ok = await denunciarNombre(clave);
+    if (!ok) { bDen.disabled = false; sonar('error'); aviso(t('cod.error')); return; }
+    sonar('sello'); vibrar('exito');
+    m.cerrar();
+    aviso(t('mod.gracias'));
+  });
+  c.querySelector('.bloquear').addEventListener('click', () => {
+    const ahora = alternarBloqueo(clave);
+    vibrar('medio');
+    m.cerrar();
+    if (alCambiar) alCambiar();
+    aviso(t(ahora ? 'mod.bloqueadoAviso' : 'mod.desbloqueadoAviso'));
+  });
+}
+const ICO_BANDERA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg>';
+const ICO_BLOQUEO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/></svg>';
+
 function pantallaOficina() {
   const yo = perfil();
   const el = montar(`
@@ -411,14 +461,29 @@ function pantallaOficina() {
     el.querySelector('.of-nivel').textContent = nombreNivelOficina(of.nivel);
     el.querySelector('.rk-cierre-txt').textContent = t('oficina.cierre', { t: formatoCierre(of.cierre - Date.now()) });
     el.querySelector('.meta-slot').innerHTML = metaOficinaHTML(of);
-    el.querySelector('.rk-lista').innerHTML = of.miembros.map((m, k) => `<li class="rk-fila ${m.esVos ? 'vos' : ''}" style="--n:${k}">
+    miembros = of.miembros;
+    pintarMiembros();
+  };
+  // Tocar a otro empleado: hoja con Denunciar nombre / Bloquear (tu fila no se toca)
+  let miembros = [];
+  const pintarMiembros = () => {
+    el.querySelector('.rk-lista').innerHTML = miembros.map((m, k) => {
+      const bloq = !m.esVos && estaBloqueado(claveJugador(m));
+      return `<li class="rk-fila ${m.esVos ? 'vos' : 'tocable'} ${bloq ? 'bloq' : ''}" data-k="${k}" style="--n:${k}"${m.esVos ? '' : ' role="button" tabindex="0"'}>
         ${m.esVos ? '<i class="rk-sombra" aria-hidden="true"></i>' : ''}
         <span class="rk-puesto">${k + 1}</span>
-        ${avatarHTML(m.esVos ? yo.avatar : m.avatar, 34, { marco: m.esVos ? yo.marco : m.marco, clase: 'rk-av' })}
-        <span class="rk-nombre">${esc(m.esVos ? nombreMostrado(yo.nombre) : m.nombre)}${m.esVos ? `<small class="rk-vos">${t('liga.vos')}</small>` : ''}</span>
+        ${bloq ? avatarHTML('maia', 34, { clase: 'rk-av' }) : avatarHTML(m.esVos ? yo.avatar : m.avatar, 34, { marco: m.esVos ? yo.marco : m.marco, clase: 'rk-av' })}
+        <span class="rk-nombre">${esc(m.esVos ? nombreMostrado(yo.nombre) : bloq ? t('mod.bloqueadoNombre') : m.nombre)}${m.esVos ? `<small class="rk-vos">${t('liga.vos')}</small>` : ''}</span>
         <span class="rk-puntos">${fmtNum(m.puntos)}</span>
-      </li>`).join('');
+      </li>`;
+    }).join('');
   };
+  tocarFilas(el.querySelector('.rk-lista'), f => {
+    const m = miembros[+f.dataset.k];
+    if (!m || m.esVos) return;
+    abrirHojaJugador({ clave: claveJugador(m), nombre: m.nombre, avatar: avatarHTML(m.avatar, 88, { marco: m.marco }),
+      denunciable: m.propio !== false }, pintarMiembros);
+  });
   pintar(oficinaCache());
   obtenerOficina().then(datos => { pintar(datos); if (vivo) revisarOficina(datos); });
 }
@@ -2063,13 +2128,18 @@ function pantallaRanking({ registro = null, ganados = 0, mi = 0 }) {
   const fmt = fmtNum;
   const yo = perfil();
   const zonaDe = (puesto, zonas, total) => zonas.ascenso && puesto <= zonas.ascenso ? 'ascenso' : zonas.reestructuracion && puesto > total - zonas.reestructuracion ? 'riesgo' : '';
-  const filaHTML = (j, puesto, zonas, total) => `<li class="rk-fila ${j.esVos ? 'vos' : ''} ${zonaDe(puesto, zonas, total)}" data-id="${esc(j.id)}" style="--n:${puesto % 14}">
+  // Bloqueados: siguen en su puesto, pero sin nombre ni foto (solo en este dispositivo)
+  const filaHTML = (j, puesto, zonas, total) => {
+    const bloq = !j.esVos && estaBloqueado(claveJugador(j));
+    const tocable = !animar && !j.esVos;
+    return `<li class="rk-fila ${j.esVos ? 'vos' : ''} ${tocable ? 'tocable' : ''} ${bloq ? 'bloq' : ''} ${zonaDe(puesto, zonas, total)}" data-id="${esc(j.id)}" style="--n:${puesto % 14}"${tocable ? ' role="button" tabindex="0"' : ''}>
       ${j.esVos ? '<i class="rk-sombra" aria-hidden="true"></i>' : ''}
       <span class="rk-puesto">${puesto}</span>
-      ${j.esVos ? avatarHTML(yo.avatar, 34, { marco: yo.marco, clase: 'rk-av' }) : j.foto ? avatarHTML(j.avatar, 34, { marco: j.marco, clase: 'rk-av' }) : `<span class="rk-avatar" style="--c:${j.color}">${esc(j.iniciales)}</span>`}
-      <span class="rk-nombre">${esc(j.esVos ? nombreMostrado(yo.nombre) : nombreRival(j))}${j.esVos ? `<small class="rk-vos">${t('liga.vos')}</small>` : ''}</span>
+      ${j.esVos ? avatarHTML(yo.avatar, 34, { marco: yo.marco, clase: 'rk-av' }) : bloq ? avatarHTML('maia', 34, { clase: 'rk-av' }) : avatarRival(j, 34)}
+      <span class="rk-nombre">${esc(j.esVos ? nombreMostrado(yo.nombre) : bloq ? t('mod.bloqueadoNombre') : nombreRival(j))}${j.esVos ? `<small class="rk-vos">${t('liga.vos')}</small>` : ''}</span>
       <span class="rk-puntos">${fmt(j.puntos)}</span>
     </li>`;
+  };
   const SEP = {
     ascenso: `<li class="rk-zona ascenso" aria-hidden="true">${ICONO.sube}${t('liga.candidatos')}</li>`,
     corte: '<li class="rk-corte" aria-hidden="true"></li>',
@@ -2121,6 +2191,15 @@ function pantallaRanking({ registro = null, ganados = 0, mi = 0 }) {
       ponerSegLiga(el, divNombre, oficinaCache());
       const pedidoOficina = obtenerOficina().then(d => { if (vivo) ponerSegLiga(el, divNombre, d); return d; });
       pintar(liga.jugadores, zonas);
+      tocarFilas(lista, f => {
+        const j = liga.jugadores.find(x => x.id === f.dataset.id);
+        if (!j || j.esVos) return;
+        // Bots: solo bloquear (no hay a quién denunciar). Reales sin nombre propio (id + legajo): tampoco.
+        abrirHojaJugador({ clave: claveJugador(j), nombre: nombreRival(j), avatar: avatarRival(j, 88),
+          denunciable: !j.bot && j.nombre !== NOMBRE_DEFECTO }, () => {
+          const y = lista.scrollTop; pintar(liga.jugadores, zonas); lista.scrollTop = y;
+        });
+      });
       if (!movimientoReducido()) {
         lista.classList.add('entra');
         setTimeout(() => lista.classList.remove('entra'), 900);
@@ -2654,6 +2733,7 @@ function abrirEditarCredencial() {
           <span class="campo"><input type="text" maxlength="${NOMBRE_MAX}" value="${esc(nombreMostrado(yo.nombre))}" autocomplete="off" autocapitalize="words" spellcheck="false" aria-label="${t('editar.nombreAria')}">${ICONO.lapiz}</span>
         </label>
       </div>
+      <div class="editar-error" role="alert" hidden><span class="aviso-maia">${maiaMini('sospechosa')}</span><p>${t('editar.nombreInapropiado')}</p></div>
       <div class="segmentado" role="tablist" style="--i:0">
         <span class="seg-pastilla" aria-hidden="true"></span>
         <button role="tab" data-p="foto" aria-selected="true">${t('editar.foto')}</button>
@@ -2709,15 +2789,30 @@ function abrirEditarCredencial() {
   input.addEventListener('pointerdown', ev => ev.stopPropagation());
   input.addEventListener('keydown', ev => { if (ev.key === 'Enter') input.blur(); });
   c.querySelector('.boton-cerrar').addEventListener('click', m.cerrar);
+  // Filtro de RR.HH.: el mismo que usa el servidor (src/js/filtro-nombres.js), antes de mandar nada
+  const error = c.querySelector('.editar-error');
+  const rechazarNombre = () => {
+    error.hidden = false;
+    reiniciarClase(error, 'pop');
+    reiniciarClase(c.querySelector('.editar-nombre .campo'), 'sacude');
+    sonar('error'); vibrar('error');
+  };
+  input.addEventListener('input', () => { error.hidden = true; });
   c.querySelector('.guardar-cred').addEventListener('click', async ev => {
     const boton = ev.currentTarget;
     const antes = perfil();
+    if (nombreInapropiado(input.value)) { rechazarNombre(); return; }
     const ahora = guardarCredencial({ nombre: input.value, avatar, marco });
     if (ahora.nombre !== antes.nombre && ahora.nombre !== NOMBRE_DEFECTO) {
       // Nombre propio nuevo: el servidor confirma que no lo tiene otro jugador; si está en uso, se conserva el anterior.
       boton.disabled = true;
       const r = await sincronizarCredencial();
       boton.disabled = false;
+      if (r === 'inapropiado') {
+        guardarCredencial({ nombre: antes.nombre, avatar: antes.avatar, marco: antes.marco });
+        rechazarNombre();
+        return;
+      }
       if (r === 'en-uso' || perfil().nombre !== ahora.nombre) {
         guardarCredencial({ nombre: antes.nombre, avatar: antes.avatar, marco: antes.marco });
         input.value = nombreMostrado(antes.nombre);

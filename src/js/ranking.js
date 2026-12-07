@@ -203,8 +203,9 @@ function asegurarJugador(estricto = false) {
     try {
       r = await api('/jugador', { metodo: 'POST', token: d.token, cuerpo: { id: d.id, legajo: yo.legajo, ...cred } });
     } catch (e) {
-      if (e.status === 409 && e.message === 'nombre-en-uso') {
-        // Otro jugador ya tiene ese nombre. En la edición manual se avisa; en segundo plano se vuelve al nombre por defecto.
+      if ((e.status === 409 && e.message === 'nombre-en-uso') || (e.status === 422 && e.message === 'nombre-inapropiado')) {
+        // Otro jugador ya tiene ese nombre (o no pasa el filtro de RR.HH.). En la edición manual se avisa;
+        // en segundo plano se vuelve al nombre por defecto.
         if (estricto) throw e;
         guardarCredencial({ nombre: NOMBRE_DEFECTO });
         cred = { ...cred, nombre: NOMBRE_DEFECTO }; firma = JSON.stringify(cred);
@@ -225,9 +226,23 @@ function asegurarJugador(estricto = false) {
   return enCurso;
 }
 
-// Manda ya la credencial al servidor (al guardar el Legajo). 'ok' | 'en-uso' (el nombre lo tiene otro jugador) | 'sin-red'.
+// Manda ya la credencial al servidor (al guardar el Legajo).
+// 'ok' | 'en-uso' (el nombre lo tiene otro jugador) | 'inapropiado' (no pasa el filtro o RR.HH. lo sacó) | 'sin-red'.
 export async function sincronizarCredencial() {
-  try { await asegurarJugador(true); return 'ok'; } catch (e) { return e.message === 'nombre-en-uso' ? 'en-uso' : 'sin-red'; }
+  try { await asegurarJugador(true); return 'ok'; } catch (e) {
+    return e.message === 'nombre-en-uso' ? 'en-uso' : e.message === 'nombre-inapropiado' ? 'inapropiado' : 'sin-red';
+  }
+}
+
+// Si el servidor tiene 'Empleado' en tu fila pero vos tenías un nombre propio ya sincronizado, RR.HH. te lo sacó
+// (3 denuncias o filtro): el Legajo vuelve al nombre por defecto. Si había un cambio sin mandar, no se toca.
+function notarNombreServidor(d, liga) {
+  const vos = liga && Array.isArray(liga.jugadores) && liga.jugadores.find(j => j.esVos);
+  const yo = perfil();
+  if (!vos || vos.nombre !== NOMBRE_DEFECTO || yo.nombre === NOMBRE_DEFECTO) return;
+  if (d.sync !== JSON.stringify({ nombre: yo.nombre, avatar: yo.avatar, marco: yo.marco })) return;
+  guardarCredencial({ nombre: NOMBRE_DEFECTO });
+  d.sync = JSON.stringify({ nombre: NOMBRE_DEFECTO, avatar: yo.avatar, marco: yo.marco });
 }
 
 // Partidas pendientes (sin red): se reenvían en orden antes de cualquier otro pedido.
@@ -276,6 +291,7 @@ export async function obtenerLiga() {
     const d = await asegurarJugador();
     await vaciarCola(d);
     const liga = await api('/liga/actual', { token: d.token });
+    notarNombreServidor(d, liga);
     d.liga = liga; escribir(d);
     return liga;
   } catch (e) {
@@ -299,6 +315,7 @@ export async function registrarPuntos(nivelId, puntos, desglose) {
     const d = await asegurarJugador();
     await vaciarCola(d);
     const r = await api('/liga/puntos', { metodo: 'POST', token: d.token, cuerpo: partida });
+    notarNombreServidor(d, r.liga);
     d.liga = r.liga; escribir(d);
     const mejora = r.partida ? !!r.partida.mejora : r.despues.puntos > r.antes.puntos;
     return { antes: r.antes, despues: r.despues, liga: r.liga, mejora, delta: Math.max(0, r.despues.puntos - r.antes.puntos) };

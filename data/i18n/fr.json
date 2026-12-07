@@ -369,6 +369,7 @@
  "editar.nombre": "NOM",
  "editar.nombreAria": "Nom",
  "editar.nombreEnUso": "Un autre employé a déjà ce nom. Choisis-en un autre.",
+ "editar.nombreInapropiado": "Ce nom ne passe pas le filtre des RH. Essayez-en un autre.",
  "editar.foto": "Photo",
  "editar.marco": "Cadre",
  "editar.nota": "Les cadres se débloquent à chaque promotion de ligue.",
@@ -687,5 +688,16 @@
  "cambio.texto.1": "Tu travailles déjà dans un autre bureau, avec {n} autre personne. On ne peut être que dans un seul : si tu changes, elle reste sans toi.",
  "cambio.texto.n": "Tu travailles déjà dans un autre bureau, avec {n} autres personnes. On ne peut être que dans un seul : si tu changes, elles restent sans toi.",
  "cambio.si": "Passer chez {n}",
- "cambio.no": "Rester où je suis"
+ "cambio.no": "Rester où je suis",
+ "mod.denunciar": "Signaler le nom",
+ "mod.denunciado": "Signalement envoyé",
+ "mod.bloquear": "Bloquer",
+ "mod.desbloquear": "Débloquer",
+ "mod.bloqueadoNombre": "Joueur bloqué",
+ "mod.sub": "Quelque chose que les RH devraient savoir sur cet employé ?",
+ "mod.subBloqueado": "Vous l’avez bloqué. Il reste au classement, mais vous ne voyez plus son nom ni sa photo.",
+ "mod.nota": "Bloquer ne change que ce que vous voyez, sur cet appareil.",
+ "mod.gracias": "Merci. Les RH vont examiner ça.",
+ "mod.bloqueadoAviso": "Bloqué. Pour vous, il n’existe plus. Pour le classement, si.",
+ "mod.desbloqueadoAviso": "Débloqué. De retour dans votre champ de vision."
 }

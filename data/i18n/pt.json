@@ -369,6 +369,7 @@
  "editar.nombre": "NOME",
  "editar.nombreAria": "Nome",
  "editar.nombreEnUso": "Outro funcionário já usa esse nome. Escolha outro.",
+ "editar.nombreInapropiado": "Esse nome não passa no filtro do RH. Tente outro.",
  "editar.foto": "Foto",
  "editar.marco": "Moldura",
  "editar.nota": "As molduras são desbloqueadas a cada promoção na liga.",
@@ -687,5 +688,16 @@
  "cambio.texto.1": "Você já trabalha em outro escritório, com mais {n} pessoa. Só dá para estar em um: se mudar, ela fica sem você.",
  "cambio.texto.n": "Você já trabalha em outro escritório, com mais {n} pessoas. Só dá para estar em um: se mudar, elas ficam sem você.",
  "cambio.si": "Ir para o de {n}",
- "cambio.no": "Ficar onde estou"
+ "cambio.no": "Ficar onde estou",
+ "mod.denunciar": "Denunciar nome",
+ "mod.denunciado": "Denúncia enviada",
+ "mod.bloquear": "Bloquear",
+ "mod.desbloquear": "Desbloquear",
+ "mod.bloqueadoNombre": "Jogador bloqueado",
+ "mod.sub": "Algo que o RH deva saber sobre este funcionário?",
+ "mod.subBloqueado": "Você o bloqueou. Ele continua na tabela, mas você não vê o nome nem a foto.",
+ "mod.nota": "Bloquear só muda o que você vê, neste dispositivo.",
+ "mod.gracias": "Obrigado. O RH vai analisar.",
+ "mod.bloqueadoAviso": "Bloqueado. Para você, ele não existe mais. Para a tabela, sim.",
+ "mod.desbloqueadoAviso": "Desbloqueado. De volta ao seu campo de visão."
 }

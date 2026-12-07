@@ -138,7 +138,7 @@ solo el identificador (`sub`) de Apple/Google, no el email.
 ## 6. Por qué el manifiesto de privacidad dice lo que dice
 
 - `NSPrivacyTracking = true`: la app usa el IDFA para publicidad cuando el jugador acepta ATT.
-- `NSPrivacyTrackingDomains` **vacío a propósito**: iOS bloquea los dominios de esa lista cuando el jugador no acepta ATT.
+- `NSPrivacyTrackingDomains` **ausente a propósito** (Apple rechaza la lista vacía con `NSPrivacyTracking = true`: ITMS-91064, TN3181): iOS bloquea los dominios de esa lista cuando el jugador no acepta ATT.
   Si pusiéramos los de anuncios de Google, sin permiso no cargaría ningún anuncio (ni los no personalizados) y se
   romperían las recompensas. El SDK de Google trae su propio manifiesto y declara ahí lo suyo.
 - Tipos de datos: los que Google declara para el SDK de anuncios (ID del dispositivo, datos publicitarios,

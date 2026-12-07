@@ -1,6 +1,6 @@
 // Sonido de HUMAN: efectos de foley real CC0 (clics, papel, madera; ver tools/audio/generar-efectos.py
 // y CREDITOS.md) y música lounge en loop. Los efectos vienen embebidos (audio-datos.js, MP3 en base64, ~82 KB);
-// la música (src/publico/musica.mp3) se descarga recién cuando se enciende "Música".
+// la música (audio-musica.js, también embebida) se decodifica recién cuando se enciende "Música".
 // - iOS exige crear/reanudar el AudioContext dentro de un gesto: iniciarSonido() escucha el primero.
 // - Cadena: efectos → bus · música → atenuación (ducking) → compresor suave → limitador → salida.
 // - Respeta "Sonidos" y "Música" (apagada por defecto). Nada suena fuerte ni agudo: cada archivo ya
@@ -70,6 +70,24 @@ function desbloquear() {
   }
 }
 
+// iOS: al volver de segundo plano el AudioContext viejo puede quedar "running" pero mudo (bug de WebKit),
+// así que nunca se reaprovecha: se cierra y el próximo toque arma uno nuevo (efectos y música incluidos).
+const esIOS = () => !!(window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'ios');
+function descartarContexto() {
+  if (!ctx) return;
+  const viejo = ctx;
+  ctx = null; busEfectos = null; busMusica = null; atenuador = null;
+  listo = false; decodificando = null; cargandoMusica = null; pista = null;
+  for (const k in buffers) delete buffers[k];
+  for (const k in activos) delete activos[k];
+  viejo.close().catch(() => {});
+}
+function alVolver() {
+  if (!ctx || enAnuncio) return;
+  if (esIOS()) { descartarContexto(); desbloquear(); } // si iOS no deja sin gesto, lo hace el próximo toque
+  else if (listo) ctx.resume().catch(() => {});
+}
+
 export function iniciarSonido() {
   // El listener queda siempre: si iOS interrumpe el audio más tarde, el próximo toque lo despierta.
   const uno = () => { if (!ctx || ctx.state !== 'running') { if (!enAnuncio || !ctx) desbloquear(); } };
@@ -77,10 +95,15 @@ export function iniciarSonido() {
   document.addEventListener('visibilitychange', () => {
     if (!ctx) return;
     if (document.hidden) ctx.suspend().catch(() => {});
-    else if (listo && !enAnuncio) ctx.resume().catch(() => {});
+    else alVolver();
   });
-  window.addEventListener('pageshow', () => { if (ctx && listo && !enAnuncio && !document.hidden) ctx.resume().catch(() => {}); });
+  window.addEventListener('pageshow', () => { if (!document.hidden) alVolver(); });
+  // En la app, el evento nativo de "volvió al frente" es más confiable que visibilitychange.
+  const App = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+  if (App && App.addListener) App.addListener('appStateChange', e => { if (e && e.isActive) alVolver(); });
   suscribirAjustes((clave, valor) => { if (clave === 'musica') musica(valor); });
+  // Sin gesto todavía: se intenta igual (en la app iOS suele dejar arrancar el audio sin tocar nada).
+  if (esIOS()) desbloquear();
 }
 
 // Publicidad a pantalla completa: el anuncio nativo tapa el juego pero la página sigue "visible",
@@ -96,7 +119,9 @@ export function reanudarAudio() {
   if (!enAnuncio) return;
   enAnuncio = false;
   clearTimeout(topeAnuncio);
-  if (ctx && listo && !document.hidden) ctx.resume().catch(() => {});
+  if (!ctx || document.hidden) return;
+  if (esIOS()) { descartarContexto(); desbloquear(); } // el anuncio nativo también deja el audio mudo en iOS
+  else if (listo) ctx.resume().catch(() => {});
 }
 
 // ---------- Efectos ----------
@@ -158,8 +183,8 @@ export function sonar(nombre, arg) {
 let pista = null, cargandoMusica = null, musicaPedida = false;
 function cargarMusica() {
   if (!cargandoMusica) {
-    cargandoMusica = fetch(MUSICA.archivo).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
-      .then(decodificar).catch(() => { cargandoMusica = null; return null; });
+    // Embebida como los efectos: el fetch() de un archivo suelto no sonaba en iOS.
+    cargandoMusica = decodificar(aBytes(MUSICA.b64)).catch(() => { cargandoMusica = null; return null; });
   }
   return cargandoMusica;
 }

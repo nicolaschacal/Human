@@ -2,7 +2,7 @@
   "applinks": {
     "details": [
       {
-        "appIDs": ["TEAMID.com.nicolaschacal.humaia"],
+        "appIDs": ["CTLCXWSBTR.com.nicolaschacal.humaia"],
         "components": [
           { "/": "/r/*", "comment": "Enlace de referido de Mi oficina: /r/{legajo} abre el juego si está instalado" }
         ]

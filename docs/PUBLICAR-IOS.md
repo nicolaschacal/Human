@@ -173,3 +173,21 @@ solo el identificador (`sub`) de Apple/Google, no el email.
 - **No profiles / No signing certificate**: la clave de la API no es **Admin**, o el Team ID no corresponde a esa cuenta.
 - **Error al subir (`altool`)**: falta crear la app en App Store Connect, o ese número de build ya se subió (volvé a correrlo: el número sube solo).
 - **Version already exists / closed train**: esa `version_name` ya fue aprobada; usá una más alta.
+
+## Estado (7 dic. 2026) y pendientes después de TestFlight
+
+Hecho: Team ID `CTLCXWSBTR`, App ID con Sign in with Apple y Associated Domains, app en App Store Connect
+(Apple ID `6843851463`, SKU `humaia-ios`, sin Mac), clave de API «GitHub iOS» (Admin), iPhone registrado como
+dispositivo (hace falta para que la firma automática del archive funcione), AASA en producción, AdMob iOS
+(`~7505953796`), build 1.0.15 (4) en TestFlight, grupo interno «Yo».
+
+Cómo lanzar el workflow mientras no esté en `main`: push a la rama `ios` con `[ios-release]` en el mensaje del
+commit (versión por defecto 1.0.15; cambiarla en `VERSION_NAME` del workflow).
+
+Pendiente antes de mandar a revisión:
+- [ ] Revocar el token de Sign in with Apple al borrar la cuenta (regla 5.1.1(v)): necesita una clave de Sign in with Apple.
+- [ ] Anuncios reales: `testing: false` en `src/js/anuncios.js`.
+- [ ] Ficha de la App Store y capturas de 6,9".
+- [ ] Etiquetas de privacidad (sección 5).
+- [ ] Clasificación por edad marcando contenido generado por usuarios.
+- [ ] Notas para el revisor.

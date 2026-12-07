@@ -125,11 +125,11 @@ footer a{color:var(--ink);font-weight:800;text-decoration:none}
   <!-- iPhone / iPad -->
   <div id="ios" hidden>
    <div id="iosYa" hidden>
-    <ol class="steps"><li data-t="ios1">Descargá el juego en la App Store.</li><li data-t="ios2">Volvé a esta página y tocá «Ya lo instalé, abrir» para entrar a la oficina.</li></ol>
+    <ol class="steps"><li data-t="ios1">Descargá el juego en la App Store.</li><li data-t="ios2">Abrilo: si te pregunta si puede pegar, tocá «Permitir» y entrás a la oficina.</li></ol>
     <div class="acts">
      <a class="btn" id="iosStore" href="#"><svg><use href="#iApple"/></svg><span class="two"><span data-t="download">Descargar en</span><b>App Store</b></span></a>
-     <a class="btn alt" id="iosAbrir" href="#" data-t="abrir">Ya lo instalé, abrir</a>
     </div>
+    <p class="small" id="iosAbrirP"><span data-t="ios3">¿No te preguntó?</span> <a id="iosAbrir" href="#" data-t="abrir">Ya lo instalé, abrir</a></p>
    </div>
    <div id="iosPronto" hidden>
     <div class="acts">
@@ -165,14 +165,14 @@ footer a{color:var(--ink);font-weight:800;text-decoration:none}
 <script>
 (function () {
 var T = {
- es: {hSin:'Te esperamos en la oficina', title:'Te recomendaron en HUMAIA Inc.', kicker:'Recomendación de personal', h:'Te recomendaron para un puesto', legajo:'Te recomendó el legajo N.º', p:'Instalá HUMAIA Inc. y quedan en la misma oficina. Van a ver los puntos de la semana del otro. Y compararse.', pSin:'Un puzzle de agendas. Tu jefa es una IA.', ios1:'Descargá el juego en la App Store.', ios2:'Volvé a esta página y tocá «Ya lo instalé, abrir» para entrar a la oficina.', download:'Descargar en', get:'Disponible en', soon:'Próximamente en', abrir:'Ya lo instalé, abrir', iosSoon:'La versión para iPhone está en camino. Guardá este enlace y abrilo de nuevo cuando salga.', andRedir:'Abriendo Google Play…', desk:'Abrí este enlace en tu teléfono para quedar en la misma oficina.', web:'O jugá ahora en el navegador', bono:'Bono por referido: ninguno.', priv:'Privacidad', sop:'Soporte'},
- en: {hSin:'The office is waiting for you', title:'You were recommended at HUMAIA Inc.', kicker:'Staff referral', h:'You were recommended for a position', legajo:'Recommended by file No.', p:'Install HUMAIA Inc. and you will share an office. You will see each other’s weekly points. And compare. Mostly compare.', pSin:'A schedule puzzle. Your boss is an AI.', ios1:'Download the game from the App Store.', ios2:'Come back to this page and tap “I’ve installed it, open” to join the office.', download:'Download on the', get:'Get it on', soon:'Coming soon on', abrir:'I’ve installed it, open', iosSoon:'The iPhone version is on its way. Save this link and open it again when it is out.', andRedir:'Opening Google Play…', desk:'Open this link on your phone to join the same office.', web:'Or play now in your browser', bono:'Referral bonus: none.', priv:'Privacy', sop:'Support'},
- pt: {hSin:'O escritório espera por você', title:'Você foi indicado na HUMAIA Inc.', kicker:'Indicação de pessoal', h:'Você foi indicado para uma vaga', legajo:'Indicado pela ficha n.º', p:'Instale HUMAIA Inc. e vocês ficam no mesmo escritório. Vão ver os pontos da semana um do outro. E se comparar. Principalmente se comparar.', pSin:'Um puzzle de agendas. Sua chefe é uma IA.', ios1:'Baixe o jogo na App Store.', ios2:'Volte a esta página e toque em “Já instalei, abrir” para entrar no escritório.', download:'Baixar na', get:'Disponível no', soon:'Em breve na', abrir:'Já instalei, abrir', iosSoon:'A versão para iPhone está a caminho. Guarde este link e abra de novo quando sair.', andRedir:'Abrindo o Google Play…', desk:'Abra este link no celular para ficar no mesmo escritório.', web:'Ou jogue agora no navegador', bono:'Bônus por indicação: nenhum.', priv:'Privacidade', sop:'Suporte'},
- fr: {hSin:'Le bureau t\u2019attend', title:'On t’a recommandé chez HUMAIA Inc.', kicker:'Parrainage du personnel', h:'On t’a recommandé pour un poste', legajo:'Recommandé par le dossier n°', p:'Installe HUMAIA Inc. et vous partagerez un bureau. Vous verrez les points de la semaine de l’autre. Et vous comparerez. Surtout comparerez.', pSin:'Un puzzle de plannings. Votre patronne est une IA.', ios1:'Télécharge le jeu sur l’App Store.', ios2:'Reviens sur cette page et touche « Je l’ai installé, ouvrir » pour rejoindre le bureau.', download:'Télécharger dans l’', get:'Disponible sur', soon:'Bientôt sur', abrir:'Je l’ai installé, ouvrir', iosSoon:'La version iPhone arrive. Garde ce lien et rouvre-le à sa sortie.', andRedir:'Ouverture de Google Play…', desk:'Ouvre ce lien sur ton téléphone pour rejoindre le même bureau.', web:'Ou joue maintenant dans le navigateur', bono:'Prime de parrainage : aucune.', priv:'Confidentialité', sop:'Assistance'},
- de: {hSin:'Das Büro wartet auf dich', title:'Du wurdest bei HUMAIA Inc. empfohlen', kicker:'Personalempfehlung', h:'Du wurdest für eine Stelle empfohlen', legajo:'Empfohlen von Akte Nr.', p:'Installiere HUMAIA Inc. und ihr teilt ein Büro. Ihr seht die Wochenpunkte des anderen. Und vergleicht euch. Vor allem vergleicht ihr euch.', pSin:'Ein Plan-Rätsel. Deine Chefin ist eine KI.', ios1:'Lade das Spiel im App Store.', ios2:'Komm auf diese Seite zurück und tippe auf „Installiert, öffnen“, um ins Büro zu kommen.', download:'Laden im', get:'Jetzt bei', soon:'Bald im', abrir:'Installiert, öffnen', iosSoon:'Die iPhone-Version ist unterwegs. Speichere diesen Link und öffne ihn wieder, sobald sie da ist.', andRedir:'Google Play wird geöffnet…', desk:'Öffne diesen Link auf deinem Handy, um ins selbe Büro zu kommen.', web:'Oder spiel jetzt im Browser', bono:'Empfehlungsprämie: keine.', priv:'Datenschutz', sop:'Support'},
- it: {hSin:'L\u2019ufficio ti aspetta', title:'Sei stato raccomandato in HUMAIA Inc.', kicker:'Raccomandazione del personale', h:'Sei stato raccomandato per un posto', legajo:'Raccomandato dalla scheda n.', p:'Installa HUMAIA Inc. e sarete nello stesso ufficio. Vedrete i punti settimanali dell’altro. E vi confronterete. Soprattutto vi confronterete.', pSin:'Un puzzle di agende. La tua capa è un’IA.', ios1:'Scarica il gioco dall’App Store.', ios2:'Torna su questa pagina e tocca “L’ho installato, apri” per entrare in ufficio.', download:'Scarica su', get:'Disponibile su', soon:'Presto su', abrir:'L’ho installato, apri', iosSoon:'La versione per iPhone è in arrivo. Salva questo link e riaprilo quando esce.', andRedir:'Apertura di Google Play…', desk:'Apri questo link sul telefono per entrare nello stesso ufficio.', web:'Oppure gioca ora nel browser', bono:'Bonus per la raccomandazione: nessuno.', priv:'Privacy', sop:'Assistenza'},
- ja: {hSin:'オフィスでお待ちしています', title:'HUMAIA Inc.に紹介されました', kicker:'人材紹介', h:'あなたはあるポストに推薦されました', legajo:'紹介者の人事番号', p:'HUMAIA Inc.をインストールすると同じオフィスに配属されます。お互いの今週のポイントが見られます。そして比べます。とにかく比べます。', pSin:'スケジュールパズル。上司はAIです。', ios1:'App Storeでゲームをダウンロード。', ios2:'このページに戻って「インストールした、開く」をタップするとオフィスに入れます。', download:'ダウンロード：', get:'入手：', soon:'近日公開：', abrir:'インストールした、開く', iosSoon:'iPhone版は準備中です。このリンクを保存して、公開されたらもう一度開いてください。', andRedir:'Google Playを開いています…', desk:'このリンクをスマホで開くと同じオフィスに入れます。', web:'またはブラウザで今すぐプレイ', bono:'紹介ボーナス：なし。', priv:'プライバシー', sop:'サポート'},
- ko: {hSin:'사무실에서 기다리고 있어요', title:'HUMAIA Inc.에 추천되었어요', kicker:'인재 추천', h:'당신이 한 자리에 추천되었어요', legajo:'추천한 인사 번호', p:'HUMAIA Inc.를 설치하면 같은 사무실에 배치돼요. 서로의 주간 점수를 볼 수 있어요. 그리고 비교하죠. 무엇보다 비교하죠.', pSin:'일정 퍼즐. 상사는 AI입니다.', ios1:'App Store에서 게임을 다운로드하세요.', ios2:'이 페이지로 돌아와 「설치했어요, 열기」를 눌러 사무실에 들어오세요.', download:'다운로드:', get:'다운로드:', soon:'곧 출시:', abrir:'설치했어요, 열기', iosSoon:'iPhone 버전이 준비 중이에요. 이 링크를 저장했다가 출시되면 다시 열어 주세요.', andRedir:'Google Play를 여는 중…', desk:'휴대폰에서 이 링크를 열면 같은 사무실에 들어갈 수 있어요.', web:'또는 지금 브라우저에서 플레이', bono:'추천 보너스: 없음.', priv:'개인정보', sop:'지원'}
+ es: {hSin:'Te esperamos en la oficina', title:'Te recomendaron en HUMAIA Inc.', kicker:'Recomendación de personal', h:'Te recomendaron para un puesto', legajo:'Te recomendó el legajo N.º', p:'Instalá HUMAIA Inc. y quedan en la misma oficina. Van a ver los puntos de la semana del otro. Y compararse.', pSin:'Un puzzle de agendas. Tu jefa es una IA.', ios1:'Descargá el juego en la App Store.', ios2:'Abrilo: si te pregunta si puede pegar, tocá «Permitir» y entrás a la oficina.', ios3:'¿No te preguntó?', download:'Descargar en', get:'Disponible en', soon:'Próximamente en', abrir:'Ya lo instalé, abrir', iosSoon:'La versión para iPhone está en camino. Guardá este enlace y abrilo de nuevo cuando salga.', andRedir:'Abriendo Google Play…', desk:'Abrí este enlace en tu teléfono para quedar en la misma oficina.', web:'O jugá ahora en el navegador', bono:'Bono por referido: ninguno.', priv:'Privacidad', sop:'Soporte'},
+ en: {hSin:'The office is waiting for you', title:'You were recommended at HUMAIA Inc.', kicker:'Staff referral', h:'You were recommended for a position', legajo:'Recommended by file No.', p:'Install HUMAIA Inc. and you will share an office. You will see each other’s weekly points. And compare. Mostly compare.', pSin:'A schedule puzzle. Your boss is an AI.', ios1:'Download the game from the App Store.', ios2:'Open it: if it asks to paste, tap “Allow” and you’re in the office.', ios3:'Didn’t it ask?', download:'Download on the', get:'Get it on', soon:'Coming soon on', abrir:'I’ve installed it, open', iosSoon:'The iPhone version is on its way. Save this link and open it again when it is out.', andRedir:'Opening Google Play…', desk:'Open this link on your phone to join the same office.', web:'Or play now in your browser', bono:'Referral bonus: none.', priv:'Privacy', sop:'Support'},
+ pt: {hSin:'O escritório espera por você', title:'Você foi indicado na HUMAIA Inc.', kicker:'Indicação de pessoal', h:'Você foi indicado para uma vaga', legajo:'Indicado pela ficha n.º', p:'Instale HUMAIA Inc. e vocês ficam no mesmo escritório. Vão ver os pontos da semana um do outro. E se comparar. Principalmente se comparar.', pSin:'Um puzzle de agendas. Sua chefe é uma IA.', ios1:'Baixe o jogo na App Store.', ios2:'Abra o jogo: se ele pedir para colar, toque em “Permitir” e você entra no escritório.', ios3:'Não perguntou?', download:'Baixar na', get:'Disponível no', soon:'Em breve na', abrir:'Já instalei, abrir', iosSoon:'A versão para iPhone está a caminho. Guarde este link e abra de novo quando sair.', andRedir:'Abrindo o Google Play…', desk:'Abra este link no celular para ficar no mesmo escritório.', web:'Ou jogue agora no navegador', bono:'Bônus por indicação: nenhum.', priv:'Privacidade', sop:'Suporte'},
+ fr: {hSin:'Le bureau t\u2019attend', title:'On t’a recommandé chez HUMAIA Inc.', kicker:'Parrainage du personnel', h:'On t’a recommandé pour un poste', legajo:'Recommandé par le dossier n°', p:'Installe HUMAIA Inc. et vous partagerez un bureau. Vous verrez les points de la semaine de l’autre. Et vous comparerez. Surtout comparerez.', pSin:'Un puzzle de plannings. Votre patronne est une IA.', ios1:'Télécharge le jeu sur l’App Store.', ios2:'Ouvre-le : s’il demande à coller, touche « Autoriser » et tu rejoins le bureau.', ios3:'Il n’a rien demandé ?', download:'Télécharger dans l’', get:'Disponible sur', soon:'Bientôt sur', abrir:'Je l’ai installé, ouvrir', iosSoon:'La version iPhone arrive. Garde ce lien et rouvre-le à sa sortie.', andRedir:'Ouverture de Google Play…', desk:'Ouvre ce lien sur ton téléphone pour rejoindre le même bureau.', web:'Ou joue maintenant dans le navigateur', bono:'Prime de parrainage : aucune.', priv:'Confidentialité', sop:'Assistance'},
+ de: {hSin:'Das Büro wartet auf dich', title:'Du wurdest bei HUMAIA Inc. empfohlen', kicker:'Personalempfehlung', h:'Du wurdest für eine Stelle empfohlen', legajo:'Empfohlen von Akte Nr.', p:'Installiere HUMAIA Inc. und ihr teilt ein Büro. Ihr seht die Wochenpunkte des anderen. Und vergleicht euch. Vor allem vergleicht ihr euch.', pSin:'Ein Plan-Rätsel. Deine Chefin ist eine KI.', ios1:'Lade das Spiel im App Store.', ios2:'Öffne es: Wenn es fragt, ob es einsetzen darf, tippe auf „Erlauben“ und du bist im Büro.', ios3:'Hat es nicht gefragt?', download:'Laden im', get:'Jetzt bei', soon:'Bald im', abrir:'Installiert, öffnen', iosSoon:'Die iPhone-Version ist unterwegs. Speichere diesen Link und öffne ihn wieder, sobald sie da ist.', andRedir:'Google Play wird geöffnet…', desk:'Öffne diesen Link auf deinem Handy, um ins selbe Büro zu kommen.', web:'Oder spiel jetzt im Browser', bono:'Empfehlungsprämie: keine.', priv:'Datenschutz', sop:'Support'},
+ it: {hSin:'L\u2019ufficio ti aspetta', title:'Sei stato raccomandato in HUMAIA Inc.', kicker:'Raccomandazione del personale', h:'Sei stato raccomandato per un posto', legajo:'Raccomandato dalla scheda n.', p:'Installa HUMAIA Inc. e sarete nello stesso ufficio. Vedrete i punti settimanali dell’altro. E vi confronterete. Soprattutto vi confronterete.', pSin:'Un puzzle di agende. La tua capa è un’IA.', ios1:'Scarica il gioco dall’App Store.', ios2:'Aprilo: se chiede di incollare, tocca “Consenti” ed entri in ufficio.', ios3:'Non te l’ha chiesto?', download:'Scarica su', get:'Disponibile su', soon:'Presto su', abrir:'L’ho installato, apri', iosSoon:'La versione per iPhone è in arrivo. Salva questo link e riaprilo quando esce.', andRedir:'Apertura di Google Play…', desk:'Apri questo link sul telefono per entrare nello stesso ufficio.', web:'Oppure gioca ora nel browser', bono:'Bonus per la raccomandazione: nessuno.', priv:'Privacy', sop:'Assistenza'},
+ ja: {hSin:'オフィスでお待ちしています', title:'HUMAIA Inc.に紹介されました', kicker:'人材紹介', h:'あなたはあるポストに推薦されました', legajo:'紹介者の人事番号', p:'HUMAIA Inc.をインストールすると同じオフィスに配属されます。お互いの今週のポイントが見られます。そして比べます。とにかく比べます。', pSin:'スケジュールパズル。上司はAIです。', ios1:'App Storeでゲームをダウンロード。', ios2:'ゲームを開いて、ペーストの許可を求められたら「ペーストを許可」をタップするとオフィスに入れます。', ios3:'表示されなかった場合は', download:'ダウンロード：', get:'入手：', soon:'近日公開：', abrir:'インストールした、開く', iosSoon:'iPhone版は準備中です。このリンクを保存して、公開されたらもう一度開いてください。', andRedir:'Google Playを開いています…', desk:'このリンクをスマホで開くと同じオフィスに入れます。', web:'またはブラウザで今すぐプレイ', bono:'紹介ボーナス：なし。', priv:'プライバシー', sop:'サポート'},
+ ko: {hSin:'사무실에서 기다리고 있어요', title:'HUMAIA Inc.에 추천되었어요', kicker:'인재 추천', h:'당신이 한 자리에 추천되었어요', legajo:'추천한 인사 번호', p:'HUMAIA Inc.를 설치하면 같은 사무실에 배치돼요. 서로의 주간 점수를 볼 수 있어요. 그리고 비교하죠. 무엇보다 비교하죠.', pSin:'일정 퍼즐. 상사는 AI입니다.', ios1:'App Store에서 게임을 다운로드하세요.', ios2:'게임을 열고 붙여넣기 허용을 물으면 「붙여넣기 허용」을 누르면 사무실에 들어가요.', ios3:'묻지 않았나요?', download:'다운로드:', get:'다운로드:', soon:'곧 출시:', abrir:'설치했어요, 열기', iosSoon:'iPhone 버전이 준비 중이에요. 이 링크를 저장했다가 출시되면 다시 열어 주세요.', andRedir:'Google Play를 여는 중…', desk:'휴대폰에서 이 링크를 열면 같은 사무실에 들어갈 수 있어요.', web:'또는 지금 브라우저에서 플레이', bono:'추천 보너스: 없음.', priv:'개인정보', sop:'지원'}
 };
 var LANGS = [['es','Español'],['en','English'],['pt','Português'],['fr','Français'],['de','Deutsch'],['it','Italiano'],['ja','日本語'],['ko','한국어']];
 var codes = LANGS.map(function (l) { return l[0]; });
@@ -186,6 +186,28 @@ var cod = CFG.codigo;
 if (cod) { $('num').textContent = cod; $('chip').hidden = false; }
 else { $('lead').dataset.t = 'pSin'; $('h').dataset.t = 'hSin'; }
 
+// Copia al portapapeles en el mismo toque. Primero execCommand (síncrono: queda copiado antes de que el enlace
+// navegue, y el toque sigue abriendo la App Store directo); si no se pudo, Clipboard API y recién ahí navega.
+function copiarSincrono(texto) {
+  var ok = false;
+  try {
+    var ta = document.createElement('textarea');
+    ta.value = texto; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px';
+    document.body.appendChild(ta); ta.focus(); ta.select(); ta.setSelectionRange(0, texto.length);
+    ok = document.execCommand('copy'); document.body.removeChild(ta);
+  } catch (e) { /* nada */ }
+  return ok;
+}
+function copiarAsync(texto) {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      // Tope corto: si la promesa se cuelga, igual se va al App Store.
+      return Promise.race([navigator.clipboard.writeText(texto), new Promise(function (_, no) { setTimeout(no, 800); })]);
+    }
+  } catch (e) { /* nada */ }
+  return Promise.reject();
+}
+
 // Plataforma
 $('andPlay').href = CFG.urlPlay;
 $('dkPlay').href = CFG.urlPlay;
@@ -197,11 +219,20 @@ if (CFG.plataforma === 'android') {
     $('iosYa').hidden = false;
     $('iosStore').href = CFG.urlAppStore;
     if (cod) {
+      // Sin Install Referrer en iOS: al tocar «Descargar» (gesto del usuario) se copia el enlace al portapapeles y
+      // el juego lo lee en el primer arranque (ios/App/App/PortapapelesPlugin.swift; iOS pregunta «¿Permitir pegar?»).
+      $('iosStore').addEventListener('click', function (ev) {
+        var enlace = 'https://' + CFG.HOST_PRINCIPAL + '/r/' + cod;
+        if (copiarSincrono(enlace)) return; // sigue el href normal
+        ev.preventDefault();
+        var ir = function () { location.href = CFG.urlAppStore; };
+        copiarAsync(enlace).then(ir, ir);
+      });
       // Universal Link al OTRO host: así Safari no lo trata como navegación dentro del mismo sitio y abre la app.
       var host = location.hostname === CFG.HOST_ABRIR ? CFG.HOST_PRINCIPAL : CFG.HOST_ABRIR;
       $('iosAbrir').href = 'https://' + host + '/r/' + cod;
     } else {
-      $('iosAbrir').hidden = true;
+      $('iosAbrirP').hidden = true;
       document.querySelector('#iosYa ol').hidden = true;
     }
   } else {

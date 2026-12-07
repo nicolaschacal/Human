@@ -70,9 +70,8 @@ dominios** sirvan este archivo en `https://<dominio>/.well-known/apple-app-site-
 
 En el sitio va junto a `assetlinks.json` (`landing/.well-known/`). En la app no hay que tocar nada: el `AppDelegate`
 reenvía el enlace a Capacitor y `escucharEnlacesReferido` (src/js/oficina.js) lo recibe como `appUrlOpen`.
-Ojo: hoy `/r/N` sin la app instalada redirige a Google Play; en iPhone debería mandar al App Store
-(`https://apps.apple.com/app/id<ID de la app>`). iOS no tiene «Install Referrer»: si el jugador instala desde el
-enlace, el código no llega solo a la app.
+Sin la app instalada, `/r/N` en iPhone muestra `r.html`: «Descargar en App Store» copia el enlace al portapapeles y
+la app lo lee en el primer arranque (iOS no tiene «Install Referrer»; detalle en `docs/ENLACES-IOS.md`).
 
 ### AdMob para iOS
 1. AdMob → **Apps → Agregar app → iOS**, «HUMAIA Inc.» (vinculala al App Store cuando esté publicada).
@@ -148,11 +147,20 @@ solo el identificador (`sub`) de Apple/Google, no el email.
   `UserDefaults` → `CA92.1` (datos propios de la app), marcas de tiempo de archivos → `C617.1` (archivos dentro del
   contenedor de la app), tiempo desde el arranque → `35F9.1` (medir tiempo entre eventos). Los SDK de Google y de
   Capacitor traen sus propios manifiestos para lo suyo.
+- Portapapeles (`ios/App/App/PortapapelesPlugin.swift`): **no** es una API con motivo obligatorio y no va en el
+  manifiesto ni en App Privacy (no se recopila: el texto no sale del teléfono). Solo en el primer arranque y solo si
+  `hasURLs`/`detectPatterns` dicen que hay un enlace (eso no muestra nada), la app lee el portapapeles: iOS muestra una
+  vez «¿Permitir pegar?». Se usa únicamente si es un enlace `https://humaia.chaccal.com/r/N` para unirse a la oficina
+  de quien invitó; cualquier otro contenido se descarta. Si el revisor pregunta: «Al abrir el juego por primera vez,
+  si el portapapeles tiene un enlace de invitación de HUMAIA (copiado por nuestra página al tocar Descargar), lo usamos
+  para sumarte a la oficina de tu amigo».
 
 ## 7. Checklist antes de «Enviar a revisión»
 
 - [ ] Secrets cargados y el workflow terminó en verde; el build se ve en TestFlight y lo probaste en un iPhone.
 - [ ] `apple-app-site-association` publicado en `humaia.chaccal.com` y `abrir.humaia.chaccal.com`; un enlace `/r/N` abre la app.
+- [ ] Invitación sin la app: borrar la app, abrir `/r/N` en Safari, «Descargar en App Store», instalar (TestFlight) y
+      abrir: aparece «¿Permitir pegar?» una sola vez y, después del tutorial, «Te recomendó {n}».
 - [ ] IDs reales de AdMob en `anuncios.js` y `Info.plist`, y `testing: false`.
 - [ ] Sign in with Apple funcionando (o Google oculto en iOS) — regla 4.8.
 - [ ] Filtro de nombres ofensivos en la liga/oficina — regla 1.2.

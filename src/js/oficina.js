@@ -96,5 +96,28 @@ export async function leerInstallReferrer() {
   } catch (e) { /* sin Play o sin datos */ }
 }
 
+// iPhone (sin Install Referrer): r.html copia el enlace /r/N al portapapeles al tocar «Descargar en App Store».
+// En el primer arranque se busca ahí una sola vez, salvo que ya haya un referido (el Universal Link gana).
+// El plugin nativo (ios/App/App/PortapapelesPlugin.swift) solo lee si parece haber un enlace (ahí iOS pregunta
+// «¿Permitir pegar?») y devuelve el texto solo si es un enlace de HUMAIA; nada más sale del teléfono.
+const CLAVE_PORTAPAPELES = 'human.referidoPortapapeles.v1';
+export async function leerReferidoPortapapeles() {
+  const C = window.Capacitor;
+  const P = C && C.Plugins && C.Plugins.Portapapeles;
+  if (!P || !P.revisar || !C.getPlatform || C.getPlatform() !== 'ios') return;
+  try {
+    if (localStorage.getItem(CLAVE_PORTAPAPELES)) return;
+    localStorage.setItem(CLAVE_PORTAPAPELES, '1');
+    if (referidoPendiente()) return;
+    // ¿Arrancó por un Universal Link /r/N? escucharEnlacesReferido ya lo guarda: no hace falta preguntar.
+    const A = C.Plugins.App;
+    const lanzado = A && A.getLaunchUrl ? await A.getLaunchUrl().catch(() => null) : null;
+    if (/\/r\/\d/.test((lanzado && lanzado.url) || '') || referidoPendiente()) return;
+    const r = await P.revisar();
+    const m = /^https:\/\/(?:abrir\.)?humaia\.chaccal\.com\/r\/(\d{1,8})(?!\d)/.exec((r && r.url) || '');
+    if (m && !referidoPendiente()) guardarReferidoPendiente(m[1]);
+  } catch (e) { /* sin plugin o sin permiso */ }
+}
+
 // Enlace para compartir
 export const enlaceReferido = codigo => `https://humaia.chaccal.com/r/${codigo}`;

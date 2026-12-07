@@ -20,8 +20,56 @@
     },
     {
       "source": "/r/:codigo(\\d{1,8})",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Android.*"
+        }
+      ],
       "destination": "https://play.google.com/store/apps/details?id=com.nicolaschacal.humaia&referrer=r%3D:codigo",
       "permanent": false
+    },
+    {
+      "source": "/:ruta((?!r/|\\.well-known/).*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "abrir\\.humaia\\.chaccal\\.com"
+        }
+      ],
+      "destination": "https://humaia.chaccal.com/:ruta*",
+      "permanent": false
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/r/:codigo(\\d{1,8})",
+      "destination": "/r.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/.well-known/apple-app-site-association",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/json"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=3600"
+        }
+      ]
+    },
+    {
+      "source": "/.well-known/assetlinks.json",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "application/json"
+        }
+      ]
     }
   ]
 }

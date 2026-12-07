@@ -77,9 +77,25 @@ export function iniciarSonido() {
   document.addEventListener('visibilitychange', () => {
     if (!ctx) return;
     if (document.hidden) ctx.suspend().catch(() => {});
-    else if (listo) ctx.resume().catch(() => {});
+    else if (listo && !enAnuncio) ctx.resume().catch(() => {});
   });
   suscribirAjustes((clave, valor) => { if (clave === 'musica') musica(valor); });
+}
+
+// Publicidad a pantalla completa: el anuncio nativo tapa el juego pero la página sigue "visible",
+// así que la música y los efectos se pausan a mano y vuelven al cerrarlo (con un tope por si no llega el aviso).
+let enAnuncio = false, topeAnuncio = 0;
+export function pausarAudio() {
+  enAnuncio = true;
+  clearTimeout(topeAnuncio);
+  topeAnuncio = setTimeout(reanudarAudio, 120000);
+  if (ctx) ctx.suspend().catch(() => {});
+}
+export function reanudarAudio() {
+  if (!enAnuncio) return;
+  enAnuncio = false;
+  clearTimeout(topeAnuncio);
+  if (ctx && listo && !document.hidden) ctx.resume().catch(() => {});
 }
 
 // ---------- Efectos ----------

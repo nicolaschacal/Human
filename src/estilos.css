@@ -994,3 +994,5 @@ button:focus-visible { outline: 3px solid var(--R); outline-offset: 2px; }
 .perfil-ico.d-racha { background: var(--T); } .perfil-ico.d-sellos { background: var(--maia); color: var(--tinta); } .perfil-ico.d-agendas { background: var(--R); }
 .racha:has(.asistencia-of) { overflow-y: auto; }
 .fh-etq { margin: 2px 0 -4px; }
+.fh-mas7 { align-self: center; font-size: 18px; font-weight: 900; color: var(--T-osc); margin-right: 2px; line-height: 1; }
+.fh-logros-cab { margin: 2px 0 -4px; }

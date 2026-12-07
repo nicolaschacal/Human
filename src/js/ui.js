@@ -407,15 +407,16 @@ function abrirHojaJugador({ clave, nombre, avatar, denunciable, legajo = null, f
       <div class="fh-asist">
         <span class="racha-insignia">${ICONO.check}</span>
         <div class="fh-asist-txt"><b>${fmtNum(f.sinFaltar || 0)}</b><span>${tn('racha.sinFaltar', f.sinFaltar || 0)}</span></div>
-        ${Array.isArray(f.semana) ? `<div class="fh-semana" aria-label="${t('ficha.semanaAria', { n: f.semana.filter(Boolean).length })}">${f.semana.map(x => `<i class="${x ? 'si' : ''}"></i>`).join('')}</div>` : ''}
+        ${Array.isArray(f.semana) ? `<div class="fh-semana" aria-label="${t('ficha.semanaAria', { n: f.semana.filter(Boolean).length })}">${(f.sinFaltar || 0) > 7 ? '<b class="fh-mas7" aria-hidden="true">+</b>' : ''}${f.semana.map(x => `<i class="${x ? 'si' : ''}"></i>`).join('')}</div>` : ''}
       </div>
       <section class="perfil-datos fh-datos">
         ${dato('d-racha', ICONO.check, fmtNum(f.dias || 0), t('ficha.dias'))}
         ${dato('d-sellos', ICONO.estrella, fmtNum(f.sellos || 0), t('perfil.sellos'))}
         ${dato('d-agendas', ICONO.calendario, fmtNum(f.agendas || 0), tn('perfil.agendas', f.agendas || 0))}
-        ${dato('d-kpi', ICONO.rayo, fmtNum(logros.length), t('ficha.logros'))}
+        ${dato('d-kpi', ICONO.rayo, fmtNum(f.kpi || 0), t('perfil.productividad'))}
       </section>
-      ${logros.length ? `<div class="fh-logros" aria-label="${t('perfil.logrosAria')}">${logros.slice(0, 5).map(l => `<span class="logro-ico" style="--c:${l.color}" title="${esc(l.nombre)}">${iconoLogro(l.ico)}</span>`).join('')}${logros.length > 5 ? `<span class="fh-mas">+${logros.length - 5}</span>` : ''}</div>` : ''}`;
+      <div class="logros-cab fh-logros-cab"><span>${t('perfil.logros', { a: logros.length, b: LOGROS.length })}</span></div>
+      ${logros.length ? `<div class="fh-logros" aria-label="${t('perfil.logrosAria')}">${logros.slice(-5).reverse().map(l => `<span class="logro-ico" style="--c:${l.color}" title="${esc(l.nombre)}">${iconoLogro(l.ico)}</span>`).join('')}${logros.length > 5 ? `<span class="fh-mas">+${logros.length - 5}</span>` : ''}</div>` : ''}`;
   const m = abrirModal(`
     <div class="guardar-hoja jugador-hoja ficha-hoja">
       <div class="fh-cab">
@@ -470,6 +471,24 @@ function abrirHojaJugador({ clave, nombre, avatar, denunciable, legajo = null, f
     if (alCambiar) alCambiar();
     aviso(t(ahora ? 'mod.bloqueadoAviso' : 'mod.desbloqueadoAviso'));
   });
+}
+// Ficha de un bot de la liga: números verosímiles y fijos (salen de su nombre), para que la ficha de un bot
+// no se distinga de la de un jugador real. Los reales usan siempre lo que manda el servidor.
+function hashTxt(txt) { let h = 2166136261; for (const ch of String(txt)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return h >>> 0; }
+function azarDe(txt) { let h = hashTxt(txt); return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; }; }
+const legajoBot = j => 1000 + (hashTxt('leg|' + j.nombre) % 9000);
+function fichaBot(j, division) {
+  const r = azarDe('ficha|' + j.nombre);
+  const dias = 3 + Math.floor(r() * 70);
+  const sinFaltar = Math.min(dias, Math.floor(r() * r() * 25));
+  const agendas = Math.round(dias * (1.2 + r() * 1.6));
+  const sellos = Math.round(agendas * (2.2 + r() * 0.75));
+  const ids = LOGROS.map(l => l.id).filter(id => (id !== 'ascenso' || division !== 'pasante') && (id !== 'racha-7' || sinFaltar >= 7));
+  const nLog = Math.min(ids.length, 1 + Math.floor(dias / 9 + r() * 2));
+  const f = new Date(); f.setDate(f.getDate() - dias - Math.floor(r() * 20));
+  const semana = Array.from({ length: 7 }, (_, k) => 6 - k < sinFaltar || r() < 0.55);
+  return { sinFaltar, semana, dias, agendas, sellos, kpi: agendas * (90 + Math.floor(r() * 80)), division, hoy: semana[6] && sinFaltar > 0,
+    desde: f.getFullYear() + '-' + String(f.getMonth() + 1).padStart(2, '0') + '-' + String(f.getDate()).padStart(2, '0'), logros: ids.slice(0, nLog) };
 }
 const ICO_CAFE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M17 11h1a2 2 0 0 1 0 4h-1M8 3v3M12 3v3"/></svg>';
 const ICO_OFICINA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16M16 9h2a2 2 0 0 1 2 2v10M3 21h18M8 7h4M8 11h4M8 15h4"/></svg>';
@@ -2289,6 +2308,7 @@ function pantallaRanking({ registro = null, ganados = 0, mi = 0 }) {
         if (!j || j.esVos) return;
         // Bots: solo bloquear (no hay a quién denunciar). Reales sin nombre propio (id + legajo): tampoco.
         abrirHojaJugador({ clave: claveJugador(j), nombre: nombreRival(j), avatar: avatarRival(j, 88),
+          f: j.ficha || (j.bot ? fichaBot(j, div.id) : null), legajo: j.ficha ? j.legajo : j.bot ? legajoBot(j) : null,
           semana: { puesto: liga.jugadores.indexOf(j) + 1, puntos: j.puntos, division: div.id }, denunciable: j.nombre !== NOMBRE_DEFECTO /* también bots: que no se note quién es bot (el servidor responde 422 y se toma como enviada) */ }, () => {
           const y = lista.scrollTop; pintar(liga.jugadores, zonas); lista.scrollTop = y;
         });

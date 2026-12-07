@@ -17,26 +17,26 @@ function sembrarOficina(datos) {
   const m1 = (datos.niveles.mundos || [])[0];
   if (m1) m1.niveles.forEach(nv => { if (nv.n <= 6) estrellas[nv.id] = nv.n % 3 ? 3 : 2; });
   try {
-    if (localStorage.getItem('human.demoOficina.v1')) return; // sembrado una vez: lo que juegues queda
-    localStorage.setItem('human.demoOficina.v1', '1');
+    if (localStorage.getItem('human.demoOficina.v2')) return; // sembrado una vez: lo que juegues queda
+    localStorage.setItem('human.demoOficina.v2', '1');
     localStorage.setItem(CLAVE_PROGRESO, JSON.stringify({ estrellas, tutorialVisto: true, inicioVisto: true, memosVistos: m1 ? [String(m1.id)] : [], kpi: 1320, sonido: true, dias: [claveDe(2), claveDe(1)], mejorRacha: 2 }));
     localStorage.removeItem('human.partida.v1');
     const semana = d => [6, 5, 4, 3, 2, 1, 0].map(k => d.includes(k));
     const miembros = [
       { id: 101, legajo: 4112, nombre: 'LeopC', avatar: 'impresora', marco: 'junior', puntos: 8348, propio: true,
-        ficha: { sinFaltar: 12, semana: semana([6, 5, 4, 3, 2, 1, 0]), dias: 41, sellos: 318, agendas: 96, division: 1, desde: claveDe(48), hoy: true,
+        ficha: { sinFaltar: 12, semana: semana([6, 5, 4, 3, 2, 1, 0]), dias: 41, sellos: 318, agendas: 96, division: 'junior', kpi: 41200, desde: claveDe(48), hoy: true,
           logros: ['primer-fichaje', 'cero-errores', 'semana-completa', 'racha-7', 'sellos-100', 'madrugador', 'ascenso'] } },
       { id: 'yo', esVos: true, nombre: '', avatar: 'maia', marco: 'ninguno', puntos: 1320 },
       { id: 102, legajo: 5930, nombre: 'Paula', avatar: 'cafetera', marco: 'ninguno', puntos: 905, propio: true,
-        ficha: { sinFaltar: 0, semana: semana([6, 5, 3, 1]), dias: 17, sellos: 121, agendas: 44, division: 0, desde: claveDe(23), hoy: false,
+        ficha: { sinFaltar: 0, semana: semana([6, 5, 3, 1]), dias: 17, sellos: 121, agendas: 44, division: 'pasante', kpi: 9800, desde: claveDe(23), hoy: false,
           logros: ['primer-fichaje', 'semana-completa'] } },
       { id: 103, legajo: 6021, nombre: 'DonPuntual', avatar: 'reloj', marco: 'ninguno', puntos: 640, propio: true,
-        ficha: { sinFaltar: 5, semana: semana([4, 3, 2, 1, 0]), dias: 9, sellos: 70, agendas: 25, division: 0, desde: claveDe(11), hoy: true,
+        ficha: { sinFaltar: 5, semana: semana([4, 3, 2, 1, 0]), dias: 9, sellos: 70, agendas: 25, division: 'pasante', kpi: 5300, desde: claveDe(11), hoy: true,
           logros: ['primer-fichaje'] } }
     ];
     const total = miembros.reduce((a, m) => a + m.puntos, 0);
     const oficina = { id: 900, nivel: 0, miembros, total, meta: 12000, activos: 4, cierre: Date.now() + 4 * 864e5, resultado: null, completa: 3,
-      cafes: [{ id: 'c1', de: 101, nombre: 'LeopC', avatar: 'impresora', marco: 'junior' }] };
+      cafes: [{ id: 'c2', de: 101, nombre: 'LeopC', avatar: 'impresora', marco: 'junior' }] };
     localStorage.setItem(CLAVE_OFICINA, JSON.stringify({ datos: { codigo: '003186', oficina }, vistos: miembros.map(m => m.id) }));
   } catch (e) { /* nada */ }
 }

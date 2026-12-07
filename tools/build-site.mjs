@@ -10,8 +10,7 @@ if (!existsSync(join(RAIZ, 'dist', 'index.html'))) throw new Error('Falta dist/:
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
 cpSync(join(RAIZ, 'landing'), OUT, { recursive: true });
-<<<<<<< HEAD
-cpSync(join(RAIZ, 'dist'), join(OUT, 'game'), { recursive: true });
+// El juego ya no se publica en la web (solo apps): /game redirige a la landing (vercel.json).
 // .well-known (carpeta con punto): cpSync la copia igual, pero lo verificamos porque sin estos archivos se rompen
 // los App Links de Android (assetlinks.json) y los Universal Links de iOS (apple-app-site-association, sin extensión).
 for (const f of ['assetlinks.json', 'apple-app-site-association']) {
@@ -23,8 +22,4 @@ if (readFileSync(join(OUT, '.well-known', 'apple-app-site-association'), 'utf8')
   console.warn('Aviso: apple-app-site-association todavía tiene el placeholder TEAMID (ver docs/ENLACES-IOS.md)');
 }
 if (!existsSync(join(OUT, 'r.html'))) throw new Error('Falta site/r.html (página de /r/N)');
-console.log('site/ listo (landing + legales en la raíz, juego en /game/)');
-=======
-// El juego ya no se publica en la web (solo apps): /game redirige a la landing (vercel.json).
 console.log('site/ listo (landing + legales; el juego web no se publica)');
->>>>>>> origin/main

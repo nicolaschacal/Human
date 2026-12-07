@@ -54,6 +54,8 @@ export async function denunciar(yo, ref) {
   return { ok: true };
 }
 
+import { revocarApple } from '../_lib/apple.js';
+
 export default endpoint(['POST', 'DELETE'], async (req, { cuerpo }) => {
   if (req.method === 'POST' && cuerpo.accion === 'denunciar') {
     const yo = await autenticar(req);
@@ -65,6 +67,9 @@ export default endpoint(['POST', 'DELETE'], async (req, { cuerpo }) => {
     await limitar(`baja|${yo.id}`, 5);
     const db = sql();
     // partidas, inscripciones y resultados caen por ON DELETE CASCADE; antes se libera el lugar en los grupos abiertos
+    // (también sesiones y la vinculación Google/Apple, que vive en la misma fila). Si la cuenta es de Apple, la app
+    // manda un authorization code nuevo y se revoca el token en Apple (regla 5.1.1(v)); si falla, la baja sigue.
+    if (yo.proveedor === 'apple' && cuerpo.appleCode) await revocarApple(cuerpo.appleCode);
     await db.transaction([
       db`UPDATE grupos SET miembros = GREATEST(0, miembros - 1) WHERE NOT cerrado AND id IN (SELECT grupo_id FROM inscripciones WHERE jugador_id = ${yo.id})`,
       db`DELETE FROM jugadores WHERE id = ${yo.id}`

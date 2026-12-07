@@ -1,6 +1,6 @@
-// Cuenta del jugador: "Guardar progreso" con Google (Apple queda para iOS) y "Eliminar cuenta".
-// En la app (Capacitor) usa el plugin SocialLogin (@capgo/capacitor-social-login): el idToken de Google se
-// manda a POST /api/v1/cuenta/vincular, que lo valida y asocia la cuenta al jugador de la liga.
+// Cuenta del jugador: "Guardar progreso" con Google (Android) o Sign in with Apple (iOS) y "Eliminar cuenta".
+// En la app (Capacitor) usa el plugin SocialLogin (@capgo/capacitor-social-login): el idToken (Google) o el
+// identity token (Apple) se manda a POST /api/v1/cuenta/vincular, que lo valida y asocia la cuenta al jugador.
 // Si la cuenta ya tenía un legajo (reinstalación o teléfono nuevo), el servidor devuelve ese progreso y este
 // dispositivo pasa a ser ese jugador. Con la cuenta vinculada, el progreso se sube solo (PUT /cuenta/progreso)
 // después de cada agenda ganada y al salir del juego. En la web no hay inicio de sesión.
@@ -8,6 +8,9 @@ import { API_BASE, tokenLiga, adoptarJugador, eliminarJugadorServidor } from './
 
 // Id del cliente OAuth "web" de Google Cloud (el mismo que GOOGLE_CLIENT_ID en Vercel). Vacío: Google no disponible.
 export const GOOGLE_WEB_CLIENT_ID = '401395433295-2984o3r4ka6qj0td2esgdeg7oaearke7.apps.googleusercontent.com';
+// Id del cliente OAuth "iOS" de Google Cloud. Vacío: en iOS solo se ofrece Apple (si se completa, agregarlo
+// también a GOOGLE_CLIENT_ID en Vercel: el idToken de iOS viene con esa audiencia).
+export const GOOGLE_IOS_CLIENT_ID = '';
 
 const CLAVE = 'human.cuenta.v1';
 const PREFIJO_DATOS = 'human.';
@@ -32,14 +35,21 @@ export function estadoCuenta() {
 
 export function disponible(proveedor) {
   if (!nativo() || !plugin()) return false;
-  if (proveedor === 'google') return !!GOOGLE_WEB_CLIENT_ID;
-  return false; // Apple: cuando el juego salga en iOS
+  const ios = plataforma() === 'ios';
+  if (proveedor === 'google') return !!GOOGLE_WEB_CLIENT_ID && (!ios || !!GOOGLE_IOS_CLIENT_ID);
+  if (proveedor === 'apple') return ios; // Sign in with Apple solo en iOS (Android sigue solo con Google)
+  return false;
 }
 export const muestraApple = () => plataforma() === 'ios';
 
 let iniciado = null;
 function iniciarPlugin() {
-  iniciado ??= plugin().initialize({ google: { webClientId: GOOGLE_WEB_CLIENT_ID, mode: 'online' } });
+  const opciones = { google: { webClientId: GOOGLE_WEB_CLIENT_ID, mode: 'online' } };
+  if (plataforma() === 'ios') {
+    if (GOOGLE_IOS_CLIENT_ID) Object.assign(opciones.google, { iOSClientId: GOOGLE_IOS_CLIENT_ID, iOSServerClientId: GOOGLE_WEB_CLIENT_ID });
+    opciones.apple = { redirectUrl: '' }; // '' en iOS: sin redirección, el identity token vuelve directo a la app
+  }
+  iniciado ??= plugin().initialize(opciones);
   return iniciado;
 }
 
@@ -50,7 +60,11 @@ export async function iniciarSesion(proveedor) {
   let idToken;
   try {
     await iniciarPlugin();
-    const r = await plugin().login({ provider: 'google', options: {} }); // email, perfil y openid vienen por defecto
+    // Google: email, perfil y openid vienen por defecto. Apple: sin nombre ni email (scopes vacíos);
+    // el identity token (JWT, con el sub estable del usuario) vuelve en result.idToken.
+    const r = proveedor === 'apple'
+      ? await plugin().login({ provider: 'apple', options: { scopes: [] } })
+      : await plugin().login({ provider: 'google', options: {} });
     idToken = r && r.result && r.result.idToken;
   } catch (e) {
     const m = String((e && (e.message || e.code)) || e);
@@ -130,5 +144,6 @@ function importarLocal(o) {
 export async function eliminarCuenta() {
   await eliminarJugadorServidor(); // si no hay red, se borra lo local igual
   clavesLocales().forEach(k => { try { localStorage.removeItem(k); } catch (e) { /* nada */ } });
-  try { const p = plugin(); if (p && GOOGLE_WEB_CLIENT_ID) { await iniciarPlugin(); await p.logout({ provider: 'google' }); } } catch (e) { /* nada */ }
+  try { const p = plugin(); if (p && disponible('google')) { await iniciarPlugin(); await p.logout({ provider: 'google' }); } } catch (e) { /* nada */ }
+  try { const p = plugin(); if (p && disponible('apple')) { await iniciarPlugin(); await p.logout({ provider: 'apple' }); } } catch (e) { /* nada */ }
 }

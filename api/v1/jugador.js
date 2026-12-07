@@ -30,6 +30,8 @@ export default endpoint(['POST', 'DELETE'], async (req, { cuerpo }) => {
     await limitar(`baja|${yo.id}`, 5);
     const db = sql();
     // partidas, inscripciones y resultados caen por ON DELETE CASCADE; antes se libera el lugar en los grupos abiertos
+    // (también sesiones y la vinculación Google/Apple, que vive en la misma fila. Con Apple solo usamos el identity
+    // token, sin refresh tokens guardados, así que no hay token de Apple que revocar.)
     await db.transaction([
       db`UPDATE grupos SET miembros = GREATEST(0, miembros - 1) WHERE NOT cerrado AND id IN (SELECT grupo_id FROM inscripciones WHERE jugador_id = ${yo.id})`,
       db`DELETE FROM jugadores WHERE id = ${yo.id}`

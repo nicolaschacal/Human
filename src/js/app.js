@@ -4,7 +4,7 @@ import { cargarProgreso } from './progreso.js';
 import { cargarLegajo } from './legajo.js';
 import { iniciarUI, iniciarAtras, pantallaMapa, entrarANivel, avisoPendienteInicio, enlaceReferidoAbierto } from './ui.js';
 import { iniciarGuardadoNube } from './cuenta.js';
-import { leerInstallReferrer, escucharEnlacesReferido } from './oficina.js';
+import { leerInstallReferrer, leerReferidoPortapapeles, escucharEnlacesReferido } from './oficina.js';
 import { demoActivo, sembrarDemo, ejecutarDemo } from './demo.js';
 import { iniciarAvisos } from './avisos.js';
 import { iniciarAnuncios } from './anuncios.js';
@@ -22,6 +22,7 @@ async function arrancar() {
   iniciarGuardadoNube(); // con cuenta de Google: sube el progreso al salir del juego
   escucharEnlacesReferido(() => setTimeout(enlaceReferidoAbierto, 1200)); // enlace /r/N con el juego instalado
   leerInstallReferrer(); // ¿lo recomendó alguien? (Install Referrer de Google Play, una sola vez)
+  leerReferidoPortapapeles(); // lo mismo en iPhone: enlace /r/N que copió r.html (una sola vez)
   avisoPendienteInicio(); // p. ej. «legajo recuperado» después de iniciar sesión
   if (demoActivo()) ejecutarDemo({ pantallaMapa, entrarANivel });
 }

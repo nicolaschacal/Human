@@ -343,10 +343,10 @@ export function adoptarJugador({ id, token, legajo }) {
 }
 
 // Baja del jugador en el servidor (DELETE /jugador). Devuelve true si se borró; sin red o sin token: false (se borra lo local igual).
-export async function eliminarJugadorServidor() {
+export async function eliminarJugadorServidor(extra) {
   const d = leer();
   if (!d.token) return false;
-  try { await api('/jugador', { metodo: 'DELETE', token: d.token }); return true; } catch (e) { return e.status === 401; }
+  try { await api('/jugador', { metodo: 'DELETE', token: d.token, cuerpo: extra || undefined }); return true; } catch (e) { return e.status === 401; }
 }
 
 export function marcarResultadoVisto() {

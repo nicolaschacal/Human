@@ -6,7 +6,7 @@
     "build": "node tools/build.mjs",
     "build:site": "node tools/build.mjs && node tools/build-site.mjs",
     "build:app": "node tools/build.mjs && node tools/build-app.mjs",
-    "assets": "python3 tools/iconos-android.py"
+    "assets": "python3 tools/iconos-android.py && python3 tools/iconos-ios.py"
   },
   "dependencies": {
     "@capacitor-community/admob": "^7.2.0",
@@ -14,6 +14,7 @@
     "@capacitor/app": "^7.1.2",
     "@capacitor/core": "^7.6.11",
     "@capacitor/haptics": "^7.0.5",
+    "@capacitor/ios": "^7.6.11",
     "@capacitor/local-notifications": "^7.0.7",
     "@capacitor/share": "^7.0.4",
     "@capacitor/splash-screen": "^7.0.5",

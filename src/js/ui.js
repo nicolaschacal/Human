@@ -693,7 +693,7 @@ function invitacionesDelMapa() {
 
 // ---------- Guardar progreso (cuenta) ----------
 // Punto rojo en el engranaje mientras el legajo no está guardado (solo en la app, donde se puede guardar).
-const faltaGuardar = () => disponible('google') && !estadoCuenta().vinculada;
+const faltaGuardar = () => (disponible('google') || disponible('apple')) && !estadoCuenta().vinculada;
 // Invitación de MAIA a guardar: una vez al ganar la 5.ª agenda y, si dijo «Ahora no», otra al completar el mes 1. Nunca más.
 const CLAVE_INVITA = 'human.invitaGuardar.v1';
 function tocaInvitarAGuardar() {
@@ -713,14 +713,15 @@ function invitarAGuardar() {
       <div class="guardar-maia pop">${maia('sospechosa', 'flota', 112)}</div>
       <h2>${t('guardar.invitaTitulo')}</h2>
       <p>${t('guardar.invitaTexto', { n: agendasGanadas() })}</p>
-      <button class="boton boton-google" data-prov="google">${LOGO_GOOGLE}${t('guardar.google')}</button>
+      ${disponible('apple') ? `<button class="boton boton-apple" data-prov="apple">${LOGO_APPLE}${t('guardar.apple')}</button>` : ''}
+      ${disponible('google') ? `<button class="boton boton-google" data-prov="google">${LOGO_GOOGLE}${t('guardar.google')}</button>` : ''}
       <button class="boton boton-fantasma ahora-no">${t('guardar.ahoraNo')}</button>
     </div>`, 'modal-guardar', { hoja: true });
   m.capa.querySelector('.ahora-no').addEventListener('click', () => m.cerrar());
-  m.capa.querySelector('[data-prov]').addEventListener('click', async ev => {
+  m.capa.querySelectorAll('[data-prov]').forEach(el => el.addEventListener('click', async ev => {
     const b = ev.currentTarget;
     b.disabled = true;
-    const r = await iniciarSesion('google');
+    const r = await iniciarSesion(b.dataset.prov);
     b.disabled = false;
     if (r.ok && r.restaurado) { sonar('ascenso'); vibrar('exito'); m.cerrar(); recargarConAviso('guardar.restaurado'); return; }
     if (r.ok) {
@@ -731,7 +732,7 @@ function invitarAGuardar() {
     if (r.motivo === 'cancelado') return;
     vibrar('tap');
     aviso(t('guardar.error') + (r.detalle ? ` (${String(r.detalle).slice(0, 80)})` : ''));
-  });
+  }));
 }
 // Después de recuperar un legajo se recarga el juego (todo el estado se lee al arrancar) y se avisa al volver.
 function recargarConAviso(clave) {
@@ -753,7 +754,7 @@ function abrirGuardar() {
       <h2>${t('ajustes.guardar')}</h2>
       <p>${c.vinculada ? t('guardar.vinculada', { prov: c.proveedor === 'apple' ? 'Apple' : 'Google' }) : t('guardar.invita')}</p>
       ${muestraApple() ? `<button class="boton boton-apple" data-prov="apple">${LOGO_APPLE}${t('guardar.apple')}</button>` : ''}
-      <button class="boton boton-google" data-prov="google">${LOGO_GOOGLE}${t('guardar.google')}</button>
+      ${muestraApple() && !disponible('google') ? '' : `<button class="boton boton-google" data-prov="google">${LOGO_GOOGLE}${t('guardar.google')}</button>`}
       <button class="guardar-eliminar">${t('guardar.eliminar')}</button>
       <p class="guardar-nota">${t('guardar.nota')}</p>
     </div>`, 'modal-guardar', { hoja: true });
@@ -952,11 +953,13 @@ function pantallaInicio() {
     else { const s = siguientePendiente(mundos()); entrarANivel(s.mi, s.ni); }
   });
   el.querySelector('.secundario').addEventListener('click', async ev => {
-    // "Ya tengo legajo": en la app se recupera con Google
-    if (nuevo && disponible('google')) {
+    // "Ya tengo legajo": en la app se recupera con Google (Android) o Apple (iOS); con las dos, se elige en la hoja
+    const provs = ['apple', 'google'].filter(disponible);
+    if (nuevo && provs.length > 1) { abrirGuardar(); return; }
+    if (nuevo && provs.length) {
       const b = ev.currentTarget;
       b.disabled = true;
-      const r = await iniciarSesion('google');
+      const r = await iniciarSesion(provs[0]);
       b.disabled = false;
       if (r.ok && r.restaurado) { vibrar('exito'); recargarConAviso('guardar.restaurado'); return; }
       if (r.ok) { aviso(t('guardar.sinLegajo')); marcarInicio(); pantallaOnboarding(); return; }

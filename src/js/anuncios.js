@@ -9,11 +9,11 @@ import { t } from './i18n.js';
 
 const DURACION = 3000;
 
-// Android: IDs reales de la app "HUMAIA Inc." en AdMob (cuenta Chaccal Games). iOS: IDs de prueba de Google hasta crear la app de iOS.
+// Android: IDs reales de la app "HUMAIA Inc." en AdMob (cuenta Chaccal Games). iOS: IDs reales de la app iOS "HUMAIA Inc." en AdMob.
 // testing:true = modo prueba (anuncios de prueba aunque los IDs sean reales). Pasar a false al publicar en producción.
 export const ADMOB = {
   android: { app: 'ca-app-pub-5234060487291612~6330201981', rewarded: 'ca-app-pub-5234060487291612/9593438385', interstitial: 'ca-app-pub-5234060487291612/7942666550' },
-  ios: { app: 'ca-app-pub-3940256099942544~1458002511', rewarded: 'ca-app-pub-3940256099942544/1712485313', interstitial: 'ca-app-pub-3940256099942544/4411468910' },
+  ios: { app: 'ca-app-pub-5234060487291612~7505953796', rewarded: 'ca-app-pub-5234060487291612/6001300434', interstitial: 'ca-app-pub-5234060487291612/9711259397' },
   testing: true
 };
 const nativo = () => !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());

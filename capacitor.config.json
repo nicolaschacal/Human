@@ -8,6 +8,12 @@
     "allowMixedContent": false,
     "adjustMarginsForEdgeToEdge": "disable"
   },
+  "ios": {
+    "backgroundColor": "#F5F4F9",
+    "contentInset": "never",
+    "allowsLinkPreview": false,
+    "preferredContentMode": "mobile"
+  },
   "plugins": {
     "SplashScreen": {
       "launchShowDuration": 4000,

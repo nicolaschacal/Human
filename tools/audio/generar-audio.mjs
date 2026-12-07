@@ -2,7 +2,7 @@
 // (Los efectos los genera tools/audio/generar-efectos.py a partir de foley CC0.)
 //   node tools/audio/generar-audio.mjs [carpeta-para-wav]
 // Salidas (se versionan; el build no necesita ffmpeg):
-//   src/publico/musica.mp3      → loop de música (estéreo), se carga solo si la Música está encendida
+//   src/js/audio-musica.js      → loop de música (estéreo, embebido), se decodifica solo si la Música está encendida
 // Requiere ffmpeg (libmp3lame) solo para regenerar.
 import { writeFileSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
@@ -147,8 +147,10 @@ if (SALIDA_WAV) {
   const dos = x => { const y = new Float32Array(2 * N); y.set(x); y.set(x, N); return y; };
   writeFileSync(join(SALIDA_WAV, 'musica-lounge-2-vueltas.wav'), wav([dos(L2), dos(R2)]));
 }
-mkdirSync(join(RAIZ, 'src', 'publico'), { recursive: true });
-const mp3 = join(RAIZ, 'src', 'publico', 'musica.mp3');
-execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', mw, '-ar', '32000', '-c:a', 'libmp3lame', '-b:a', '64k', '-joint_stereo', '1', mp3]);
-console.log(`musica.mp3: ${(readFileSync(mp3).length / 1024).toFixed(1)} KB · loop ${L} s`);
-writeFileSync(join(RAIZ, 'src', 'js', 'audio-musica.js'), `// GENERADO por tools/audio/generar-audio.mjs — no editar a mano.\nexport const MUSICA = { archivo: 'musica.mp3', loop: ${L}, inicio: 0.3 };\n`);
+// La música va embebida en el bundle (base64), igual que los efectos: en iOS el fetch() del archivo
+// suelto fallaba en silencio y no sonaba. 44,1 kHz porque es la frecuencia que mejor decodifica Safari.
+const mp3 = join(TMP, 'musica.mp3');
+execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', mw, '-ar', '44100', '-c:a', 'libmp3lame', '-b:a', '64k', '-joint_stereo', '1', mp3]);
+const b64 = readFileSync(mp3).toString('base64');
+console.log(`musica: ${(readFileSync(mp3).length / 1024).toFixed(1)} KB · loop ${L} s`);
+writeFileSync(join(RAIZ, 'src', 'js', 'audio-musica.js'), `// GENERADO por tools/audio/generar-audio.mjs — no editar a mano.\n// Música lounge en loop: MP3 estéreo 44,1 kHz 64 kb/s, base64.\nexport const MUSICA = { loop: ${L}, inicio: 0.3, b64: '${b64}' };\n`);

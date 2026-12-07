@@ -369,6 +369,7 @@
  "editar.nombre": "名前",
  "editar.nombreAria": "名前",
  "editar.nombreEnUso": "その名前はほかの社員が使用中です。別の名前にしてください。",
+ "editar.nombreInapropiado": "その名前は人事部のフィルターを通りません。別の名前にしてください。",
  "editar.foto": "写真",
  "editar.marco": "フレーム",
  "editar.nota": "フレームはリーグ昇進ごとに解放されます。",
@@ -687,5 +688,16 @@
  "cambio.texto.1": "すでに別のオフィスで{n}人と働いています。入れるのは1つだけ。移ると、その人は残ります。",
  "cambio.texto.n": "すでに別のオフィスで{n}人と働いています。入れるのは1つだけ。移ると、みんなは残ります。",
  "cambio.si": "{n}さんのオフィスに移る",
- "cambio.no": "今のままにする"
+ "cambio.no": "今のままにする",
+ "mod.denunciar": "名前を報告",
+ "mod.denunciado": "報告済み",
+ "mod.bloquear": "ブロック",
+ "mod.desbloquear": "ブロック解除",
+ "mod.bloqueadoNombre": "ブロック中のプレイヤー",
+ "mod.sub": "この社員について人事部に伝えることは？",
+ "mod.subBloqueado": "ブロック中です。順位表には残りますが、名前と写真は表示されません。",
+ "mod.nota": "ブロックはこの端末での表示だけを変えます。",
+ "mod.gracias": "ありがとうございます。人事部が確認します。",
+ "mod.bloqueadoAviso": "ブロックしました。あなたにとってはもう存在しません。順位表には存在します。",
+ "mod.desbloqueadoAviso": "ブロックを解除しました。視界に戻ってきます。"
 }

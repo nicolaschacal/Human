@@ -1,3 +1,4 @@
+import { pausarAudio, reanudarAudio } from './sonido.js';
 // Anuncios simulados (video con recompensa, ~3 s), dentro de la ficción.
 // Se usan para: pista ("Video de capacitación") y reeducación ("Programa de Reeducación Laboral").
 // En la web se muestra siempre el anuncio simulado. En la app (Capacitor) se muestra un video con recompensa
@@ -77,16 +78,17 @@ async function videoReal() {
       const cerrar = v => { if (!fin) { fin = true; resolve(v); } };
       const on = async (ev, fn) => { try { hs.push(await A.addListener(ev, fn)); } catch (e) { /* nada */ } };
       await on('onRewardedVideoAdReward', () => { premio = true; });
-      await on('onRewardedVideoAdDismissed', () => cerrar(premio));
-      await on('onRewardedVideoAdFailedToLoad', () => cerrar(premio ? true : null));
-      await on('onRewardedVideoAdFailedToShow', () => cerrar(premio ? true : null));
+      await on('onRewardedVideoAdDismissed', () => { reanudarAudio(); cerrar(premio); });
+      await on('onRewardedVideoAdFailedToLoad', () => { reanudarAudio(); cerrar(premio ? true : null); });
+      await on('onRewardedVideoAdFailedToShow', () => { reanudarAudio(); cerrar(premio ? true : null); });
       setTimeout(() => cerrar(premio ? true : null), 20000); // sin respuesta: no dejar al jugador colgado
       try {
         // Normalmente ya está precargado y sale al instante; si no, se carga ahora
         if (!(await precargar('video'))) return cerrar(null);
         usar('video');
+        pausarAudio();
         await A.showRewardVideoAd();
-      } catch (e) { console.warn('rewarded', e); cerrar(premio ? true : null); }
+      } catch (e) { console.warn('rewarded', e); reanudarAudio(); cerrar(premio ? true : null); }
     });
   } finally {
     hs.forEach(h => { try { h.remove(); } catch (e) { /* nada */ } });
@@ -114,17 +116,18 @@ export async function intersticialTrasVictoria() {
       let fin = false;
       const cerrar = v => { if (!fin) { fin = true; resolve(v); } };
       const on = async (ev, fn) => { try { hs.push(await A.addListener(ev, fn)); } catch (e) { /* nada */ } };
-      await on('interstitialAdDismissed', () => cerrar(true));
-      await on('interstitialAdFailedToLoad', () => cerrar(false));
-      await on('interstitialAdFailedToShow', () => cerrar(false));
+      await on('interstitialAdDismissed', () => { reanudarAudio(); cerrar(true); });
+      await on('interstitialAdFailedToLoad', () => { reanudarAudio(); cerrar(false); });
+      await on('interstitialAdFailedToShow', () => { reanudarAudio(); cerrar(false); });
       setTimeout(() => cerrar(false), 8000); // si no responde, se sigue jugando
       try {
         // Solo se muestra si ya está precargado: nunca hace esperar al jugador entre partidas
         const c = carga.inter;
         if (!c.ok || Date.now() - c.t >= VENCE_MS) { precargar('inter'); return cerrar(false); }
         usar('inter');
+        pausarAudio();
         await A.showInterstitial();
-      } catch (e) { console.warn('interstitial', e); cerrar(false); }
+      } catch (e) { console.warn('interstitial', e); reanudarAudio(); cerrar(false); }
     });
   } finally {
     hs.forEach(h => { try { h.remove(); } catch (e) { /* nada */ } });

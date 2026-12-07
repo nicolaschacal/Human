@@ -3,13 +3,14 @@
 //  POST { accion: 'unirse', codigo } → entra a la oficina de quien tiene ese N° de legajo (la crea si hace falta); + referente
 //  POST { accion: 'salir' }          → deja la oficina (si queda vacía, se borra)
 //  POST { accion: 'visto', semana }  → ya vio el resultado de esa semana
-// Oficina = { nivel, semana, cierre, meta, total, activos, miembros: [{ id, nombre, avatar, marco, puntos, esVos }],
+// Oficina = { nivel, semana, cierre, meta, total, activos, miembros: [{ id, legajo, nombre, propio, avatar, marco, puntos, esVos }],
+//   (propio: tiene nombre elegido; si no, nombre = id + legajo y no hay nada que denunciar)
 //             resultado: null | { semana, tipo, de, a, total, meta } }   (resultado: solo si hay un ascenso sin ver)
 // La meta de la semana pasada se evalúa sola en el primer GET de la semana: si total ≥ meta, la oficina sube un nivel.
-import { endpoint, sql, ErrorHttp, autenticar, limitar, entero } from '../_lib/comun.js';
+import { endpoint, sql, ErrorHttp, autenticar, limitar, entero, nombrePublico } from '../_lib/comun.js';
 import { semanaDe, nombreJugadorPorDefecto, NIVELES_OFICINA, TAM_OFICINA, metaOficina } from '../../src/js/ranking.js';
 
-const nombreDe = j => (!j.nombre || j.nombre === 'Empleado' ? nombreJugadorPorDefecto(j.legajo) : j.nombre);
+const nombreDe = j => (nombrePublico(j.nombre) === 'Empleado' ? nombreJugadorPorDefecto(j.legajo) : j.nombre);
 const semanaAnterior = (ahora = Date.now()) => semanaDe(semanaDe(ahora).inicio - 1).id;
 
 async function totalesDe(oficinaId, semana) {
@@ -47,7 +48,7 @@ export async function oficinaDe(yo, ahora = Date.now()) {
   const filas = await sql()`SELECT j.id, j.nombre, j.legajo, j.avatar, j.marco, coalesce(i.puntos, 0)::int AS puntos FROM jugadores j
     LEFT JOIN inscripciones i ON i.jugador_id = j.id AND i.semana = ${s.id}
     WHERE j.oficina_id = ${of.id} ORDER BY puntos DESC, j.legajo`;
-  const miembros = filas.map(f => ({ id: f.id, nombre: nombreDe(f), avatar: f.avatar, marco: f.marco, puntos: f.puntos, esVos: f.id === yo.id }));
+  const miembros = filas.map(f => ({ id: f.id, legajo: f.legajo, nombre: nombreDe(f), propio: nombrePublico(f.nombre) !== 'Empleado', avatar: f.avatar, marco: f.marco, puntos: f.puntos, esVos: f.id === yo.id }));
   const activos = miembros.filter(m => m.puntos > 0).length;
   const r = of.ultimo_resultado;
   const resultado = r && r.tipo === 'ascenso' && yo.oficina_visto !== r.semana ? r : null;

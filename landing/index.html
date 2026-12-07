@@ -89,7 +89,7 @@ h2{font-size:clamp(32px,5vw,50px);margin:16px 0 12px}
 .shots figcaption{margin-top:16px;font:900 16px Nunito}
 @media(max-width:960px){.shots{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:18px;padding:6px 20px 24px;margin:34px -20px 0}.shots figure{flex:none;width:200px;scroll-snap-align:center}}
 .final{text-align:center;padding-top:20px}.final .box{background:var(--maia);border-radius:34px;padding:48px 26px 52px;max-width:820px;margin:0 auto;box-shadow:inset 0 -8px 0 var(--lip)}
-.final .box img{width:120px;margin:0 auto 6px}.final .sub{margin:0 auto 26px;color:#3a3c5e}.final .btn{background:var(--ink);color:#fff;box-shadow:0 5px 0 #0B0D24}
+.final .stores{justify-content:center;margin-top:0}.final .box img{width:120px;margin:0 auto 6px}.final .sub{margin:0 auto 26px;color:#3a3c5e}.final .btn{background:var(--ink);color:#fff;box-shadow:0 5px 0 #0B0D24}
 footer{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--ink);color:#B8BAD8;padding:12px 0 calc(12px + env(safe-area-inset-bottom));font-size:14px}
 footer .wrap{display:flex;flex-wrap:wrap;gap:6px 22px;align-items:center;justify-content:space-between}
 footer nav{display:flex;gap:6px 20px;flex-wrap:wrap}footer a{color:#fff;text-decoration:none;font-weight:800}footer a:hover{text-decoration:underline}
@@ -109,7 +109,7 @@ footer nav{display:flex;gap:6px 20px;flex-wrap:wrap}footer a{color:#fff;text-dec
 <header class="top"><div class="wrap">
  <a class="logo" href="#" aria-label="HUMAIA Inc."><span>HU</span><b>MAIA</b><small>Inc.</small></a>
  <nav class="links"><a class="opt" href="#juego" data-t="nav.game">El juego</a><a class="opt" href="#como" data-t="nav.how">Cómo se juega</a><a class="opt" href="soporte.html" data-t="nav.support">Soporte</a>
-  <select class="lsel" id="lang" aria-label="Idioma"></select><a class="btn small" href="game/" data-t="nav.play">Jugar</a></nav>
+  <select class="lsel" id="lang" aria-label="Idioma"></select></nav>
 </div></header>
 
 <main>
@@ -118,7 +118,6 @@ footer nav{display:flex;gap:6px 20px;flex-wrap:wrap}footer a{color:#fff;text-dec
   <div class="copy">
    <h1><span class="logo" aria-label="HUMAIA Inc."><span>HU</span><b>MAIA</b><small>Inc.</small></span><span class="tag" data-t="tag" data-html>Un puzzle de agendas.<br>Tu jefa es una IA.</span></h1>
    <p class="lead" data-t="hero.lead">Completá agendas sin repetir actividad y cumpliendo los cupos de Reuniones. MAIA, de Recursos Humanos, supervisa tu progreso. Con cariño.</p>
-   <a class="btn" href="game/" data-t="hero.cta">Jugar en el navegador</a>
    <div class="stores"><span class="store"><span data-t="soon">Próximamente en</span><b>App Store</b></span><span class="store"><span data-t="soon">Próximamente en</span><b>Google Play</b></span></div>
   </div>
   <div class="art" aria-hidden="true">
@@ -171,8 +170,8 @@ footer nav{display:flex;gap:6px 20px;flex-wrap:wrap}footer a{color:#fff;text-dec
 <section class="final"><div class="wrap"><div class="box">
  <img src="img/maia-sosp.svg" alt="" width="120" height="120">
  <h2 data-t="final.h">¿Listo para fichar?</h2>
- <p class="sub" data-t="final.p">Probalo ahora en el navegador. Muy pronto en iPhone y Android. MAIA ya sabe que estás leyendo esto.</p>
- <a class="btn" href="game/" data-t="final.cta">Jugar ahora</a>
+ <p class="sub" data-t="final.p">Muy pronto en iPhone y Android. MAIA ya sabe que estás leyendo esto.</p>
+ <div class="stores"><span class="store"><span data-t="soon">Próximamente en</span><b>App Store</b></span><span class="store"><span data-t="soon">Próximamente en</span><b>Google Play</b></span></div>
 </div></div></section>
 </main>
 

@@ -369,6 +369,7 @@
  "editar.nombre": "NAME",
  "editar.nombreAria": "Name",
  "editar.nombreEnUso": "Diesen Namen hat schon ein anderer Mitarbeiter. Wähl einen anderen.",
+ "editar.nombreInapropiado": "Dieser Name kommt nicht durch den Filter der Personalabteilung. Versuch einen anderen.",
  "editar.foto": "Foto",
  "editar.marco": "Rahmen",
  "editar.nota": "Rahmen werden mit jedem Liga-Aufstieg freigeschaltet.",
@@ -687,5 +688,16 @@
  "cambio.texto.1": "Du arbeitest schon in einem anderen Büro, mit {n} weiteren Person. Man kann nur in einem sein: Wenn du wechselst, bleibt sie ohne dich.",
  "cambio.texto.n": "Du arbeitest schon in einem anderen Büro, mit {n} weiteren Personen. Man kann nur in einem sein: Wenn du wechselst, bleiben sie ohne dich.",
  "cambio.si": "Zu {n} wechseln",
- "cambio.no": "Bleiben, wo ich bin"
+ "cambio.no": "Bleiben, wo ich bin",
+ "mod.denunciar": "Namen melden",
+ "mod.denunciado": "Meldung gesendet",
+ "mod.bloquear": "Blockieren",
+ "mod.desbloquear": "Entsperren",
+ "mod.bloqueadoNombre": "Blockierter Spieler",
+ "mod.sub": "Etwas, das die Personalabteilung über diesen Mitarbeiter wissen sollte?",
+ "mod.subBloqueado": "Du hast diese Person blockiert. Sie bleibt in der Tabelle, aber du siehst weder Namen noch Foto.",
+ "mod.nota": "Blockieren ändert nur, was du siehst – auf diesem Gerät.",
+ "mod.gracias": "Danke. Die Personalabteilung prüft das.",
+ "mod.bloqueadoAviso": "Blockiert. Für dich existiert die Person nicht mehr. Für die Tabelle schon.",
+ "mod.desbloqueadoAviso": "Entsperrt. Wieder in deinem Sichtfeld."
 }

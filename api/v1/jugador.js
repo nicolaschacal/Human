@@ -5,8 +5,14 @@
 // Id existente sin token válido → 409 id-en-uso (el cliente genera otro id).
 // Nombre propio ya usado por otro jugador (o con forma de legajo) → 409 nombre-en-uso. Sin nombre propio se guarda 'Empleado'
 // y cada cliente muestra "id" + legajo (el legajo lo asigna el servidor y es único).
+// Nombre ofensivo (src/js/filtro-nombres.js) o el que RR.HH. ya le sacó por denuncias → 422 nombre-inapropiado.
+// POST { accion: 'denunciar', id: 'j<legajo>' } (Bearer) — denuncia el nombre de otro jugador real → 200 { ok: true }.
+//   Una denuncia por par (denunciante, denunciado). Con 3 denunciantes distintos el nombre vuelve a 'Empleado'
+//   (se muestra id + legajo), ese nombre queda vetado para ese jugador y se borran sus denuncias.
+//   Cambiar de nombre borra las denuncias recibidas (cuentan para el nombre actual).
 import { endpoint, sql, ErrorHttp, autenticar, limitar, ipDe, hashToken, nuevoToken, marcoValido, cerrarSemanasPendientes } from '../_lib/comun.js';
 import { AVATAR_IDS } from '../../src/js/ranking.js';
+import { nombreInapropiado } from '../../src/js/filtro-nombres.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function limpiarNombre(v) {
@@ -17,14 +23,43 @@ function limpiarNombre(v) {
 // El formato "id" + dígitos está reservado para el nombre por defecto (id + legajo) y para los bots.
 const COMO_LEGAJO = /^id\d+$/i;
 // 409 nombre-en-uso si el nombre elegido imita un legajo o ya lo tiene otro jugador real (sin distinguir mayúsculas).
-async function validarNombre(nombre, idPropio) {
+async function validarNombre(nombre, idPropio, vetado = null) {
   if (nombre === 'Empleado') return; // sin nombre propio: el cliente muestra "Legajo N"
+  if (nombreInapropiado(nombre) || (vetado && vetado.toLowerCase() === nombre.toLowerCase())) throw new ErrorHttp(422, 'nombre-inapropiado');
   if (COMO_LEGAJO.test(nombre)) throw new ErrorHttp(409, 'nombre-en-uso');
   const [otro] = await sql()`SELECT 1 FROM jugadores WHERE lower(nombre) = lower(${nombre}) AND id <> ${idPropio} LIMIT 1`;
   if (otro) throw new ErrorHttp(409, 'nombre-en-uso');
 }
 
+export const DENUNCIAS_PARA_RESETEAR = 3;
+const REF_JUGADOR = /^j(\d{1,8})$/;
+
+// Denuncia el nombre de otro jugador. Solo jugadores reales (los bots no tienen fila en la base).
+export async function denunciar(yo, ref) {
+  const m = REF_JUGADOR.exec(String(ref ?? ''));
+  if (!m) throw new ErrorHttp(422, 'id-invalido');
+  const [otro] = await sql()`SELECT id, nombre FROM jugadores WHERE legajo = ${Number(m[1])}`;
+  if (!otro) throw new ErrorHttp(404, 'jugador-inexistente');
+  if (otro.id === yo.id) throw new ErrorHttp(422, 'denuncia-propia');
+  if (otro.nombre === 'Empleado') return { ok: true }; // nombre por defecto (id + legajo): nada que revisar
+  await sql()`INSERT INTO denuncias (denunciante, denunciado) VALUES (${yo.id}, ${otro.id}) ON CONFLICT DO NOTHING`;
+  // 3 denunciantes distintos: vuelve al nombre por defecto, se veta ese nombre y se limpian las denuncias.
+  await sql()`
+    WITH u AS (
+      UPDATE jugadores SET nombre_vetado = nombre, nombre = 'Empleado', actualizado = now()
+      WHERE id = ${otro.id} AND nombre <> 'Empleado'
+        AND (SELECT count(*) FROM denuncias WHERE denunciado = ${otro.id}) >= ${DENUNCIAS_PARA_RESETEAR}
+      RETURNING id)
+    DELETE FROM denuncias WHERE denunciado IN (SELECT id FROM u)`;
+  return { ok: true };
+}
+
 export default endpoint(['POST', 'DELETE'], async (req, { cuerpo }) => {
+  if (req.method === 'POST' && cuerpo.accion === 'denunciar') {
+    const yo = await autenticar(req);
+    await limitar(`denuncia|${yo.id}`, 10);
+    return denunciar(yo, cuerpo.id);
+  }
   if (req.method === 'DELETE') {
     const yo = await autenticar(req);
     await limitar(`baja|${yo.id}`, 5);
@@ -44,9 +79,10 @@ export default endpoint(['POST', 'DELETE'], async (req, { cuerpo }) => {
   const yo = await autenticar(req, false);
   if (yo) {
     await limitar(`jugador|${yo.id}`, 20);
-    await validarNombre(nombre, yo.id);
+    await validarNombre(nombre, yo.id, yo.nombre_vetado);
     const marco = marcoValido(cuerpo.marco, yo.division_max) ? cuerpo.marco : 'ninguno';
     await sql()`UPDATE jugadores SET nombre = ${nombre}, avatar = ${avatar}, marco = ${marco}, actualizado = now() WHERE id = ${yo.id}`;
+    if (nombre !== yo.nombre) await sql()`DELETE FROM denuncias WHERE denunciado = ${yo.id}`;
     return { legajo: yo.legajo, division: yo.division };
   }
   if (!UUID.test(String(cuerpo.id || ''))) throw new ErrorHttp(422, 'id-invalido');

@@ -553,6 +553,10 @@ button:focus-visible { outline: 3px solid var(--R); outline-offset: 2px; }
 .rk-nombre { flex: 1; min-width: 0; font-size: 15px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rk-puntos { font-size: 15px; font-weight: 900; font-variant-numeric: tabular-nums; }
 .rk-fila.vos { background: var(--maia); box-shadow: inset 0 -4px 0 var(--maia-osc); z-index: 2; }
+.rk-fila.tocable { cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .38s var(--resorte); }
+.rk-fila.tocable:active { transform: scale(.975); transition-duration: .06s; }
+.rk-fila.bloq .rk-nombre { color: var(--gris-2); font-style: italic; font-weight: 700; }
+.rk-fila.bloq .rk-av { filter: grayscale(1); opacity: .6; }
 /* Halo de la fila del jugador: igual que en el mapa, un pseudo-elemento que solo anima transform y opacity.
    Escala distinta en cada eje para que crezca ~6 px parejo alrededor de una fila ancha y baja. */
 .rk-fila.vos::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 18px; background: var(--maia); opacity: 0; transform: scale(1); will-change: transform, opacity; animation: halo-fila 2s ease-in-out infinite; pointer-events: none; }
@@ -903,3 +907,17 @@ button:focus-visible { outline: 3px solid var(--R); outline-offset: 2px; }
 .nivel-of { display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 4px 0; }
 .nivel-of span { font-size: 14px; font-weight: 800; color: var(--gris); text-decoration: line-through; }
 .nivel-of b { font-size: 30px; font-weight: 900; color: var(--tinta); line-height: 1.1; }
+
+/* ---------- Otro jugador: denunciar nombre / bloquear ---------- */
+.jugador-hoja .jh-av { align-self: center; margin-bottom: 10px; }
+.jugador-hoja .jh-av .av-bloq, .jugador-hoja .jh-av > .av { filter: none; }
+.rk-avatar-grande { width: 88px; height: 88px; border-radius: 44px; font-size: 28px; box-shadow: inset 0 -6px 0 rgba(0,0,0,.14); }
+.jugador-hoja h2 { overflow-wrap: anywhere; }
+.jugador-hoja .botones { gap: 10px; }
+.jugador-hoja .boton-secundario:disabled { opacity: .55; }
+.jugador-hoja .guardar-nota { margin-top: 10px; }
+/* Nombre rechazado por el filtro de RR.HH. (editor del Legajo) */
+.editar-error { display: flex; align-items: center; gap: 10px; margin: -4px 0 14px; padding: 8px 12px 8px 8px; border-radius: 14px; background: #FFF1F1; text-align: left; }
+.editar-error[hidden] { display: none; }
+.editar-error p { margin: 0; font-size: 14px; font-weight: 800; line-height: 1.35; color: #9E2A30; }
+.editar-nombre .campo.sacude { animation: tiembla .4s; }

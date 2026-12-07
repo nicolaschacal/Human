@@ -396,7 +396,7 @@ function tocarFilas(lista, fn) {
 // "Mandar un café" si es compañero de oficina; Denunciar nombre / Bloquear quedan chiquitos al pie.
 // f (opcional, del servidor): { sinFaltar, semana: [7 bool], dias, sellos, agendas, logros: [ids], desde, hoy, division }
 // of (opcional): { id, aporte } cuando es de tu oficina. alCambiar: repintar la lista (bloqueo o café).
-function abrirHojaJugador({ clave, nombre, avatar, denunciable, legajo = null, f = null, of = null }, alCambiar) {
+function abrirHojaJugador({ clave, nombre, avatar, denunciable, legajo = null, f = null, of = null, semana = null }, alCambiar) {
   if (!clave) return;
   const bloq = estaBloqueado(clave);
   const denunciado = yaDenunciado(clave);
@@ -423,12 +423,19 @@ function abrirHojaJugador({ clave, nombre, avatar, denunciable, legajo = null, f
         <div class="fh-cab-txt">
           ${!bloq && legajo != null ? `<span class="cred-num">${t('perfil.legajoN', { n: String(legajo).padStart(6, '0') })}</span>` : ''}
           <h2>${esc(bloq ? t('mod.bloqueadoNombre') : nombre)}</h2>
-          ${!bloq && f ? `<div class="fh-chips">${f.division != null ? `<span class="fh-chip liga">${esc(t('perfil.liga', { div: nombreDivision(f.division) }))}</span>` : ''}${f.hoy ? `<span class="fh-chip hoy">${t('ficha.fichoHoy')}</span>` : ''}</div>` : ''}
+          ${!bloq && (f || semana) ? `<div class="fh-chips">${(f && f.division != null) || semana ? `<span class="fh-chip liga">${esc(t('perfil.liga', { div: nombreDivision(f && f.division != null ? f.division : semana.division) }))}</span>` : ''}${f && f.hoy ? `<span class="fh-chip hoy">${t('ficha.fichoHoy')}</span>` : ''}</div>` : ''}
+          ${!bloq && semana && !f ? `<span class="cred-ingreso">${t('ficha.ajeno')}</span>` : ''}
           ${!bloq && f && f.desde ? `<span class="cred-ingreso">${t('perfil.ingreso', { f: fechaCorta(new Date(f.desde + 'T12:00:00')) })}</span>` : ''}
         </div>
       </div>
       ${bloq ? `<p>${t('mod.subBloqueado')}</p>` : ''}
       ${fichaHTML}
+      ${!bloq && semana && !f ? `
+      <span class="etiqueta fh-etq">${t('ficha.semanaCab')}</span>
+      <section class="perfil-datos fh-datos">
+        ${dato('d-sellos', ICONO.trofeo, t('liga.ord', { n: semana.puesto }), t('ficha.puesto'))}
+        ${dato('d-kpi', ICONO.rayo, fmtNum(semana.puntos || 0), t('ficha.prod'))}
+      </section>` : ''}
       ${!bloq && of ? `<div class="fh-oficina"><span class="perfil-ico">${ICO_OFICINA}</span><div><b>${t('ficha.tuOficina')}</b><span>${t('ficha.aporte', { p: fmtNum(of.aporte || 0) })}</span></div></div>` : ''}
       ${!bloq && of ? `<button class="boton boton-primario cafe" ${cafeHecho ? 'disabled' : ''}>${ICO_CAFE}${t(cafeHecho ? 'cafe.enviado' : 'cafe.mandar')}</button>` : ''}
       <div class="fh-mod">
@@ -2282,7 +2289,7 @@ function pantallaRanking({ registro = null, ganados = 0, mi = 0 }) {
         if (!j || j.esVos) return;
         // Bots: solo bloquear (no hay a quién denunciar). Reales sin nombre propio (id + legajo): tampoco.
         abrirHojaJugador({ clave: claveJugador(j), nombre: nombreRival(j), avatar: avatarRival(j, 88),
-          legajo: j.bot ? null : j.legajo, f: j.ficha || null, denunciable: j.nombre !== NOMBRE_DEFECTO /* también bots: que no se note quién es bot (el servidor responde 422 y se toma como enviada) */ }, () => {
+          semana: { puesto: liga.jugadores.indexOf(j) + 1, puntos: j.puntos, division: div.id }, denunciable: j.nombre !== NOMBRE_DEFECTO /* también bots: que no se note quién es bot (el servidor responde 422 y se toma como enviada) */ }, () => {
           const y = lista.scrollTop; pintar(liga.jugadores, zonas); lista.scrollTop = y;
         });
       });

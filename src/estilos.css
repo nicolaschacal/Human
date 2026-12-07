@@ -993,3 +993,4 @@ button:focus-visible { outline: 3px solid var(--R); outline-offset: 2px; }
 .novedad-lista .perfil-ico svg { width: 20px; height: 20px; }
 .perfil-ico.d-racha { background: var(--T); } .perfil-ico.d-sellos { background: var(--maia); color: var(--tinta); } .perfil-ico.d-agendas { background: var(--R); }
 .racha:has(.asistencia-of) { overflow-y: auto; }
+.fh-etq { margin: 2px 0 -4px; }

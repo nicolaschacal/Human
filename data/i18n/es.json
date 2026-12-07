@@ -871,5 +871,9 @@
  "aof.dias.n": "días con la oficina completa",
  "aof.todos": "Hoy vinieron todos. RR.HH. lo encuentra sospechoso.",
  "aof.falta": "Hoy falta: {n}.",
- "aof.faltasVos": "Faltás vos. La oficina te espera."
+ "aof.faltasVos": "Faltás vos. La oficina te espera.",
+ "ficha.semanaCab": "RENDIMIENTO DE ESTA SEMANA",
+ "ficha.puesto": "en la tabla",
+ "ficha.prod": "productividad",
+ "ficha.ajeno": "Empleado de otro sector. RR.HH. lo evalúa igual."
 }

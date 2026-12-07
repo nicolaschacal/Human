@@ -725,5 +725,9 @@
  "aof.dias.n": "days with the whole office in",
  "aof.todos": "Everyone came in today. HR finds it suspicious.",
  "aof.falta": "Missing today: {n}.",
- "aof.faltasVos": "You're missing. The office is waiting."
+ "aof.faltasVos": "You're missing. The office is waiting.",
+ "ficha.semanaCab": "THIS WEEK'S PERFORMANCE",
+ "ficha.puesto": "on the table",
+ "ficha.prod": "productivity",
+ "ficha.ajeno": "Employee from another department. HR evaluates them anyway."
 }

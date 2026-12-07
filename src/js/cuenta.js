@@ -10,7 +10,7 @@ import { API_BASE, tokenLiga, adoptarJugador, eliminarJugadorServidor } from './
 export const GOOGLE_WEB_CLIENT_ID = '401395433295-2984o3r4ka6qj0td2esgdeg7oaearke7.apps.googleusercontent.com';
 // Id del cliente OAuth "iOS" de Google Cloud. Vacío: en iOS solo se ofrece Apple (si se completa, agregarlo
 // también a GOOGLE_CLIENT_ID en Vercel: el idToken de iOS viene con esa audiencia).
-export const GOOGLE_IOS_CLIENT_ID = '';
+export const GOOGLE_IOS_CLIENT_ID = '401395433295-eba2afgf1aig5lfjtt1lenshq6nuirjc.apps.googleusercontent.com';
 
 const CLAVE = 'human.cuenta.v1';
 const PREFIJO_DATOS = 'human.';

@@ -592,7 +592,7 @@ function pantallaOficina() {
       const bloq = !m.esVos && estaBloqueado(claveJugador(m));
       const vino = m.esVos ? presenteHoy() : !!(m.ficha && m.ficha.hoy);
       const estado = vino ? `<small class="rk-estado ok">${ICONO.check}${t('aof.fichoHoy')}</small>`
-        : `<small class="rk-estado">${t(m.esVos ? 'aof.teFaltaCorto' : 'aof.faltaCorto')}</small>`;
+        : m.esVos ? '' : `<small class="rk-estado">${t('aof.faltaCorto')}</small>`; // tu fila ya tiene FICHAR
       let accion = '';
       if (!vino && m.esVos) accion = `<button class="rk-accion fichar">${t('aof.fichar')}</button>`;
       else if (!vino && !bloq) accion = cafeEnviadoHoy(m.id)
@@ -602,7 +602,7 @@ function pantallaOficina() {
         ${m.esVos ? '<i class="rk-sombra" aria-hidden="true"></i>' : ''}
         <span class="rk-puesto">${k + 1}</span>
         <span class="rk-av-hoy">${bloq ? avatarHTML('maia', 38, { clase: 'rk-av' }) : avatarHTML(m.esVos ? yo.avatar : m.avatar, 38, { marco: m.esVos ? yo.marco : m.marco, clase: 'rk-av' })}${vino ? `<i class="hoy-ok">${ICONO.check}</i>` : ''}</span>
-        <span class="rk-nombre of-nombre"><span class="of-n1">${esc(m.esVos ? nombreMostrado(yo.nombre) : bloq ? t('mod.bloqueadoNombre') : m.nombre)}${m.esVos ? `<small class="rk-vos">${t('liga.vos')}</small>` : ''}${m.id === gerenteId ? `<small class="rk-gerente">${t('ficha.gerente')}</small>` : ''}</span>${estado}</span>
+        <span class="rk-nombre of-nombre"><span class="of-n1"><span class="of-n1-txt">${esc(m.esVos ? nombreMostrado(yo.nombre) : bloq ? t('mod.bloqueadoNombre') : m.nombre)}</span></span><span class="of-sub">${m.id === gerenteId ? `<small class="rk-gerente">${t('ficha.gerente')}</small>` : ''}${estado}</span></span>
         ${accion}
         <span class="rk-puntos">${fmtNum(m.puntos)}</span>
       </li>`;
@@ -2807,7 +2807,7 @@ function resumenAsistenciaHTML(of) {
   return `<section class="of-resumen">
       <div class="of-res-num"><b>${fmtNum(n)}</b><span>${tn('aof.dias', n)}</span></div>
       <div class="of-res-hoy">
-        <div class="of-segmentos" aria-hidden="true">${of.miembros.map(m => `<i class="${vino(m) ? 'si' : ''}"></i>`).join('')}</div>
+        <div class="of-segmentos" aria-hidden="true">${total <= 12 ? of.miembros.map(m => `<i class="${vino(m) ? 'si' : ''}"></i>`).join('') : `<i class="si" style="flex:${hoy}"></i><i style="flex:${total - hoy}"></i>`}</div>
         <span>${t('aof.hoyN', { a: hoy, b: total })}</span>
       </div>
       <p>${t(todos ? 'aof.todos' : 'aof.regla', { n: n + 1 })}${of.corto && of.corto.nombre && !todos ? ' ' + esc(t('aof.corto', { n: of.corto.nombre, f: fechaCorta(new Date(of.corto.fecha + 'T12:00:00')) })) : ''}</p>
@@ -2975,6 +2975,12 @@ function pantallaPerfil() {
   const logros = estadoLogros(ms);
   const ganados = logros.filter(l => l.ok).length;
   const vista = logros.slice().sort((a, b) => (b.ok - a.ok) || (a.ok ? 0 : b.actual / b.meta - a.actual / a.meta)).slice(0, 6);
+  const cal = calendarioAsistencia();
+  const iHoy = cal.findIndex(c => c.estado === 'hoy' || c.estado === 'pendiente');
+  const semanaActual = cal.slice(iHoy - 6, iHoy + 1);
+  const letras = ta('dia.letras');
+  const dowHoy = (new Date().getDay() + 6) % 7;
+  const letrasSemana = Array.from({ length: 7 }, (_, k) => letras[(dowHoy - 6 + k + 7) % 7]);
   const dato = (clase, ico, valor, rotulo, k) => `
     <div class="perfil-dato ${clase} pop" style="--del:${180 + k * 60}ms">
       <span class="perfil-ico">${ico}</span>
@@ -3004,8 +3010,8 @@ function pantallaPerfil() {
         <div class="fh-asist-txt"><b>${fmtNum(rachaDias())}</b><span>${tn('racha.sinFaltar', rachaDias())}</span></div>
         <span class="racha-mejor">${t('racha.mejor', { d: tn('racha.dia', mejorRacha(), { n: mejorRacha() }) })}</span>
       </div>
-      <div class="asistencia-cab"><span>${t('racha.registro')}</span><span>${t('racha.semanas')}</span></div>
-      ${calendarioHTML(calendarioAsistencia())}
+      <div class="asistencia-cab"><span>${t('leg.semana')}</span><span>${t('leg.semanaN', { n: semanaActual.filter(c => c.estado === 'presente' || c.estado === 'hoy').length })}</span></div>
+      <div class="asistencia-grilla">${letrasSemana.map(l => `<b>${l}</b>`).join('')}${semanaActual.map((c, k) => `<span class="dia dia-${c.estado} pop" style="--del:${200 + k * 14}ms">${c.dia}</span>`).join('')}</div>
     </section>
     <section class="perfil-datos">
       ${dato('d-sellos', ICONO.estrella, sellos, t('perfil.sellos'), 0)}

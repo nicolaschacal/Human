@@ -910,5 +910,7 @@
  "aof.fichoHoy": "Fichó hoy",
  "aof.faltaCorto": "Todavía no fichó",
  "aof.teFaltaCorto": "Te falta fichar",
- "aof.hoyN": "Hoy fichó {a} de {b}"
+ "aof.hoyN": "Hoy fichó {a} de {b}",
+ "leg.semana": "ÚLTIMOS 7 DÍAS",
+ "leg.semanaN": "{n} de 7 días"
 }

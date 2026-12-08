@@ -764,5 +764,7 @@
  "aof.fichoHoy": "Clocked in",
  "aof.faltaCorto": "Not clocked in yet",
  "aof.teFaltaCorto": "Clock in today",
- "aof.hoyN": "{a} of {b} clocked in today"
+ "aof.hoyN": "{a} of {b} clocked in today",
+ "leg.semana": "LAST 7 DAYS",
+ "leg.semanaN": "{n} of 7 days"
 }

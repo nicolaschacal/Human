@@ -1061,3 +1061,9 @@ button:focus-visible { outline: 3px solid var(--R); outline-offset: 2px; }
 .rk-accion.hecho { background: var(--niebla); box-shadow: none; color: var(--gris); padding: 0 8px; }
 .rk-accion.hecho svg { width: 14px; height: 14px; }
 .rk-fila.vos .rk-accion.fichar { background: var(--tinta); color: #FFF; box-shadow: inset 0 -3px 0 #000; }
+.of-n1-txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.of-n1 .rk-gerente { flex-shrink: 0; }
+.leg-asis .asistencia-ley { display: none; }
+.of-sub { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.of-sub .rk-gerente { margin-left: 0; font-size: 9.5px; padding: 1px 5px; }
+.of-sub { overflow: hidden; white-space: nowrap; } .of-sub .rk-estado { overflow: hidden; text-overflow: ellipsis; }

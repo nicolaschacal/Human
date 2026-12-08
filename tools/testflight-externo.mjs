@@ -51,7 +51,8 @@ if (!g) throw new Error(`No existe el grupo ${grupo}`);
 await asc(`/betaGroups/${g.id}/relationships/builds`, { method: 'POST', body: { data: [{ type: 'builds', id: build.id }] } });
 console.log(`agregada al grupo ${grupo}`);
 
-// 4) revisión beta de Apple (si ya estaba enviada, Apple responde 409 y seguimos)
+// 4) revisión beta de Apple (solo grupos externos; si ya estaba enviada, Apple responde 409 y seguimos)
+if (g.attributes.isInternalGroup) { console.log('grupo interno: no necesita revisión'); process.exit(0); }
 try {
   await asc('/betaAppReviewSubmissions', { method: 'POST', body: { data: { type: 'betaAppReviewSubmissions', relationships: { build: { data: { type: 'builds', id: build.id } } } } } });
   console.log('enviada a la revisión beta');

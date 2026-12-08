@@ -300,7 +300,12 @@ function abrirModal(html, clase = '', { hoja = false } = {}) {
 }
 
 // ---------- Ajustes (hoja del engranaje) ----------
-const VERSION = '0.9';
+// Versión instalada (la app de Capacitor la lee del sistema: "1.0.18 (14)"). En la web queda la del build web.
+let VERSION = 'web';
+try {
+  const App = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+  if (App && App.getInfo) App.getInfo().then(i => { if (i && i.version) VERSION = i.build ? `${i.version} (${i.build})` : i.version; }).catch(() => {});
+} catch (e) { /* nada */ }
 function abrirAjustes() {
   const tarjeta = (clave, ico, txt) => `
     <button class="ajuste-tarjeta" role="switch" aria-checked="${ajuste(clave)}" data-ajuste="${clave}" data-sin-sonido>

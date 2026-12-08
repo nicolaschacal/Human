@@ -797,7 +797,7 @@
  "oficina.cab": "MI OFICINA · {n}",
  "oficina.cierre": "Cierre de semana en {t}",
  "oficina.meta": "META DE LA SEMANA",
- "oficina.metaSub": "Si la cumplen, la oficina pasa a {nivel}",
+ "oficina.metaSub": "Si llegan, pasan a {nivel}. El 1° de la semana queda de gerente y asigna los cargos.",
  "oficina.metaMax": "Último piso. La meta es no bajar la guardia.",
  "oficina.metaSola": "La meta empieza cuando juegan al menos 2 personas en la semana",
  "oficina.linea": "Oficina · <b>+{p}</b> a la meta",
@@ -945,11 +945,19 @@
  "po.faltan.n": "Faltan {n}. Si fichan todos, suman {d} días con la oficina completa.",
  "po.completa": "Oficina completa hoy. Van {d} días seguidos.",
  "po.metaOk": "Meta cumplida. El lunes pasan a {nivel}.",
- "po.maia": ["Aporte registrado. Lo vamos a mencionar en la evaluación.", "Tu oficina te lo agradece. En silencio, como corresponde.", "Bien. El trabajo en equipo también se mide.", "Sumaste. Los demás no tienen excusa."],
+ "po.maia": [
+  "Aporte registrado. Lo vamos a mencionar en la evaluación.",
+  "Tu oficina te lo agradece. En silencio, como corresponde.",
+  "Bien. El trabajo en equipo también se mide.",
+  "Sumaste. Los demás no tienen excusa."
+ ],
  "pr.sigue.t": "Seguís sin faltar",
  "pr.sigue.s": "Tu mejor marca: {m}. La constancia se anota.",
  "pr.primera.t": "Primer día fichado",
  "pr.primera.s": "Volvé mañana y empieza la racha.",
  "pr.vuelve.t": "Volviste a fichar",
- "pr.vuelve.s": "La racha arranca de nuevo. Tu mejor marca: {m}."
+ "pr.vuelve.s": "La racha arranca de nuevo. Tu mejor marca: {m}.",
+ "rol.recepcion": "Recepcionista",
+ "rol.informatico": "Informático",
+ "rol.asistente": "Mano derecha de MAIA"
 }

@@ -651,7 +651,7 @@
  "oficina.cab": "MY OFFICE · {n}",
  "oficina.cierre": "Week closes in {t}",
  "oficina.meta": "WEEKLY GOAL",
- "oficina.metaSub": "Hit it and the office moves up to {nivel}",
+ "oficina.metaSub": "Hit it and you move to {nivel}. The week's #1 becomes manager and assigns roles.",
  "oficina.metaMax": "Top floor. The goal is to keep your guard up.",
  "oficina.metaSola": "The goal starts once at least 2 people play this week",
  "oficina.linea": "Office · <b>+{p}</b> toward the goal",
@@ -799,11 +799,19 @@
  "po.faltan.n": "{n} to go. If everyone clocks in, that's {d} days with the full office.",
  "po.completa": "Full office today. {d} days in a row.",
  "po.metaOk": "Goal met. On Monday you move up to {nivel}.",
- "po.maia": ["Contribution logged. It will come up in your review.", "Your office thanks you. Quietly, as it should.", "Good. Teamwork is measured too.", "You did your part. The others have no excuse."],
+ "po.maia": [
+  "Contribution logged. It will come up in your review.",
+  "Your office thanks you. Quietly, as it should.",
+  "Good. Teamwork is measured too.",
+  "You did your part. The others have no excuse."
+ ],
  "pr.sigue.t": "Still no absences",
  "pr.sigue.s": "Your best: {m}. Consistency is noted.",
  "pr.primera.t": "First day clocked in",
  "pr.primera.s": "Come back tomorrow and the streak begins.",
  "pr.vuelve.t": "You clocked in again",
- "pr.vuelve.s": "The streak starts over. Your best: {m}."
+ "pr.vuelve.s": "The streak starts over. Your best: {m}.",
+ "rol.recepcion": "Receptionist",
+ "rol.informatico": "IT guy",
+ "rol.asistente": "MAIA's right hand"
 }

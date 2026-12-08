@@ -2,6 +2,7 @@
 // #demo-oficina o #demo-premios.
 // No hacen nada en la app de Capacitor ni sin ese hash.
 import { cambiarAjuste } from './ajustes.js';
+import { humanoDeSemilla } from './humanos.js';
 
 const CLAVE_PROGRESO = 'human.progreso.v1';
 
@@ -18,38 +19,38 @@ function sembrarOficina(datos) {
   const m1 = (datos.niveles.mundos || [])[0];
   if (m1) m1.niveles.forEach(nv => { if (nv.n <= 6) estrellas[nv.id] = nv.n % 3 ? 3 : 2; });
   try {
-    if (localStorage.getItem('human.demoOficina.v7')) return; // sembrado una vez: lo que juegues queda
-    localStorage.setItem('human.demoOficina.v7', '1');
+    if (localStorage.getItem('human.demoOficina.v9')) return; // sembrado una vez: lo que juegues queda
+    localStorage.setItem('human.demoOficina.v9', '1');
     localStorage.setItem(CLAVE_PROGRESO, JSON.stringify({ estrellas, tutorialVisto: true, inicioVisto: true, memosVistos: m1 ? [String(m1.id)] : [], kpi: 1320, sonido: true, dias: [claveDe(2), claveDe(1)], mejorRacha: 2 }));
     localStorage.removeItem('human.partida.v1');
     const semana = d => [6, 5, 4, 3, 2, 1, 0].map(k => d.includes(k));
     const miembros = [
-      { id: 101, legajo: 4112, puesto: 'reuniones', nombre: 'LeopC', avatar: 'impresora', marco: 'junior', puntos: 8348, propio: true,
+      { id: 101, legajo: 4112, puesto: 'reuniones', nombre: 'LeopC', avatar: humanoDeSemilla('LeopC'), marco: 'junior', puntos: 8348, propio: true,
         ficha: { sinFaltar: 12, semana: semana([6, 5, 4, 3, 2, 1, 0]), dias: 41, sellos: 318, agendas: 96, division: 'junior', kpi: 41200, desde: claveDe(48), hoy: true,
           logros: ['primer-fichaje', 'cero-errores', 'semana-completa', 'racha-7', 'sellos-100', 'madrugador', 'ascenso'] } },
       { id: 'yo', esVos: true, nombre: '', avatar: 'maia', marco: 'ninguno', puntos: 1320 },
-      { id: 102, legajo: 5930, nombre: 'Paula', avatar: 'cafetera', marco: 'ninguno', puntos: 905, propio: true,
+      { id: 102, legajo: 5930, puesto: 'cafe', nombre: 'Paula', avatar: humanoDeSemilla('Paula'), marco: 'ninguno', puntos: 905, propio: true,
         ficha: { sinFaltar: 0, semana: semana([6, 5, 3, 1]), dias: 17, sellos: 121, agendas: 44, division: 'pasante', kpi: 9800, desde: claveDe(23), hoy: false,
           logros: ['primer-fichaje', 'semana-completa'] } },
-      { id: 103, legajo: 6021, nombre: 'DonPuntual', avatar: 'reloj', marco: 'ninguno', puntos: 640, propio: true,
+      { id: 103, legajo: 6021, puesto: 'recepcion', nombre: 'DonPuntual', avatar: humanoDeSemilla('DonPuntual'), marco: 'ninguno', puntos: 640, propio: true,
         ficha: { sinFaltar: 5, semana: semana([4, 3, 2, 1, 0]), dias: 9, sellos: 70, agendas: 25, division: 'pasante', kpi: 5300, desde: claveDe(11), hoy: true,
           logros: ['primer-fichaje'] } }
     ];
     // 26 empleados más: oficina llena (30, el máximo)
     const NOMBRES = ['MartinaLaRapida', 'Bruno_88', 'Sole', 'KevinTurnoNoche', 'Cami.R', 'Nacho', 'LuliPM', 'Fede22', 'Agus', 'Vale.exe', 'Tomi', 'Romi_K', 'Juancho', 'Flor', 'Seba.dev', 'Mica', 'Rodri', 'Pau.L', 'Gonza', 'Euge', 'Leo', 'Caro', 'Maxi', 'Belu', 'Santi', 'Ine'];
     const AVS = ['archivo', 'bidon', 'maia-sospechosa', 'reloj', 'cafetera', 'impresora', 'maia-auricular', 'maia'];
-    const PUESTOS = ['cafe', 'pausas', 'excel', 'clima', null, null, 'pasante', 'sinergia', 'fotocopias', null];
+    const PUESTOS = ['cafe', 'recepcion', 'pasante', null, 'fotocopias', null, 'pasante', 'reuniones', null, 'pasante'];
     const IDS = ['primer-fichaje', 'cero-errores', 'semana-completa', 'racha-7', 'sellos-100', 'madrugador'];
     NOMBRES.forEach((nombre, i) => {
       const sf = (i * 7) % 15, dias = 6 + (i * 5) % 40, agendas = Math.round(dias * 1.8);
-      miembros.push({ id: 300 + i, legajo: 7100 + i * 13, nombre, avatar: AVS[i % AVS.length], marco: i % 5 === 0 ? 'junior' : 'ninguno', puntos: Math.max(20, 600 - i * 22), propio: true, puesto: PUESTOS[i % PUESTOS.length],
+      miembros.push({ id: 300 + i, legajo: 7100 + i * 13, nombre, avatar: humanoDeSemilla(nombre), marco: ['junior', 'ninguno', 'semi-senior', 'ninguno', 'senior', 'gerente', 'ninguno', 'director', 'ninguno', 'directorio'][i % 10], puntos: Math.max(20, 600 - i * 22), propio: true, puesto: PUESTOS[i % PUESTOS.length],
         ficha: { sinFaltar: sf, semana: semana([6, 5, 4, 3, 2, 1, 0].filter(k => k < sf || (i + k) % 3)), dias, sellos: Math.round(agendas * 2.5), agendas, kpi: agendas * 120, division: 'pasante', desde: claveDe(dias + 3), hoy: i % 3 !== 1,
           logros: IDS.slice(0, 1 + (i % IDS.length)) } });
     });
     miembros.sort((a, b) => b.puntos - a.puntos);
     const total = miembros.reduce((a, m) => a + m.puntos, 0);
-    const oficina = { id: 900, nivel: 0, miembros, total, meta: 12000, activos: miembros.length, cierre: Date.now() + 4 * 864e5, resultado: null, gerente: 'yo', completa: 3, corto: { nombre: 'Paula', fecha: claveDe(4) },
-      cafes: [{ id: 'c7', de: 101, nombre: 'LeopC', avatar: 'impresora', marco: 'junior' }] };
+    const oficina = { id: 900, nivel: 2, miembros, total, meta: 12000, activos: miembros.length, cierre: Date.now() + 4 * 864e5, resultado: null, gerente: 'yo', completa: 3, corto: { nombre: 'Paula', fecha: claveDe(4) },
+      cafes: [{ id: 'c7', de: 101, nombre: 'LeopC', avatar: humanoDeSemilla('LeopC'), marco: 'junior' }] };
     localStorage.setItem(CLAVE_OFICINA, JSON.stringify({ datos: { codigo: '003186', oficina }, vistos: miembros.map(m => m.id) }));
   } catch (e) { /* nada */ }
 }
@@ -58,7 +59,7 @@ function sembrarOficina(datos) {
 export function sembrarDemo(datos) {
   if (location.hash === '#demo-oficina') { sembrarOficina(datos); return; }
   // #demo-premios: la misma oficina, recién sembrada cada vez, y gana la agenda del día 7 sola (victoria → liga → premios)
-  if (location.hash === '#demo-premios') { try { localStorage.removeItem('human.demoOficina.v7'); } catch (e) { /* nada */ } sembrarOficina(datos); return; }
+  if (location.hash === '#demo-premios') { try { localStorage.removeItem('human.demoOficina.v9'); } catch (e) { /* nada */ } sembrarOficina(datos); return; }
   const estrellas = {};
   (datos.niveles.mundos || []).forEach((m, mi) => {
     m.niveles.forEach(nv => { if (mi < 5 || (mi === 5 && nv.n <= 24)) estrellas[nv.id] = 3; });
@@ -103,4 +104,12 @@ export function ejecutarDemo({ pantallaMapa, entrarANivel }) {
     }
     listo();
   });
+}
+
+// Demo: la oficina sube de piso al cerrar la semana (solo local, para ver los cargos nuevos)
+export function subirPisoDemo(nivel) {
+  try {
+    const d = JSON.parse(localStorage.getItem(CLAVE_OFICINA));
+    if (d && d.datos && d.datos.oficina) { d.datos.oficina.nivel = nivel; localStorage.setItem(CLAVE_OFICINA, JSON.stringify(d)); }
+  } catch (e) { /* nada */ }
 }

@@ -1,5 +1,5 @@
 // Pantallas: inicio, onboarding, mapa, juego, victoria y racha (+ modales).
-import { maia, maiaMini, maiaCara, ficha, logotipo, ICONO, sello, insigniaDivision } from './arte.js';
+import { maia, maiaMini, maiaCuerpo, maiaCara, ficha, logotipo, ICONO, sello, insigniaDivision } from './arte.js';
 import {
   crearPartida, ciclar, cerrar, completa, sellosGanados,
   esFija, aplicarPaso, pendientes, vaciarPendientes, azar, NOMBRE
@@ -7,13 +7,14 @@ import {
 import { crearTablero, etiquetas } from './tablero.js';
 import { crearAyuda } from './pistas.js';
 import { mostrarAnuncio, intersticialTrasVictoria } from './anuncios.js';
-import { obtenerLiga, sincronizarCredencial, registrarPuntos, calcularPuntos, formatoCierre, marcarResultadoVisto, DIVISIONES, NIVELES_OFICINA, ligaGuardada, PUESTOS } from './ranking.js';
+import { obtenerLiga, sincronizarCredencial, registrarPuntos, calcularPuntos, formatoCierre, marcarResultadoVisto, DIVISIONES, NIVELES_OFICINA, ligaGuardada, PUESTOS, CARGOS, cargoPorId } from './ranking.js';
 import { oficinaCache, tieneEquipo, esUltimoNivel, obtenerOficina, unirseOficina, salirOficina, marcarOficinaVista, miembrosNuevos, referidoPendiente, olvidarReferido, enlaceReferido, despedirMiembro, asignarPuesto } from './oficina.js';
 import {
   estrellasDe, registrarVictoria, tutorialVisto, marcarTutorial, inicioVisto, marcarInicio, memoVisto, marcarMemo,
   mundoDesbloqueado, nivelDesbloqueado, siguientePendiente, sumarKPI, kpiTotal,
   registrarDia, rachaDias, mejorRacha, calendarioAsistencia, presenteHoy, primerDia, agendasGanadas, diasPresentes, ultimos7 } from './progreso.js';
 import { AVATARES, MARCOS, avatarHTML, marcoPorId, nombreAvatar, nombreMarco } from './avatares.js';
+import { esHumano, decodificarHumano, codificarHumano, humanoArte, fondoSVG, HUMANO_BASE, CAT_H, COLORES_H, DIVS_H } from './humanos.js';
 import { claveJugador, estaBloqueado, alternarBloqueo, yaDenunciado, denunciarNombre } from './moderacion.js';
 import { nombreInapropiado } from './filtro-nombres.js';
 import { perfil, numeroLegajo, guardarCredencial, notarDivision, registrarPartida, nombreMostrado, nombreLegajo, NOMBRE_DEFECTO, NOMBRE_MAX } from './perfil.js';
@@ -21,7 +22,7 @@ import { t, tx, tn, ta, lang, LANGS, setLang, fmtNum, diaCorto, horaTxt } from '
 import { estadoLogros, revisarLogros, iconoLogro, LOGROS } from './logros.js';
 import { cafeEnviadoHoy, mandarCafe, cafesNuevos, marcarCafesVistos } from './cafe.js';
 import { estaObservado, alternarObservado, cambiosObservados, MAX_OBSERVADOS } from './observacion.js';
-import { demoActivo } from './demo.js';
+import { demoActivo, subirPisoDemo } from './demo.js';
 import { estadoCuenta, iniciarSesion, eliminarCuenta, cerrarSesion, disponible, muestraApple, guardarEnNube } from './cuenta.js';
 import { sonar, iniciarSonido } from './sonido.js';
 import { vibrar } from './haptica.js';
@@ -333,6 +334,11 @@ function abrirAjustes() {
         ${fila('como', ICONO.reglas, t('ajustes.como'), chev)}
         ${fila('soporte', ICONO.soporte, t('ajustes.soporte'), chev, 'mailto:support@chaccal.com')}
       </div>
+      ${demoActivo() ? `<p class="ajustes-pruebas-tit">PRUEBAS DE LA DEMO</p><div class="ajustes-filas">
+        ${fila('d-foto', ICONO.perfil, 'Circular de la foto de legajo', chev)}
+        ${fila('d-ganar', ICONO.estrella, 'Ganar una agenda', chev)}
+        ${fila('d-cierre', ICONO.oficina, 'Cierre de semana de la oficina', chev)}
+      </div>` : ''}
       <div class="ajustes-legales">
         <a href="https://humaia.chaccal.com/privacidad.html" target="_blank" rel="noopener">${t('ajustes.privacidad')}</a>
         <a href="https://humaia.chaccal.com/terminos.html" target="_blank" rel="noopener">${t('ajustes.terminos')}</a>
@@ -353,6 +359,8 @@ function abrirAjustes() {
   m.capa.querySelector('.idioma').addEventListener('click', () => { m.cerrar(); setTimeout(abrirIdiomas, 220); });
   m.capa.querySelector('.como').addEventListener('click', () => { m.cerrar(); setTimeout(abrirReglas, 220); });
   m.capa.querySelector('.guardar').addEventListener('click', () => { m.cerrar(); setTimeout(abrirGuardar, 220); });
+  const demo = (sel, fn) => { const b = m.capa.querySelector(sel); if (b) b.addEventListener('click', () => { m.cerrar(); setTimeout(fn, 260); }); };
+  demo('.d-foto', abrirPoliticaFoto); demo('.d-ganar', ganarAgendaDemo); demo('.d-cierre', () => mostrarCierreDemo(0));
 }
 
 // ---------- Idioma (lista de los 8 idiomas, nombres nativos) ----------
@@ -391,6 +399,114 @@ function metaOficinaHTML(of) {
       <div class="barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div>
       <small>${esc(t('oficina.metaSub', { nivel: nombreNivelOficina(of.nivel + 1) }))}</small>
     </div>`;
+}
+
+// Cargo en la oficina (chip debajo del nombre en la Liga): 'gerente' o un id de CARGOS
+const chipCargo = c => !c ? '' : c === 'gerente' ? `<small class="rk-gerente">${t('ficha.gerente')}</small>` : `<small class="rk-puesto-rol">${esc(t('rol.' + c))}</small>`;
+function miCargo() {
+  const d = oficinaCache(), of = d && d.oficina;
+  if (!of || !of.miembros) return null;
+  const yo = of.miembros.find(m => m.esVos);
+  if (!yo) return null;
+  return of.gerente != null && yo.id === of.gerente ? 'gerente' : yo.puesto || null;
+}
+// Demo web: gana sola la agenda del día 7 del mes 1 (victoria → liga → aporte a la oficina → racha)
+function ganarAgendaDemo() {
+  entrarANivel(0, 6);
+  setTimeout(() => { const ok = document.querySelector('.capa-modal .ok'); if (ok) ok.click(); setTimeout(() => { if (window.__human) window.__human.ganar(); }, 400); }, 700);
+}
+// Demo web: después de la foto, mostrar cómo se ve ganar como equipo (una vez por sesión, o desde la Oficina)
+function mostrarCierreDemo(espera = 0) {
+  setTimeout(async () => {
+    const d = oficinaCache(), of = d && d.oficina;
+    if (!of || modalesAbiertos.length) return;
+    try { if (espera && sessionStorage.getItem('human.cierreDemo')) return; sessionStorage.setItem('human.cierreDemo', '1'); } catch (e) { /* nada */ }
+    const res = datosCierreDemo(of);
+    await abrirCierreEquipo(res);
+    subirPisoDemo(res.a);
+  }, espera);
+}
+// ---------- Cierre de semana de la oficina (equipo) ----------
+// Secuencia por pasos: 1 meta cumplida y sube de piso · 2 podio y nuevo gerente · 3 premios del equipo · 4 cargos nuevos.
+// La arma el servidor al cerrar la semana (of.cierreSemana); en la demo web se arma con los datos locales.
+function datosCierreDemo(of) {
+  const otros = of.miembros.filter(m => !m.esVos).sort((a, b) => b.puntos - a.puntos);
+  const vos = of.miembros.find(m => m.esVos);
+  const podio = [{ ...vos, puntos: 9120 }, otros[0], otros[1]];
+  return { de: of.nivel, a: Math.min(NIVELES_OFICINA - 1, of.nivel + 1), total: 19663, meta: 12000, podio,
+    premios: [
+      { id: 'madrugador', tit: 'Primero en fichar', txt: 'Fichó 5 días antes de las 8', m: otros[2], ico: 'sol' },
+      { id: 'cafe', tit: 'Rey del café', txt: '14 cafés mandados', m: otros[1], ico: 'taza' },
+      { id: 'calabozo', tit: 'Calabozo de RR.HH.', txt: 'Faltó 3 días. Está siendo evaluado', m: otros[otros.length - 1], ico: 'rejas' },
+      { id: 'racha', tit: 'Oficina completa', txt: '4 días con los 30 fichados', ico: 'racha' }
+    ] };
+}
+const REJAS = '<svg class="ce-rejas" viewBox="0 0 60 60" aria-hidden="true"><rect x="2" y="3" width="56" height="5" rx="2.5" fill="#1E2140"/><rect x="2" y="52" width="56" height="5" rx="2.5" fill="#1E2140"/><rect x="11" y="5" width="4" height="50" rx="2" fill="#1E2140"/><rect x="23" y="5" width="4" height="50" rx="2" fill="#1E2140"/><rect x="35" y="5" width="4" height="50" rx="2" fill="#1E2140"/><rect x="47" y="5" width="4" height="50" rx="2" fill="#1E2140"/></svg>';
+const ICO_PREMIO = {
+  sol: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5" fill="#FFC83D"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2" stroke="#F0AE1F" stroke-width="2.2" stroke-linecap="round"/></svg>',
+  taza: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z" fill="#FF8A5B"/><path d="M16 11h1.5a2.5 2.5 0 0 1 0 5H16" fill="none" stroke="#E2683A" stroke-width="2"/><path d="M8 3q-1.5 2 0 4M12 3q-1.5 2 0 4" fill="none" stroke="#C9CBDA" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  rejas: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="9" width="16" height="12" rx="3" fill="#6B7090"/><path d="M8 9V6a4 4 0 0 1 8 0v3" fill="none" stroke="#6B7090" stroke-width="2.4"/></svg>',
+  racha: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#1FB59A"/><path d="M7 12.5l3.5 3.5L17 8.5" fill="none" stroke="#FFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+};
+function abrirCierreEquipo(res) {
+  const yo = perfil();
+  const av = (m, tam) => avatarHTML(m.esVos ? yo.avatar : m.avatar, tam, { marco: m.esVos ? yo.marco : m.marco });
+  const nom = m => esc(m.esVos ? nombreMostrado(yo.nombre) : m.nombre);
+  const nuevos = CARGOS.filter(c => c.nivel === res.a);
+  const pisoFondo = ['subsuelo', 'piso', 'openspace', 'ventana', 'gerencia', 'directorio', 'penthouse'];
+  const [p1, p2, p3] = res.podio;
+  const columna = (m, lugar, alto, del) => `<div class="podio-col pop" style="--del:${del}ms">
+      <span class="podio-av">${av(m, lugar === 1 ? 72 : 58)}</span>
+      ${lugar === 1 ? '<small class="rk-gerente podio-ger">Gerente</small>' : ''}<b class="podio-nom">${nom(m)}</b><span class="podio-pts">${fmtNum(m.puntos)} pts</span>
+      <span class="podio-bloque" style="height:${alto}px">${lugar}</span></div>`;
+  const pasos = [
+    `<div class="ce-paso hoja-centro">
+       <div class="ce-pisos pop"><span class="ce-piso viejo">${fondoSVG(pisoFondo[res.de])}</span><span class="ce-flecha">${ICONO.flecha}</span><span class="ce-piso nuevo">${fondoSVG(pisoFondo[res.a])}</span></div>
+       <p class="etiqueta">CIERRE DE SEMANA · META CUMPLIDA</p>
+       <h2>¡La oficina sube a ${esc(nombreNivelOficina(res.a))}!</h2>
+       <div class="ce-meta"><div class="ce-meta-num"><b>${fmtNum(res.total)}</b><span>/ ${fmtNum(res.meta)}</span></div><div class="ce-barra"><i></i></div></div>
+       <p class="ce-txt">MAIA reconoce el esfuerzo del equipo. El reconocimiento no incluye aumento.</p>
+     </div>`,
+    `<div class="ce-paso hoja-centro">
+       <p class="etiqueta">PODIO DE LA SEMANA</p>
+       <h2>${p1.esVos ? '¡Sos el nuevo gerente!' : nom(p1) + ' es el nuevo gerente'}</h2>
+       <div class="podio">${columna(p2, 2, 62, 120)}${columna(p1, 1, 92, 0)}${columna(p3, 3, 44, 240)}</div>
+       <p class="ce-txt">Quien termina 1° en la semana toma la gerencia hasta el próximo cierre: asigna los cargos de la oficina.</p>
+     </div>`,
+    `<div class="ce-paso">
+       <p class="etiqueta ce-centro">PREMIOS DEL EQUIPO</p>
+       <h2 class="ce-centro">Lo que dejó la semana</h2>
+       <div class="ce-premios">${res.premios.map((p, k) => `<div class="ce-premio ${p.id} pop" style="--del:${k * 90}ms">
+          <span class="ce-premio-arte">${p.m ? av(p.m, 52) : `<span class="ce-premio-n">4</span>`}${p.id === 'calabozo' ? REJAS : ''}</span>
+          <span class="ce-premio-txt"><span class="ce-premio-tit">${ICO_PREMIO[p.ico]}${p.tit}</span><b>${p.m ? nom(p.m) : 'Todo el equipo'}</b><small>${p.txt}</small></span></div>`).join('')}</div>
+     </div>`,
+    `<div class="ce-paso hoja-centro">
+       <p class="etiqueta">NUEVO EN ${esc(nombreNivelOficina(res.a).toUpperCase())}</p>
+       <h2>${nuevos.length} cargos nuevos</h2>
+       <div class="ce-cargos">${nuevos.map((c, k) => `<div class="ce-cargo pop" style="--del:${k * 120}ms"><span class="ce-cargo-fondo">${fondoSVG(c.fondo)}</span><b>${esc(t('rol.' + c.id))}</b><small>Con su fondo para la foto</small></div>`).join('')}</div>
+       <p class="ce-txt">${p1.esVos ? 'Como gerente, vos decidís quién los lleva. Solo es estética: nadie cobra más.' : 'El gerente decide quién los lleva. Solo es estética: nadie cobra más.'}</p>
+     </div>`
+  ];
+  return new Promise(resolver => {
+    const md = abrirModal(`<div class="cierre-equipo"><div class="ce-puntos">${pasos.map((_, k) => `<i data-k="${k}"></i>`).join('')}</div><div class="ce-cuerpo"></div>
+      <button class="boton boton-primario ce-siguiente">SIGUIENTE</button></div>`, 'modal-cierre');
+    const cuerpo = md.capa.querySelector('.ce-cuerpo'), boton = md.capa.querySelector('.ce-siguiente');
+    let k = -1;
+    const ir = () => {
+      k++;
+      if (k >= pasos.length) {
+        md.cerrar(); resolver();
+        if (p1.esVos) setTimeout(irAOficina, 320);
+        return;
+      }
+      cuerpo.innerHTML = pasos[k];
+      md.capa.querySelectorAll('.ce-puntos i').forEach((x, j) => x.classList.toggle('on', j <= k));
+      boton.textContent = k === pasos.length - 1 ? (p1.esVos ? 'ASIGNAR CARGOS' : 'VOLVER AL TRABAJO') : 'SIGUIENTE';
+      if (k === 0 || k === 1) { confeti(md.capa.querySelector('.modal')); sonar(k === 0 ? 'ascenso' : 'sello'); vibrar('exito'); } else sonar('colocar', 'R');
+    };
+    boton.addEventListener('click', ir);
+    ir();
+  });
 }
 
 // ---------- Otro jugador: denunciar nombre / bloquear ----------
@@ -656,11 +772,17 @@ function pantallaOficina() {
 // puede despedir a los demás.
 // Puestos que el gerente puede asignar (lista cerrada: nada de texto libre). Textos en i18n: rol.<id>
 function elegirPuesto(id, nombre, actual, alCambiar) {
+  const d0 = oficinaCache(), nivelOf = d0 && d0.oficina ? d0.oficina.nivel || 0 : 0;
   const md = abrirModal(`
     <div class="guardar-hoja puestos-hoja">
       <h2>${esc(t('rol.tit', { n: nombre }))}</h2>
-      <p>${t('rol.sub')}</p>
-      <div class="puestos-lista">${PUESTOS.map(p => `<button class="puesto-op ${p === actual ? 'sel' : ''}" data-p="${p}">${esc(t('rol.' + p))}</button>`).join('')}</div>
+      <p>Cada piso que sube la oficina desbloquea cargos nuevos. Quien lo tiene suma el fondo del cargo a su foto de legajo. RR.HH. no paga extra por esto.</p>
+      <div class="cargos-grilla">${CARGOS.map(c => {
+        const libre = c.nivel <= nivelOf;
+        return `<button class="cargo-op ${c.id === actual ? 'sel' : ''} ${libre ? '' : 'bloq'}" data-p="${c.id}" data-nivel="${c.nivel}">
+          <span class="cargo-fondo">${fondoSVG(c.fondo)}${libre ? '' : `<span class="cargo-candado">${ICONO.candado}</span>`}</span>
+          <b>${esc(t('rol.' + c.id))}</b><small>${libre ? (c.id === actual ? 'Asignado' : 'Disponible') : 'Piso: ' + esc(nombreNivelOficina(c.nivel))}</small></button>`;
+      }).join('')}</div>
       ${actual ? `<button class="boton boton-fantasma quitar">${t('rol.quitar')}</button>` : ''}
     </div>`, 'modal-guardar', { hoja: true });
   const elegir = async p => {
@@ -671,7 +793,10 @@ function elegirPuesto(id, nombre, actual, alCambiar) {
     if (alCambiar) alCambiar();
     aviso(p ? t('rol.aviso', { n: nombre, p: t('rol.' + p) }) : t('rol.quitado', { n: nombre }));
   };
-  md.capa.querySelectorAll('.puesto-op').forEach(b => b.addEventListener('click', () => elegir(b.dataset.p)));
+  md.capa.querySelectorAll('.cargo-op').forEach(b => b.addEventListener('click', () => {
+    if (b.classList.contains('bloq')) { reiniciarClase(b, 'sacude'); sonar('selloVacio'); vibrar('error'); aviso('La oficina lo gana al llegar a ' + nombreNivelOficina(Number(b.dataset.nivel))); return; }
+    elegir(b.dataset.p);
+  }));
   const q = md.capa.querySelector('.quitar');
   if (q) q.addEventListener('click', () => elegir(null));
 }
@@ -1484,6 +1609,7 @@ function revisarCafesAlEntrar() {
 }
 
 export function pantallaMapa(pisoInicial) {
+  if (politicaFotoPendiente()) setTimeout(() => { if (!modalesAbiertos.length && politicaFotoPendiente()) abrirPoliticaFoto(); }, 1400);
   revisarCafesAlEntrar();
   const ms = mundos();
   const sig = siguientePendiente(ms);
@@ -2456,7 +2582,7 @@ function pantallaRanking({ registro = null, ganados = 0, mi = 0, premios = [], o
       ${j.esVos ? '<i class="rk-sombra" aria-hidden="true"></i>' : ''}
       <span class="rk-puesto">${puesto}</span>
       ${j.esVos ? avatarHTML(yo.avatar, 34, { marco: yo.marco, clase: 'rk-av' }) : bloq ? avatarHTML('maia', 34, { clase: 'rk-av' }) : avatarRival(j, 34)}
-      <span class="rk-nombre">${esc(j.esVos ? nombreMostrado(yo.nombre) : bloq ? t('mod.bloqueadoNombre') : nombreRival(j))}${j.esVos ? `<small class="rk-vos">${t('liga.vos')}</small>` : ''}${!j.esVos && !bloq && estaObservado(claveJugador(j)) ? `<i class="rk-obs" title="${t('obs.en')}">${ICO_OJO}</i>` : ''}</span>
+      <span class="rk-nombre of-nombre"><span class="of-n1"><span class="of-n1-txt">${esc(j.esVos ? nombreMostrado(yo.nombre) : bloq ? t('mod.bloqueadoNombre') : nombreRival(j))}</span>${j.esVos ? `<small class="rk-vos">${t('liga.vos')}</small>` : ''}${!j.esVos && !bloq && estaObservado(claveJugador(j)) ? `<i class="rk-obs" title="${t('obs.en')}">${ICO_OJO}</i>` : ''}${bloq ? '' : chipCargo(j.esVos ? miCargo() : j.cargo)}</span></span>
       <span class="rk-puntos">${fmt(j.puntos)}</span>
     </li>`;
   };
@@ -3210,7 +3336,7 @@ function pantallaPerfil() {
     <section class="credencial sube" style="--del:80ms" aria-label="${t('perfil.credencial')}">
       <span class="cred-clip" aria-hidden="true"><i></i></span>
       <div class="cred-fila">
-        <span class="cred-foto">${avatarHTML(yo.avatar, 92, { marco: yo.marco })}</span>
+        <button class="cred-foto" aria-label="Editar foto de legajo">${avatarHTML(yo.avatar, 92, { marco: yo.marco })}<span class="cred-foto-lapiz" aria-hidden="true">${ICONO.lapiz}</span></button>
         <div class="cred-datos">
           <span class="cred-num">${t('perfil.legajoN', { n: numeroLegajo() })}</span>
           <div class="cred-nombre"><b>${esc(nombreMostrado(yo.nombre))}</b><button class="cred-editar" aria-label="${t('perfil.editar')}">${ICONO.lapiz}</button></div>
@@ -3240,7 +3366,9 @@ function pantallaPerfil() {
   let vivo = true;
   limpiezas.push(() => { vivo = false; });
   el.querySelector('.cred-editar').addEventListener('click', abrirEditarCredencial);
+  el.querySelector('.cred-foto').addEventListener('click', abrirEditarCredencial);
   el.querySelector('.ver-todos').addEventListener('click', abrirLogros);
+  if (politicaFotoPendiente()) setTimeout(() => { if (vivo && !modalesAbiertos.length) abrirPoliticaFoto(); }, 500);
   obtenerOficina().then(datos => {
     if (!vivo || !datos) return;
     revisarOficina(datos);
@@ -3278,70 +3406,114 @@ function abrirLogros() {
 }
 
 // ---------- Editar credencial (lápiz) ----------
-// Nombre (máx. 16), pestañas Foto / Marco, grilla 4×2 y GUARDAR. Los marcos se ganan con la liga.
+// Foto de legajo armable (humanos v4): vista con fondo, nombre, pestañas con íconos por categoría,
+// grillas de opciones con candado (división, racha o evento) y GUARDAR. Los marcos siguen ganándose con la liga.
+const ED_ICO = {
+  piel: '<path d="M5 8 Q5 4 12 4 Q19 4 19 8 V14 Q19 20 12 20 Q5 20 5 14Z"/>',
+  pelo: '<path d="M5 13 Q4 4 12 4 Q20 4 19 13"/><path d="M8 8 Q12 11 16 8"/>',
+  cara: '<rect x="4" y="4" width="16" height="16" rx="6"/><path d="M9 10v1M15 10v1M9 15q3 2 6 0"/>',
+  vello: '<path d="M5 11 Q7 18 12 18 Q17 18 19 11"/><path d="M8 13 Q12 10 16 13"/>',
+  ropa: '<path d="M8 4 L4 7 L6 11 L8 10 V20 H16 V10 L18 11 L20 7 L16 4 Q12 7 8 4Z"/>',
+  acc: '<rect x="3" y="9" width="7" height="6" rx="2.5"/><rect x="14" y="9" width="7" height="6" rx="2.5"/><path d="M10 11h4"/>',
+  fondo: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M4 16l5-5 4 4 3-3 4 4"/>',
+  marco: '<rect x="3.5" y="3.5" width="17" height="17" rx="5"/><rect x="7.5" y="7.5" width="9" height="9" rx="2.5"/>'
+};
+const ED_CATS = [['piel', 'Piel'], ['pelo', 'Pelo'], ['cara', 'Ánimo'], ['vello', 'Vello'], ['ropa', 'Ropa'], ['acc', 'Accesorios'], ['fondo', 'Fondo'], ['marco', 'Marco']];
+const icoEd = k => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ED_ICO[k]}</svg>`;
+
+// Bienvenida de RR.HH.: MAIA pide la foto de legajo (una vez, mientras no haya foto armada)
+const CLAVE_POLITICA = 'human.politicaFoto.v1';
+function politicaFotoPendiente() {
+  try { return !esHumano(perfil().avatar) && !sessionStorage.getItem(CLAVE_POLITICA); } catch (e) { return false; }
+}
+function abrirPoliticaFoto() {
+  try { sessionStorage.setItem(CLAVE_POLITICA, '1'); } catch (e) { /* nada */ }
+  const m = abrirModal(`
+    <div class="politica-foto">
+      <div class="pf-maia">${maiaCuerpo('hablando', 150, true)}</div>
+      <span class="etiqueta">${t('rrhh')} · Circular 47-B</span>
+      <h2>Nueva política de Recursos Humanos</h2>
+      <p>Todo humano necesita foto de legajo. Sonreír es opcional. Por ahora.</p>
+      <button class="boton boton-primario pf-armar">ARMAR MI FOTO</button>
+      <button class="boton-texto pf-luego">Más tarde (queda anotado)</button>
+    </div>`, 'modal-politica', { hoja: true });
+  m.capa.querySelector('.pf-armar').addEventListener('click', () => { m.cerrar(); setTimeout(abrirEditarCredencial, 260); });
+  m.capa.querySelector('.pf-luego').addEventListener('click', m.cerrar);
+}
+
 function abrirEditarCredencial() {
   const yo = perfil();
-  let avatar = yo.avatar, marco = yo.marco, pestana = 'foto';
+  let cfg = esHumano(yo.avatar) ? decodificarHumano(yo.avatar) : Object.assign({}, HUMANO_BASE);
+  let marco = yo.marco, pestana = 'pelo';
   const m = abrirModal(`
-    <div class="editar-cred">
-      <div class="editar-cab"><h2>${t('perfil.editar')}</h2><button class="boton-cerrar" aria-label="${t('cerrar')}">${ICONO.cerrar}</button></div>
-      <div class="editar-fila">
-        <span class="editar-vista"></span>
-        <label class="editar-nombre"><span>${t('editar.nombre')}</span>
-          <span class="campo"><input type="text" maxlength="${NOMBRE_MAX}" value="${esc(nombreMostrado(yo.nombre))}" autocomplete="off" autocapitalize="words" spellcheck="false" aria-label="${t('editar.nombreAria')}">${ICONO.lapiz}</span>
-        </label>
-      </div>
+    <div class="editar-cred edh">
+      <div class="editar-cab"><h2>Foto de legajo</h2><button class="boton-cerrar" aria-label="${t('cerrar')}">${ICONO.cerrar}</button></div>
+      <div class="edh-vista"><span class="edh-fondo"></span><span class="edh-arte"></span></div>
+      <label class="editar-nombre edh-nombre"><span>${t('editar.nombre')}</span>
+        <span class="campo"><input type="text" maxlength="${NOMBRE_MAX}" value="${esc(nombreMostrado(yo.nombre))}" autocomplete="off" autocapitalize="words" spellcheck="false" aria-label="${t('editar.nombreAria')}">${ICONO.lapiz}</span>
+      </label>
       <div class="editar-error" role="alert" hidden><span class="aviso-maia">${maiaMini('sospechosa')}</span><p>${t('editar.nombreInapropiado')}</p></div>
-      <div class="segmentado" role="tablist" style="--i:0">
-        <span class="seg-pastilla" aria-hidden="true"></span>
-        <button role="tab" data-p="foto" aria-selected="true">${t('editar.foto')}</button>
-        <button role="tab" data-p="marco" aria-selected="false">${t('editar.marco')}</button>
-      </div>
-      <div class="editar-grilla" role="listbox"></div>
-      <p class="editar-nota">${t('editar.nota')}</p>
+      <div class="edh-tabs" role="tablist">${ED_CATS.map(([k, n]) => `<button role="tab" data-p="${k}" aria-label="${n}" aria-selected="${k === pestana}">${icoEd(k)}</button>`).join('')}</div>
+      <div class="edh-panel"></div>
       <button class="boton boton-primario guardar-cred">${t('editar.guardar')}</button>
-    </div>`, 'modal-editar', { hoja: true });
+    </div>`, 'modal-editar modal-edh', { hoja: true });
   const c = m.capa;
   const input = c.querySelector('input');
   const divMax = perfil().divisionMax || 0;
-  const pintarVista = () => { c.querySelector('.editar-vista').innerHTML = avatarHTML(avatar, 76, { marco }); };
-  const pintarGrilla = (animar = true) => {
-    const g = c.querySelector('.editar-grilla');
-    if (pestana === 'foto') {
-      g.innerHTML = AVATARES.map((a, k) => `<button class="editar-op ${a.id === avatar ? 'sel' : ''} ${animar ? 'pop' : ''}" style="--del:${k * 30}ms" data-av="${a.id}" role="option" aria-selected="${a.id === avatar}" aria-label="${nombreAvatar(a)}">
-          ${avatarHTML(a.id, 72)}<span class="editar-check" aria-hidden="true">${ICONO.check}</span></button>`).join('');
-    } else {
-      g.innerHTML = MARCOS.map((mc, k) => {
-        const libre = mc.division <= divMax;
-        return `<button class="editar-op marco-op ${mc.id === marco ? 'sel' : ''} ${libre ? '' : 'bloq'} ${animar ? 'pop' : ''}" style="--del:${k * 30}ms" data-marco="${mc.id}" role="option" aria-selected="${mc.id === marco}" aria-label="${nombreMarco(mc)}${libre ? '' : t('editar.bloqueado')}">
-          ${libre ? avatarHTML(avatar, 72, { marco: mc.id }) : `<span class="av av-bloq" style="--t:72px">${ICONO.candado}</span>`}
-          <small>${nombreMarco(mc)}</small><span class="editar-check" aria-hidden="true">${ICONO.check}</span></button>`;
-      }).join('');
-    }
+  // req: número = división mínima; texto = logro especial (racha, evento) todavía no ganado
+  const bloqueo = req => typeof req === 'string' ? req : (req > divMax ? DIVS_H[req] : '');
+  const pintarVista = () => {
+    c.querySelector('.edh-fondo').innerHTML = fondoSVG(cfg.fondo);
+    c.querySelector('.edh-arte').innerHTML = humanoArte(cfg, 150);
+    c.querySelector('.edh-vista').style.setProperty('--marco', marcoPorId(marco).color || 'transparent');
   };
-  pintarVista(); pintarGrilla(false);
-  c.querySelectorAll('[role="tab"]').forEach((b, i) => b.addEventListener('click', () => {
-    if (b.dataset.p === pestana) return;
+  const op = (campo, valor, interior, req, rotulo) => {
+    const lock = bloqueo(req || 0), sel = campo === 'marco' ? marco === valor : cfg[campo] === valor;
+    return `<button class="edh-op ${sel ? 'sel' : ''} ${lock ? 'bloq' : ''}" data-campo="${campo}" data-valor="${esc(String(valor))}" data-lock="${esc(lock)}" role="option" aria-selected="${sel}" aria-label="${esc(rotulo)}${lock ? ' · ' + esc(lock) : ''}">
+      ${interior}${lock ? `<span class="edh-candado">${ICONO.candado}<small>${esc(lock)}</small></span>` : ''}</button>`;
+  };
+  const mini = (extra) => { const x = Object.assign({}, cfg, extra); return `<span class="edh-mini">${fondoSVG('crema')}${humanoArte(x, 50)}</span>`; };
+  const seccion = (titulo, nota, items) => `<section class="edh-sec"><div class="edh-sec-cab"><b>${titulo}</b><span>${nota}</span></div><div class="edh-grilla">${items.join('')}</div></section>`;
+  const opsArte = (campo, lista) => lista.map(([k, n, req]) => op(campo, k, mini({ [campo]: k }), req, n));
+  const opsColor = (campo, cols) => cols.map((col, i) => op(campo, i, `<span class="edh-color" style="background:${col}"></span>`, 0, 'Color ' + (i + 1)));
+  const cargoYo = miCargo(), fondoCargo = cargoYo === 'gerente' ? 'gerencia' : (cargoPorId(cargoYo) || {}).fondo;
+  const opsFondo = lista => lista.map(([k, n, req]) => op('fondo', k, `<span class="edh-mini">${fondoSVG(k)}</span>${k === fondoCargo ? '<span class="edh-sello">Tu cargo</span>' : ''}`, k === fondoCargo ? 0 : req, n));
+  const pintarPanel = () => {
+    const P = pestana, s = [];
+    if (P === 'piel') s.push(seccion('Tono de piel', 'Libre', opsColor('piel', COLORES_H.piel)));
+    if (P === 'pelo') { s.push(seccion('Peinado', 'Libre', opsArte('peinado', CAT_H.peinado))); s.push(seccion('Color de pelo', 'Libre', opsColor('colorPelo', COLORES_H.pelo))); }
+    if (P === 'cara') s.push(seccion('Ánimo', 'Se ganan en la liga', opsArte('animo', CAT_H.animo)));
+    if (P === 'vello') s.push(seccion('Vello facial', 'Libre', opsArte('vello', CAT_H.vello)));
+    if (P === 'ropa') { s.push(seccion('Vestimenta', 'Se ganan en la liga', opsArte('ropa', CAT_H.ropa))); if (cfg.ropa === 'estandar') s.push(seccion('Color de camisa', 'Libre', opsColor('colorCamisa', COLORES_H.camisa))); }
+    if (P === 'acc') { s.push(seccion('Cabeza', 'Rachas y divisiones', opsArte('accCabeza', CAT_H.accCabeza))); s.push(seccion('Cuerpo', 'Rachas y divisiones', opsArte('accCuerpo', CAT_H.accCuerpo))); }
+    if (P === 'fondo') { s.push(seccion('Lisos', 'Libres', opsFondo(CAT_H.fondo.slice(0, 6)))); s.push(seccion('Pisos de HUMAIA', 'Uno por división', opsFondo(CAT_H.fondo.slice(6, 13)))); s.push(seccion('Lugares especiales', 'Rachas, logros y cargos', opsFondo(CAT_H.fondo.slice(13)))); }
+    if (P === 'marco') s.push(seccion('Marco', 'Uno por división', MARCOS.map(mc => op('marco', mc.id, avatarHTML(codificarHumano(cfg), 56, { marco: mc.id }), mc.division, nombreMarco(mc)))));
+    const panel = c.querySelector('.edh-panel');
+    panel.innerHTML = s.join('');
+    panel.scrollTop = 0;
+  };
+  pintarVista(); pintarPanel();
+  c.querySelector('.edh-tabs').addEventListener('click', ev => {
+    const b = ev.target.closest('[role="tab"]');
+    if (!b || b.dataset.p === pestana) return;
     pestana = b.dataset.p;
     sonar('pestana'); vibrar('tap');
-    c.querySelector('.segmentado').style.setProperty('--i', i);
-    c.querySelectorAll('[role="tab"]').forEach(x => x.setAttribute('aria-selected', String(x === b)));
-    pintarGrilla();
-  }));
-  c.querySelector('.editar-grilla').addEventListener('click', ev => {
-    const b = ev.target.closest('.editar-op');
+    c.querySelectorAll('.edh-tabs [role="tab"]').forEach(x => x.setAttribute('aria-selected', String(x === b)));
+    pintarPanel();
+  });
+  c.querySelector('.edh-panel').addEventListener('click', ev => {
+    const b = ev.target.closest('.edh-op');
     if (!b) return;
     if (b.classList.contains('bloq')) {
-      const mc = marcoPorId(b.dataset.marco);
       reiniciarClase(b, 'sacude'); sonar('selloVacio'); vibrar('error');
-      aviso(t('editar.desbloquea', { m: nombreMarco(mc) }));
+      aviso('Se desbloquea: ' + b.dataset.lock);
       return;
     }
-    if (b.dataset.av) avatar = b.dataset.av; else marco = b.dataset.marco;
-    sonar('colocar', b.dataset.av ? 'R' : 'P'); vibrar('tap');
-    c.querySelectorAll('.editar-op').forEach(x => { const s2 = x === b; x.classList.toggle('sel', s2); x.setAttribute('aria-selected', String(s2)); });
-    pintarVista();
-    reiniciarClase(c.querySelector('.editar-vista'), 'salta');
+    const campo = b.dataset.campo, v = b.dataset.valor;
+    if (campo === 'marco') marco = v; else cfg = Object.assign({}, cfg, { [campo]: ['piel', 'colorPelo', 'colorCamisa'].includes(campo) ? Number(v) : v });
+    sonar('colocar', 'R'); vibrar('tap');
+    pintarVista(); pintarPanel();
+    reiniciarClase(c.querySelector('.edh-vista'), 'salta');
   });
   // El input no debe arrastrar la hoja
   input.addEventListener('pointerdown', ev => ev.stopPropagation());
@@ -3360,7 +3532,7 @@ function abrirEditarCredencial() {
     const boton = ev.currentTarget;
     const antes = perfil();
     if (nombreInapropiado(input.value)) { rechazarNombre(); return; }
-    const ahora = guardarCredencial({ nombre: input.value, avatar, marco });
+    const ahora = guardarCredencial({ nombre: input.value, avatar: codificarHumano(cfg), marco });
     if (ahora.nombre !== antes.nombre && ahora.nombre !== NOMBRE_DEFECTO) {
       // Nombre propio nuevo: el servidor confirma que no lo tiene otro jugador; si está en uso, se conserva el anterior.
       boton.disabled = true;
@@ -3381,6 +3553,7 @@ function abrirEditarCredencial() {
     }
     sonar('sello'); vibrar('exito');
     m.cerrar();
+    if (demoActivo()) mostrarCierreDemo(1500);
     if (pestanaActual === 'legajo') setTimeout(() => {
       pantallaPerfil();
       const f = raiz.querySelector('.pantalla:not(.saliendo) .cred-foto');

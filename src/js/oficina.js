@@ -121,3 +121,11 @@ export async function leerReferidoPortapapeles() {
 
 // Enlace para compartir
 export const enlaceReferido = codigo => `https://humaia.chaccal.com/r/${codigo}`;
+
+// El gerente (quien creó la oficina) despide a otro miembro. true si salió (en la demo web, solo local).
+export async function despedirMiembro(id) {
+  const d = leer();
+  const sacar = () => { if (d.datos && d.datos.oficina) { d.datos.oficina.miembros = d.datos.oficina.miembros.filter(m => m.id !== id); escribir(d); } };
+  if (!window.Capacitor && /^#demo-/.test(location.hash)) { sacar(); return true; }
+  try { guardar(await pedirConToken('/oficina', { metodo: 'POST', cuerpo: { accion: 'despedir', id } })); return true; } catch (e) { return false; }
+}

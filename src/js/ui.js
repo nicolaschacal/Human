@@ -8,7 +8,7 @@ import { crearTablero, etiquetas } from './tablero.js';
 import { crearAyuda } from './pistas.js';
 import { mostrarAnuncio, intersticialTrasVictoria } from './anuncios.js';
 import { obtenerLiga, sincronizarCredencial, registrarPuntos, calcularPuntos, formatoCierre, marcarResultadoVisto, DIVISIONES, NIVELES_OFICINA, ligaGuardada } from './ranking.js';
-import { oficinaCache, tieneEquipo, esUltimoNivel, obtenerOficina, unirseOficina, salirOficina, marcarOficinaVista, miembrosNuevos, referidoPendiente, olvidarReferido, enlaceReferido } from './oficina.js';
+import { oficinaCache, tieneEquipo, esUltimoNivel, obtenerOficina, unirseOficina, salirOficina, marcarOficinaVista, miembrosNuevos, referidoPendiente, olvidarReferido, enlaceReferido, despedirMiembro } from './oficina.js';
 import {
   estrellasDe, registrarVictoria, tutorialVisto, marcarTutorial, inicioVisto, marcarInicio, memoVisto, marcarMemo,
   mundoDesbloqueado, nivelDesbloqueado, siguientePendiente, sumarKPI, kpiTotal,
@@ -425,7 +425,7 @@ function abrirHojaJugador({ clave, nombre, avatar, denunciable, legajo = null, f
         <div class="fh-cab-txt">
           ${!bloq && legajo != null ? `<span class="cred-num">${t('perfil.legajoN', { n: String(legajo).padStart(6, '0') })}</span>` : ''}
           <h2>${esc(bloq ? t('mod.bloqueadoNombre') : nombre)}</h2>
-          ${!bloq && (f || semana) ? `<div class="fh-chips">${(f && f.division != null) || semana ? `<span class="fh-chip liga">${esc(t('perfil.liga', { div: nombreDivision(f && f.division != null ? f.division : semana.division) }))}</span>` : ''}${f && f.hoy ? `<span class="fh-chip hoy">${t('ficha.fichoHoy')}</span>` : ''}</div>` : ''}
+          ${!bloq && (f || semana) ? `<div class="fh-chips">${(f && f.division != null) || semana ? `<span class="fh-chip liga">${esc(t('perfil.liga', { div: nombreDivision(f && f.division != null ? f.division : semana.division) }))}</span>` : ''}${f && f.hoy ? `<span class="fh-chip hoy">${t('ficha.fichoHoy')}</span>` : ''}${of && of.gerente ? `<span class="fh-chip gerente">${t('ficha.gerente')}</span>` : ''}</div>` : ''}
           ${!bloq && semana && !f ? `<span class="cred-ingreso">${t('ficha.ajeno')}</span>` : ''}
           ${!bloq && f && f.desde ? `<span class="cred-ingreso">${t('perfil.ingreso', { f: fechaCorta(new Date(f.desde + 'T12:00:00')) })}</span>` : ''}
         </div>
@@ -441,10 +441,12 @@ function abrirHojaJugador({ clave, nombre, avatar, denunciable, legajo = null, f
       ${!bloq && of ? `<div class="fh-oficina"><span class="perfil-ico">${ICO_OFICINA}</span><div><b>${t('ficha.tuOficina')}</b><span>${t('ficha.aporte', { p: fmtNum(of.aporte || 0) })}</span></div></div>` : ''}
       ${!bloq && of ? `<button class="boton boton-primario cafe" ${cafeHecho ? 'disabled' : ''}>${ICO_CAFE}${t(cafeHecho ? 'cafe.enviado' : 'cafe.mandar')}</button>` : ''}
       ${!bloq && !of && semana ? `<button class="boton ${estaObservado(clave) ? 'boton-secundario' : 'boton-primario'} observar">${ICO_OJO}${t(estaObservado(clave) ? 'obs.quitar' : 'obs.poner')}</button>` : ''}
+      ${!bloq && !of && semana ? `<p class="fh-nota">${t(estaObservado(clave) ? 'obs.notaSi' : 'obs.nota')}</p>` : ''}
       <div class="fh-mod">
         ${denunciable && !bloq ? `<button class="denunciar" ${denunciado ? 'disabled' : ''}>${ICO_BANDERA}${t(denunciado ? 'mod.denunciado' : 'mod.denunciar')}</button><i aria-hidden="true"></i>` : ''}
         <button class="bloquear">${ICO_BLOQUEO}${t(bloq ? 'mod.desbloquear' : 'mod.bloquear')}</button>
       </div>
+      ${of && of.despedible ? `<button class="fh-despedir">${t('desp.boton')}</button>` : ''}
     </div>`, 'modal-guardar', { hoja: true });
   const c = m.capa;
   const bCafe = c.querySelector('.cafe');
@@ -457,6 +459,8 @@ function abrirHojaJugador({ clave, nombre, avatar, denunciable, legajo = null, f
     if (alCambiar) alCambiar();
     aviso(t('cafe.enviadoAviso', { n: nombre }));
   });
+  const bDesp = c.querySelector('.fh-despedir');
+  if (bDesp) bDesp.addEventListener('click', () => { m.cerrar(); confirmarDespido(of.id, nombre, alCambiar); });
   const bObs = c.querySelector('.observar');
   if (bObs) bObs.addEventListener('click', () => {
     const r = alternarObservado(clave);
@@ -543,14 +547,16 @@ function pantallaOficina() {
   };
   // Tocar a otro empleado: hoja con Denunciar nombre / Bloquear (tu fila no se toca)
   let miembros = [];
+  let gerenteId = null;
   const pintarMiembros = () => {
+    const d0 = oficinaCache(); gerenteId = d0 && d0.oficina ? d0.oficina.gerente : null;
     el.querySelector('.rk-lista').innerHTML = miembros.map((m, k) => {
       const bloq = !m.esVos && estaBloqueado(claveJugador(m));
       return `<li class="rk-fila ${m.esVos ? 'vos' : 'tocable'} ${bloq ? 'bloq' : ''}" data-k="${k}" style="--n:${k}"${m.esVos ? '' : ' role="button" tabindex="0"'}>
         ${m.esVos ? '<i class="rk-sombra" aria-hidden="true"></i>' : ''}
         <span class="rk-puesto">${k + 1}</span>
         <span class="rk-av-hoy">${bloq ? avatarHTML('maia', 34, { clase: 'rk-av' }) : avatarHTML(m.esVos ? yo.avatar : m.avatar, 34, { marco: m.esVos ? yo.marco : m.marco, clase: 'rk-av' })}${(m.esVos ? presenteHoy() : m.ficha && m.ficha.hoy) ? `<i class="hoy-ok" title="${t('ficha.fichoHoy')}">${ICONO.check}</i>` : ''}</span>
-        <span class="rk-nombre">${esc(m.esVos ? nombreMostrado(yo.nombre) : bloq ? t('mod.bloqueadoNombre') : m.nombre)}${m.esVos ? `<small class="rk-vos">${t('liga.vos')}</small>` : ''}</span>
+        <span class="rk-nombre">${esc(m.esVos ? nombreMostrado(yo.nombre) : bloq ? t('mod.bloqueadoNombre') : m.nombre)}${m.esVos ? `<small class="rk-vos">${t('liga.vos')}</small>` : ''}${m.id === gerenteId ? `<small class="rk-gerente">${t('ficha.gerente')}</small>` : ''}</span>
         <span class="rk-puntos">${fmtNum(m.puntos)}</span>
       </li>`;
     }).join('');
@@ -558,12 +564,44 @@ function pantallaOficina() {
   tocarFilas(el.querySelector('.rk-lista'), f => {
     const m = miembros[+f.dataset.k];
     if (!m || m.esVos) return;
-    abrirHojaJugador({ clave: claveJugador(m), nombre: m.nombre, avatar: avatarHTML(m.avatar, 88, { marco: m.marco }),
-      denunciable: m.propio !== false, legajo: m.legajo, f: m.ficha || null, of: { id: m.id, aporte: m.puntos } }, pintarMiembros);
+    abrirFichaMiembro(m, () => { const d = oficinaCache(); if (d && d.oficina) { miembros = d.oficina.miembros; pintarMiembros(); } });
   });
   pintar(oficinaCache());
   novedadesOficina();
   obtenerOficina().then(datos => { pintar(datos); if (vivo) revisarOficina(datos); });
+}
+
+// Ficha de un compañero de oficina (desde Mi oficina, el Legajo o Asistencia). El gerente (quien creó la oficina)
+// puede despedir a los demás.
+function abrirFichaMiembro(m, alCambiar) {
+  const datos = oficinaCache();
+  const of = datos && datos.oficina;
+  const yoGerente = !!(of && of.miembros.some(x => x.esVos && x.id === of.gerente));
+  abrirHojaJugador({ clave: claveJugador(m), nombre: m.nombre, avatar: avatarHTML(m.avatar, 88, { marco: m.marco }),
+    denunciable: m.propio !== false, legajo: m.legajo, f: m.ficha || null,
+    of: { id: m.id, aporte: m.puntos, gerente: of && m.id === of.gerente, despedible: yoGerente && m.id !== of.gerente } }, alCambiar);
+}
+function confirmarDespido(id, nombre, alCambiar) {
+  const md = abrirModal(`
+    <div class="hoja-centro eliminar-hoja">
+      <div class="pop">${maia('sospechosa', '', 96)}</div>
+      <h2>${esc(t('desp.tit', { n: nombre }))}</h2>
+      <p class="texto">${t('desp.txt')}</p>
+      <div class="botones">
+        <button class="boton boton-peligro si">${t('desp.ok')}</button>
+        <button class="boton boton-fantasma no">${t('volver')}</button>
+      </div>
+    </div>`, 'modal-eliminar');
+  md.capa.querySelector('.no').addEventListener('click', md.cerrar);
+  md.capa.querySelector('.si').addEventListener('click', async ev => {
+    ev.currentTarget.disabled = true;
+    const r = await despedirMiembro(id);
+    md.cerrar();
+    if (!r) { sonar('error'); aviso(t('cod.error')); return; }
+    sonar('sello'); vibrar('medio');
+    if (alCambiar) alCambiar();
+    aviso(t('desp.aviso', { n: nombre }));
+  });
 }
 
 // Una sola vez: qué hay de nuevo en la oficina (ficha de compañeros, café, asistencia de la oficina)
@@ -677,7 +715,7 @@ function modalAscensoOficina(res) {
 function tarjetaOficinaHTML(datos) {
   const of = datos && datos.oficina;
   const equipo = tieneEquipo(datos);
-  const caras = equipo ? of.miembros.filter(m => !m.esVos).slice(0, 5).map(m => avatarHTML(m.avatar, 40, { marco: m.marco })).join('') : '';
+  const caras = equipo ? of.miembros.filter(m => !m.esVos).slice(0, 5).map(m => `<button class="of-cara" data-id="${esc(String(m.id))}" aria-label="${esc(m.nombre)}">${avatarHTML(estaBloqueado(claveJugador(m)) ? 'maia' : m.avatar, 40, { marco: m.marco })}</button>`).join('') : '';
   return `<section class="of-tarjeta sube" style="--del:220ms">
       <div class="of-cab"><span>${esc(t('oficina.tarjeta', { nivel: nombreNivelOficina(of ? of.nivel : 0).toUpperCase() }))}</span><b>${tn('oficina.personas', of ? of.miembros.length : 1)}</b></div>
       <div class="of-caras">${caras}<span class="of-vacio">${ICO_MAS}</span></div>
@@ -689,6 +727,13 @@ function conectarTarjetaOficina(el) {
   if (!tj) return;
   tj.querySelector('.recomendar').addEventListener('click', () => abrirRecomendar());
   tj.querySelector('.of-vacio').addEventListener('click', () => abrirRecomendar());
+  tj.querySelectorAll('.of-cara').forEach(bt => bt.addEventListener('click', () => {
+    const datos = oficinaCache();
+    const m = datos && datos.oficina && datos.oficina.miembros.find(x => String(x.id) === bt.dataset.id);
+    if (!m) return;
+    sonar('tap'); vibrar('tap');
+    abrirFichaMiembro(m, () => { tj.outerHTML = tarjetaOficinaHTML(oficinaCache()).replace(' sube"', '"'); conectarTarjetaOficina(el); });
+  }));
 }
 
 // Hoja "Recomendar personal": enlace propio + compartir
@@ -2643,12 +2688,13 @@ function calendarioHTML(celdas, del = 200) {
 }
 
 function pantallaRacha({ alSeguir = null, celebrar = false } = {}) {
+  const conOficina = !alSeguir && tieneEquipo(oficinaCache());
   const dias = rachaDias();
   const desde = celebrar ? Math.max(0, dias - 1) : dias;
   const chispas = Array.from({ length: 10 }, (_, k) => `<i style="--a:${k * 36}deg"></i>`).join('');
   const el = montar(`
     <div class="racha-cabeza">
-      <div class="pop">${maia(presenteHoy() ? 'feliz' : 'sospechosa', 'flota', 104)}</div>
+      <div class="pop">${maia(presenteHoy() ? 'feliz' : 'sospechosa', 'flota', conOficina ? 80 : 104)}</div>
       <div class="racha-datos sube" style="--del:150ms">
         <div class="racha-fila">
           <span class="racha-insignia">${ICONO.check}<span class="racha-chispas" aria-hidden="true">${chispas}</span></span>
@@ -2665,7 +2711,7 @@ function pantallaRacha({ alSeguir = null, celebrar = false } = {}) {
     ${asistenciaOficinaHTML(oficinaCache()) || `<p class="lema sube" style="--del:500ms">${t('racha.lema').replace(/<g>(.*?)<\/g>/, '<span class="verde">$1</span>').replace(/<v>(.*?)<\/v>/, '<span class="violeta">$1</span>')}</p>`}
     <div class="espaciador"></div>
     ${alSeguir ? `<div class="botones sube" style="--del:420ms"><button class="boton boton-primario seguir">${t('inicio.seguir')}</button></div>` : ''}`,
-  'racha', { pestana: alSeguir ? null : 'asistencia' });
+  conOficina ? 'racha con-oficina' : 'racha', { pestana: alSeguir ? null : 'asistencia' });
   if (alSeguir) el.querySelector('.seguir').addEventListener('click', alSeguir);
   conectarAsistenciaOficina(el);
   if (celebrar && dias > desde) {
@@ -2692,31 +2738,45 @@ function asistenciaOficinaHTML(datos) {
   const vino = m => (m.esVos ? presenteHoy() : !!(m.ficha && m.ficha.hoy));
   const n = of.completa || 0;
   const todos = of.miembros.every(vino);
-  const filas = of.miembros.map(m => {
+  const MAX_FICHAS = 10;
+  const lista = of.miembros.length > MAX_FICHAS ? of.miembros.slice(0, MAX_FICHAS - 1) : of.miembros;
+  const resto = of.miembros.length - lista.length;
+  const filas = lista.map(m => {
     const bloq = !m.esVos && estaBloqueado(claveJugador(m));
     const ok = vino(m);
-    let accion = '';
-    if (!ok && m.esVos) accion = `<button class="boton boton-primario ao-fichar">${t('aof.fichar')}</button>`;
-    else if (!ok && !bloq) accion = cafeEnviadoHoy(m.id) ? `<span class="ao-enviado">${ICO_CAFE}${t('aof.cafeOk')}</span>` : `<button class="boton boton-primario ao-cafe" data-id="${esc(String(m.id))}">${ICO_CAFE}${t('aof.cafe')}</button>`;
-    return `<li class="ao-fila ${ok ? 'vino' : 'falta'}">
-        <span class="rk-av-hoy">${bloq ? avatarHTML('maia', 36, { clase: 'rk-av' }) : avatarHTML(m.esVos ? yo.avatar : m.avatar, 36, { marco: m.esVos ? yo.marco : m.marco, clase: 'rk-av' })}${ok ? `<i class="hoy-ok">${ICONO.check}</i>` : ''}</span>
-        <span class="ao-quien"><b>${esc(m.esVos ? t('aof.vos') : bloq ? t('mod.bloqueadoNombre') : m.nombre)}</b><small>${t(ok ? 'aof.fichó' : m.esVos ? 'aof.teFalta' : 'aof.noFicho')}</small></span>
+    let accion = `<small class="ao-estado ok">${t('aof.ficho')}</small>`;
+    if (!ok && m.esVos) accion = `<button class="ao-chip ao-fichar">${t('aof.fichar')}</button>`;
+    else if (!ok && bloq) accion = `<small class="ao-estado">${t('aof.falta')}</small>`;
+    else if (!ok) accion = cafeEnviadoHoy(m.id) ? `<small class="ao-estado">${t('aof.cafeOk')}</small>` : `<button class="ao-chip ao-cafe" data-id="${esc(String(m.id))}">${ICO_CAFE}${t('aof.cafe')}</button>`;
+    const av = `<span class="rk-av-hoy">${bloq ? avatarHTML('maia', 46) : avatarHTML(m.esVos ? yo.avatar : m.avatar, 46, { marco: m.esVos ? yo.marco : m.marco })}${ok ? `<i class="hoy-ok">${ICONO.check}</i>` : ''}</span>`;
+    return `<li class="ao-ficha ${ok ? 'vino' : 'falta'}">
+        ${m.esVos ? `<span class="ao-cara">${av}</span>` : `<button class="ao-cara" data-id="${esc(String(m.id))}" aria-label="${esc(bloq ? t('mod.bloqueadoNombre') : m.nombre)}">${av}</button>`}
+        <b>${esc(m.esVos ? t('aof.vos') : bloq ? t('mod.bloqueadoNombre') : m.nombre)}</b>
         ${accion}
       </li>`;
-  }).join('');
+  }).join('') + (resto > 0 ? `<li class="ao-ficha"><button class="ao-cara ao-resto" aria-label="${t('oficina.pestana')}">+${resto}</button></li>` : '');
   const corto = of.corto && of.corto.nombre ? t('aof.corto', { n: of.corto.nombre, f: fechaCorta(new Date(of.corto.fecha + 'T12:00:00')) }) : '';
   return `
     <section class="tarjeta-gris asistencia-of sube" style="--del:380ms">
       <div class="asistencia-cab"><span>${t('aof.cab')}</span><span>${esc(nombreNivelOficina(of.nivel))}</span></div>
       <div class="ao-total"><b>${fmtNum(n)}</b><span>${tn('aof.dias', n)}</span></div>
       <p class="ao-regla">${t(todos ? 'aof.todos' : 'aof.regla', { n: n + 1 })}</p>
-      <ul class="ao-lista">${filas}</ul>
+      <ul class="ao-grilla">${filas}</ul>
       ${corto ? `<p class="ao-corto">${esc(corto)}</p>` : ''}
     </section>`;
 }
 function conectarAsistenciaOficina(el) {
   const f = el.querySelector('.ao-fichar');
   if (f) f.addEventListener('click', () => { sonar('tap'); const s = siguientePendiente(mundos()); entrarANivel(s.mi, s.ni); });
+  const r = el.querySelector('.ao-resto');
+  if (r) r.addEventListener('click', () => { sonar('tap'); pantallaOficina(); });
+  el.querySelectorAll('.ao-cara[data-id]').forEach(bt => bt.addEventListener('click', () => {
+    const datos = oficinaCache();
+    const m = datos && datos.oficina && datos.oficina.miembros.find(x => String(x.id) === bt.dataset.id);
+    if (!m) return;
+    sonar('tap'); vibrar('tap');
+    abrirFichaMiembro(m, () => { const sec = el.querySelector('.asistencia-of'); if (sec) { sec.outerHTML = asistenciaOficinaHTML(oficinaCache()).replace(' sube"', '"'); conectarAsistenciaOficina(el); } });
+  }));
   el.querySelectorAll('.ao-cafe').forEach(b => b.addEventListener('click', async () => {
     const datos = oficinaCache();
     const m = datos && datos.oficina && datos.oficina.miembros.find(x => String(x.id) === b.dataset.id);

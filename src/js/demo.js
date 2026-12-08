@@ -17,8 +17,8 @@ function sembrarOficina(datos) {
   const m1 = (datos.niveles.mundos || [])[0];
   if (m1) m1.niveles.forEach(nv => { if (nv.n <= 6) estrellas[nv.id] = nv.n % 3 ? 3 : 2; });
   try {
-    if (localStorage.getItem('human.demoOficina.v6')) return; // sembrado una vez: lo que juegues queda
-    localStorage.setItem('human.demoOficina.v6', '1');
+    if (localStorage.getItem('human.demoOficina.v7')) return; // sembrado una vez: lo que juegues queda
+    localStorage.setItem('human.demoOficina.v7', '1');
     localStorage.setItem(CLAVE_PROGRESO, JSON.stringify({ estrellas, tutorialVisto: true, inicioVisto: true, memosVistos: m1 ? [String(m1.id)] : [], kpi: 1320, sonido: true, dias: [claveDe(2), claveDe(1)], mejorRacha: 2 }));
     localStorage.removeItem('human.partida.v1');
     const semana = d => [6, 5, 4, 3, 2, 1, 0].map(k => d.includes(k));
@@ -34,9 +34,21 @@ function sembrarOficina(datos) {
         ficha: { sinFaltar: 5, semana: semana([4, 3, 2, 1, 0]), dias: 9, sellos: 70, agendas: 25, division: 'pasante', kpi: 5300, desde: claveDe(11), hoy: true,
           logros: ['primer-fichaje'] } }
     ];
+    // 26 empleados más: oficina llena (30, el máximo)
+    const NOMBRES = ['MartinaLaRapida', 'Bruno_88', 'Sole', 'KevinTurnoNoche', 'Cami.R', 'Nacho', 'LuliPM', 'Fede22', 'Agus', 'Vale.exe', 'Tomi', 'Romi_K', 'Juancho', 'Flor', 'Seba.dev', 'Mica', 'Rodri', 'Pau.L', 'Gonza', 'Euge', 'Leo', 'Caro', 'Maxi', 'Belu', 'Santi', 'Ine'];
+    const AVS = ['archivo', 'bidon', 'maia-sospechosa', 'reloj', 'cafetera', 'impresora', 'maia-auricular', 'maia'];
+    const PUESTOS = ['cafe', 'pausas', 'excel', 'clima', null, null, 'pasante', 'sinergia', 'fotocopias', null];
+    const IDS = ['primer-fichaje', 'cero-errores', 'semana-completa', 'racha-7', 'sellos-100', 'madrugador'];
+    NOMBRES.forEach((nombre, i) => {
+      const sf = (i * 7) % 15, dias = 6 + (i * 5) % 40, agendas = Math.round(dias * 1.8);
+      miembros.push({ id: 300 + i, legajo: 7100 + i * 13, nombre, avatar: AVS[i % AVS.length], marco: i % 5 === 0 ? 'junior' : 'ninguno', puntos: Math.max(20, 600 - i * 22), propio: true, puesto: PUESTOS[i % PUESTOS.length],
+        ficha: { sinFaltar: sf, semana: semana([6, 5, 4, 3, 2, 1, 0].filter(k => k < sf || (i + k) % 3)), dias, sellos: Math.round(agendas * 2.5), agendas, kpi: agendas * 120, division: 'pasante', desde: claveDe(dias + 3), hoy: i % 3 !== 1,
+          logros: IDS.slice(0, 1 + (i % IDS.length)) } });
+    });
+    miembros.sort((a, b) => b.puntos - a.puntos);
     const total = miembros.reduce((a, m) => a + m.puntos, 0);
-    const oficina = { id: 900, nivel: 0, miembros, total, meta: 12000, activos: 4, cierre: Date.now() + 4 * 864e5, resultado: null, gerente: 'yo', completa: 3, corto: { nombre: 'Paula', fecha: claveDe(4) },
-      cafes: [{ id: 'c6', de: 101, nombre: 'LeopC', avatar: 'impresora', marco: 'junior' }] };
+    const oficina = { id: 900, nivel: 0, miembros, total, meta: 12000, activos: miembros.length, cierre: Date.now() + 4 * 864e5, resultado: null, gerente: 'yo', completa: 3, corto: { nombre: 'Paula', fecha: claveDe(4) },
+      cafes: [{ id: 'c7', de: 101, nombre: 'LeopC', avatar: 'impresora', marco: 'junior' }] };
     localStorage.setItem(CLAVE_OFICINA, JSON.stringify({ datos: { codigo: '003186', oficina }, vistos: miembros.map(m => m.id) }));
   } catch (e) { /* nada */ }
 }

@@ -7,12 +7,12 @@ import {
 import { crearTablero, etiquetas } from './tablero.js';
 import { crearAyuda } from './pistas.js';
 import { mostrarAnuncio, intersticialTrasVictoria } from './anuncios.js';
-import { obtenerLiga, sincronizarCredencial, registrarPuntos, calcularPuntos, formatoCierre, marcarResultadoVisto, DIVISIONES, NIVELES_OFICINA, ligaGuardada } from './ranking.js';
+import { obtenerLiga, sincronizarCredencial, registrarPuntos, calcularPuntos, formatoCierre, marcarResultadoVisto, DIVISIONES, NIVELES_OFICINA, ligaGuardada, PUESTOS } from './ranking.js';
 import { oficinaCache, tieneEquipo, esUltimoNivel, obtenerOficina, unirseOficina, salirOficina, marcarOficinaVista, miembrosNuevos, referidoPendiente, olvidarReferido, enlaceReferido, despedirMiembro, asignarPuesto } from './oficina.js';
 import {
   estrellasDe, registrarVictoria, tutorialVisto, marcarTutorial, inicioVisto, marcarInicio, memoVisto, marcarMemo,
   mundoDesbloqueado, nivelDesbloqueado, siguientePendiente, sumarKPI, kpiTotal,
-  registrarDia, rachaDias, mejorRacha, calendarioAsistencia, presenteHoy, primerDia, agendasGanadas, diasPresentes } from './progreso.js';
+  registrarDia, rachaDias, mejorRacha, calendarioAsistencia, presenteHoy, primerDia, agendasGanadas, diasPresentes, ultimos7 } from './progreso.js';
 import { AVATARES, MARCOS, avatarHTML, marcoPorId, nombreAvatar, nombreMarco } from './avatares.js';
 import { claveJugador, estaBloqueado, alternarBloqueo, yaDenunciado, denunciarNombre } from './moderacion.js';
 import { nombreInapropiado } from './filtro-nombres.js';
@@ -526,7 +526,7 @@ function avisoOficina(datos) {
   const of = datos.oficina;
   if (cafesNuevos(of).length) return true;
   if (of.completa == null) return false;
-  return presenteHoy() && of.miembros.some(m => !m.esVos && !(m.ficha && m.ficha.hoy) && !estaBloqueado(claveJugador(m)));
+  return presenteHoy() && of.miembros.some(m => !m.esVos && !(m.hoy || (m.ficha && m.ficha.hoy)) && !estaBloqueado(claveJugador(m)));
 }
 function pantallaOficinaVacia() {
   const fila = (ico, clase, txt) => `<li><span class="perfil-ico ${clase}">${ico}</span><span>${txt}</span></li>`;
@@ -596,7 +596,7 @@ function pantallaOficina() {
     const cafeOn = !!(d0 && d0.oficina && Array.isArray(d0.oficina.cafes));
     el.querySelector('.rk-lista').innerHTML = miembros.map((m, k) => {
       const bloq = !m.esVos && estaBloqueado(claveJugador(m));
-      const vino = asis && (m.esVos ? presenteHoy() : !!(m.ficha && m.ficha.hoy));
+      const vino = asis && (m.esVos ? presenteHoy() : !!(m.hoy || (m.ficha && m.ficha.hoy)));
       const estado = !asis ? '' : vino ? `<small class="rk-estado ok">${ICONO.check}${t('aof.fichoHoy')}</small>`
         : m.esVos ? '' : `<small class="rk-estado">${t('aof.faltaCorto')}</small>`; // tu fila ya tiene FICHAR
       let accion = '';
@@ -646,7 +646,6 @@ function pantallaOficina() {
 // Ficha de un compañero de oficina (desde Mi oficina, el Legajo o Asistencia). El gerente (quien creó la oficina)
 // puede despedir a los demás.
 // Puestos que el gerente puede asignar (lista cerrada: nada de texto libre). Textos en i18n: rol.<id>
-const PUESTOS = ['cafe', 'reuniones', 'pausas', 'excel', 'clima', 'pasante', 'sinergia', 'fotocopias'];
 function elegirPuesto(id, nombre, actual, alCambiar) {
   const md = abrirModal(`
     <div class="guardar-hoja puestos-hoja">
@@ -2115,8 +2114,8 @@ function pantallaJuego(mi, ni) {
     const puntos = calcularPuntos({ tamano: p.n, sellos: est, seg, fallos: p.fallos || 0, pistas: p.pistas || 0, mult: nivel.evento === 'evaluacion' ? 2 : 1 });
     sumarKPI(puntos.total);
     // Se registra ya (aunque el jugador no abra el ranking); la pantalla del ranking espera la respuesta.
-    const registro = registrarPuntos(nivel.id, puntos.total).catch(e => { console.warn('Ranking no disponible', e); return null; });
-    const nuevoDia = registrarDia();
+    const nuevoDia = registrarDia(); // antes de mandar la ficha: hoy ya cuenta
+    const registro = registrarPuntos(nivel.id, puntos.total, undefined, fichaPropia()).catch(e => { console.warn('Ranking no disponible', e); return null; });
     if (nuevoDia) pedirPermisoSiFalta();
     // Precisión: casillas resueltas a mano (sin dadas ni pistas) contra errores.
     let aciertos = 0;
@@ -2830,8 +2829,17 @@ function pantallaRacha({ alSeguir = null, celebrar = false } = {}) {
 // Asistencia de la oficina (pestaña Asistencia): días seguidos en que fichó toda la oficina, quién fichó hoy
 // y un café para el que falta. Solo con oficina de 2+ personas. of.completa: lo calcula el servidor.
 // Resumen de la asistencia arriba de la lista de la oficina: días con la oficina completa y quiénes ficharon hoy
+// Resumen del legajo propio que ven los demás en la ficha (se manda con cada agenda aprobada).
+function fichaPropia() {
+  const ms = mundos();
+  let sellos = 0, agendas = 0;
+  ms.forEach(m => m.niveles.forEach(nv => { const e = estrellasDe(nv.id); sellos += e; if (e) agendas++; }));
+  return { sinFaltar: rachaDias(), semana: ultimos7(), dias: diasPresentes(), sellos, agendas, kpi: kpiTotal(), desde: primerDia(),
+    logros: estadoLogros(ms).filter(l => l.ok).map(l => l.id) };
+}
+
 function resumenAsistenciaHTML(of) {
-  const vino = m => (m.esVos ? presenteHoy() : !!(m.ficha && m.ficha.hoy));
+  const vino = m => (m.esVos ? presenteHoy() : !!(m.hoy || (m.ficha && m.ficha.hoy)));
   const n = of.completa || 0;
   const total = of.miembros.length;
   const faltan = of.miembros.filter(m => !vino(m));
@@ -2852,7 +2860,7 @@ function asistenciaOficinaHTML(datos, { enOficina = false } = {}) {
   if (!tieneEquipo(datos)) return '';
   const of = datos.oficina;
   const yo = perfil();
-  const vino = m => (m.esVos ? presenteHoy() : !!(m.ficha && m.ficha.hoy));
+  const vino = m => (m.esVos ? presenteHoy() : !!(m.hoy || (m.ficha && m.ficha.hoy)));
   const n = of.completa || 0;
   const todos = of.miembros.every(vino);
   const MAX_FICHAS = 10;

@@ -1,10 +1,12 @@
 // POST /api/v1/liga/puntos — registra una agenda aprobada (Bearer).
-// Cuerpo: { nivelId, tamano, sellos, seg, fallos, pistas, semana? }. El servidor RECALCULA los puntos con
+// Cuerpo: { nivelId, tamano, sellos, seg, fallos, pistas, semana?, ficha? }. ficha: resumen del legajo (api/_lib/ficha.js).
+// Cada agenda aprobada marca la asistencia del día (Montevideo) para la oficina. El servidor RECALCULA los puntos con
 // calcularPuntos (la misma función del cliente) y guarda el MEJOR puntaje por (jugador, agenda, semana):
 // repetir una agenda solo suma si mejora. Idempotente: reenviar la misma partida no cambia nada. Evaluación de desempeño (día 28): ×2, derivado del nivel en el servidor.
 // → { antes: {puesto, puntos}, despues: {puesto, puntos}, liga, partida: { puntos, mejora } }
 import { endpoint, sql, ErrorHttp, autenticar, limitar, entero, tamanoDeNivel, multiplicadorDeNivel, armarLiga, puestoDe, inscribir, cerrarSemanasPendientes } from '../../_lib/comun.js';
 import { calcularPuntos, semanaDe } from '../../../src/js/ranking.js';
+import { limpiarFicha, diaMvd } from '../../_lib/ficha.js';
 
 export default endpoint(['POST'], async (req, { cuerpo }) => {
   await cerrarSemanasPendientes();
@@ -43,6 +45,9 @@ export default endpoint(['POST'], async (req, { cuerpo }) => {
     db`UPDATE inscripciones SET puntos = (SELECT COALESCE(SUM(puntos), 0) FROM partidas WHERE jugador_id = ${yo.id} AND semana = ${s.id})
        WHERE jugador_id = ${yo.id} AND semana = ${s.id}`
   ]);
+  const ficha = limpiarFicha(cuerpo.ficha);
+  if (ficha) await db`UPDATE jugadores SET ficha = ${JSON.stringify(ficha)}::jsonb WHERE id = ${yo.id}`;
+  if (cuerpo.enCola !== true) await db`INSERT INTO asistencia (jugador_id, dia) VALUES (${yo.id}, ${diaMvd()}::date) ON CONFLICT DO NOTHING`;
   const liga = await armarLiga(yo);
   return { antes, despues: puestoDe(liga), liga, partida: { puntos: total, mejora: r.length > 0 } };
 });

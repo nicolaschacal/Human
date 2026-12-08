@@ -98,3 +98,32 @@ CREATE TABLE IF NOT EXISTS denuncias (         -- una por par; con 3 denunciante
 );
 CREATE INDEX IF NOT EXISTS denuncias_denunciado ON denuncias (denunciado);
 ALTER TABLE jugadores ADD COLUMN IF NOT EXISTS nombre_vetado text;  -- último nombre sacado por denuncias (no se puede volver a usar)
+
+-- Oficina: gerente, puestos, despidos, cafés, asistencia diaria y ficha de jugador (aplicado en Neon 2026-12-07)
+ALTER TABLE jugadores ADD COLUMN IF NOT EXISTS ficha jsonb,   -- resumen del legajo que ven los demás (api/_lib/ficha.js)
+  ADD COLUMN IF NOT EXISTS puesto text;                       -- puesto en broma en su oficina (ranking.js PUESTOS)
+ALTER TABLE oficinas ADD COLUMN IF NOT EXISTS gerente uuid REFERENCES jugadores(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS completa integer NOT NULL DEFAULT 0, -- días seguidos con todos fichados (hasta completa_dia)
+  ADD COLUMN IF NOT EXISTS completa_dia text,                   -- último día evaluado ('YYYY-MM-DD', Montevideo)
+  ADD COLUMN IF NOT EXISTS corto jsonb;                         -- { nombre, fecha } de quien cortó la racha
+CREATE TABLE IF NOT EXISTS asistencia (        -- un día por jugador con al menos una agenda aprobada (Montevideo)
+  jugador_id uuid NOT NULL REFERENCES jugadores(id) ON DELETE CASCADE,
+  dia date NOT NULL,
+  PRIMARY KEY (jugador_id, dia)
+);
+CREATE TABLE IF NOT EXISTS despedidos (        -- no pueden volver a entrar a esa oficina
+  oficina_id uuid NOT NULL REFERENCES oficinas(id) ON DELETE CASCADE,
+  jugador_id uuid NOT NULL REFERENCES jugadores(id) ON DELETE CASCADE,
+  fecha timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (oficina_id, jugador_id)
+);
+CREATE TABLE IF NOT EXISTS cafes (             -- café entre compañeros: sin texto, uno por día y por par
+  id bigserial PRIMARY KEY,
+  de uuid NOT NULL REFERENCES jugadores(id) ON DELETE CASCADE,
+  a uuid NOT NULL REFERENCES jugadores(id) ON DELETE CASCADE,
+  dia date NOT NULL,
+  visto boolean NOT NULL DEFAULT false,
+  creado timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (de, a, dia)
+);
+CREATE INDEX IF NOT EXISTS cafes_sin_ver ON cafes (a) WHERE NOT visto;

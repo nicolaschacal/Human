@@ -675,6 +675,7 @@
  "cod.err.codigo-propio": "それはあなた自身の番号です。惜しい。",
  "cod.err.ya-en-oficina": "すでに他の人がいるオフィスに所属しています。",
  "cod.err.oficina-llena": "そのオフィスは満員です。",
+ "cod.err.despedido": "そのオフィスはクビになりました。戻れません。",
  "cod.error": "できませんでした。もう一度お試しください。",
  "busca.titulo": "人事部が人材募集中",
  "busca.texto": "この仕事に向いている人を知っていますか？紹介すれば同じオフィスで働けます。",

@@ -675,6 +675,7 @@
  "cod.err.codigo-propio": "È il tuo fascicolo. Bel tentativo.",
  "cod.err.ya-en-oficina": "Sei già in un ufficio con altre persone.",
  "cod.err.oficina-llena": "Quell'ufficio è pieno.",
+ "cod.err.despedido": "Sei stato licenziato da quell’ufficio. Non puoi rientrare.",
  "cod.error": "Non è andata. Riprova.",
  "busca.titulo": "L'HR cerca personale",
  "busca.texto": "Conosci qualcuno adatto al posto? Raccomandalo e lavorate nello stesso ufficio.",

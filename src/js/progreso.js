@@ -141,6 +141,11 @@ export function rachaDias() {
   return n;
 }
 // Días distintos con presente (logro Empleado del mes) y primer día jugado (fecha de ingreso).
+// Últimos 7 días (el más viejo primero, hoy al final): ¿fichó?
+export function ultimos7() {
+  const set = new Set(estado.dias || []);
+  return Array.from({ length: 7 }, (_, k) => { const f = new Date(); f.setHours(12, 0, 0, 0); f.setDate(f.getDate() - (6 - k)); return set.has(claveDia(f)); });
+}
 export function diasPresentes() { return (estado.dias || []).length; }
 export function primerDia() { return (estado.dias || []).slice().sort()[0] || null; }
 export function mejorRacha() { return Math.max(estado.mejorRacha || 0, rachaDias()); }

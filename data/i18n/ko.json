@@ -675,6 +675,7 @@
  "cod.err.codigo-propio": "당신의 사번이에요. 좋은 시도였어요.",
  "cod.err.ya-en-oficina": "이미 다른 사람이 있는 사무실에 소속되어 있어요.",
  "cod.err.oficina-llena": "그 사무실은 꽉 찼어요.",
+ "cod.err.despedido": "그 사무실에서 해고됐어요. 다시 들어갈 수 없어요.",
  "cod.error": "실패했어요. 다시 시도하세요.",
  "busca.titulo": "인사팀이 인재를 찾습니다",
  "busca.texto": "이 자리에 맞는 사람을 알고 있나요? 추천하면 같은 사무실에서 일해요.",

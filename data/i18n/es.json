@@ -821,6 +821,7 @@
  "cod.err.codigo-propio": "Ese es tu propio legajo. Buen intento.",
  "cod.err.ya-en-oficina": "Ya estás en una oficina con gente.",
  "cod.err.oficina-llena": "Esa oficina está llena.",
+ "cod.err.despedido": "Te despidieron de esa oficina. No podés volver a entrar.",
  "cod.error": "No se pudo. Probá de nuevo.",
  "busca.titulo": "RR.HH. busca personal",
  "busca.texto": "¿Conocés a alguien que sirva para el puesto? Recomendalo y trabajan en la misma oficina.",

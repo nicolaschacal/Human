@@ -675,6 +675,7 @@
  "cod.err.codigo-propio": "That's your own file number. Nice try.",
  "cod.err.ya-en-oficina": "You're already in an office with people.",
  "cod.err.oficina-llena": "That office is full.",
+ "cod.err.despedido": "You were fired from that office. You can’t rejoin it.",
  "cod.error": "Couldn't do it. Try again.",
  "busca.titulo": "HR is hiring",
  "busca.texto": "Know someone who'd fit the role? Refer them and you'll work in the same office.",

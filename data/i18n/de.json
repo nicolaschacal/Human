@@ -675,6 +675,7 @@
  "cod.err.codigo-propio": "Das ist deine eigene Aktennummer. Netter Versuch.",
  "cod.err.ya-en-oficina": "Du bist schon in einem Büro mit Leuten.",
  "cod.err.oficina-llena": "Dieses Büro ist voll.",
+ "cod.err.despedido": "Du wurdest aus diesem Büro entlassen. Du kannst nicht zurück.",
  "cod.error": "Hat nicht geklappt. Versuch es noch mal.",
  "busca.titulo": "Die Personalabteilung sucht Leute",
  "busca.texto": "Kennst du jemanden, der passt? Empfiehl ihn, dann arbeitet ihr im selben Büro.",

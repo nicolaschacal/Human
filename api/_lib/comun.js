@@ -1,6 +1,7 @@
 // Utilidades del servidor de la liga (Vercel Functions + Neon). Ver docs/DISENO.md §9 y §14.
 // Los archivos de api/_lib no son endpoints (Vercel ignora lo que empieza con "_").
 import { neon } from '@neondatabase/serverless';
+import { fichaPublica, diaMvd } from './ficha.js';
 import { createHash, randomBytes } from 'node:crypto';
 import { createRequire } from 'node:module';
 import {
@@ -159,9 +160,10 @@ async function cerrarGrupo(g) {
 // todavía no inscripto que se muestra con 0 puntos (vista previa antes de su primera partida).
 async function tablaGrupo(g, frac, yoId, extra = null) {
   const reales = g.id ? await sql()`
-    SELECT j.id, j.legajo, j.nombre, j.avatar, j.marco, i.puntos, i.orden
+    SELECT j.id, j.legajo, j.nombre, j.avatar, j.marco, j.ficha, j.division, i.puntos, i.orden,
+      EXISTS (SELECT 1 FROM asistencia a WHERE a.jugador_id = j.id AND a.dia = ${diaMvd()}::date) AS hoy
     FROM inscripciones i JOIN jugadores j ON j.id = i.jugador_id WHERE i.grupo_id = ${g.id}` : [];
-  const filas = reales.map(r => fila(r, r.puntos, Number(r.orden), r.id === yoId));
+  const filas = reales.map(r => ({ ...fila(r, r.puntos, Number(r.orden), r.id === yoId), legajo: r.legajo, ficha: r.id === yoId ? null : fichaPublica(r.ficha, r.division, r.hoy) }));
   if (extra) filas.push(fila(extra, 0, Number.MAX_SAFE_INTEGER, true));
   // Nombre visible de los reales: sin nombre propio ('Empleado') el cliente muestra "id" + legajo de 6 cifras.
   const visible = j => (j.nombre === 'Empleado' ? nombreJugadorPorDefecto(j.legajo) : j.nombre).toLowerCase();
@@ -224,7 +226,7 @@ export async function armarLiga(jugador, ahora = Date.now()) {
   return {
     semana: { id: s.id, cierre: s.cierre }, ahora,
     division: { id: div.id, nombre: div.nombre, nivel: g.division, total: DIVISIONES.length },
-    grupo: { numero: g.numero }, inscripto,
+    grupo: { numero: g.numero }, inscripto, fichas: true, // los reales traen ficha: los bots también pueden mostrar la suya
     zonas: zonasDe(g.division),
     jugadores: tabla.map(({ _uuid, orden, ...j }) => j),
     resultadoAnterior: res ? { semana: res.semana, puesto: res.puesto, tipo: res.tipo, de: DIVISIONES[res.de].id, a: DIVISIONES[res.a].id } : null

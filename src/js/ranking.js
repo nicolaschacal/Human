@@ -58,6 +58,8 @@ export function calcularPuntos({ tamano, sellos, seg, fallos = 0, pistas = 0, mu
 // Niveles por nombre (textos en i18n: oficina.nivel.N). La oficina sube de nivel si cumple la meta de la semana; nunca baja.
 export const NIVELES_OFICINA = 7; // 0 Sótano · 1 Cubículos · 2 Open space · 3 Piso 12 · 4 Gerencia · 5 Directorio · 6 Penthouse
 export const TAM_OFICINA = 30;
+// Puestos en broma que el gerente asigna en la oficina (textos en i18n: rol.<id>)
+export const PUESTOS = ['cafe', 'reuniones', 'pausas', 'excel', 'clima', 'pasante', 'sinergia', 'fotocopias'];
 // Puntos por persona que juega esa semana; la meta crece con el nivel. Con menos de 2 personas activas no hay meta.
 export const metaPorPersona = nivel => 2000 + 500 * Math.max(0, nivel);
 export const metaOficina = (nivel, activos) => metaPorPersona(nivel) * Math.max(2, activos);
@@ -300,10 +302,10 @@ export async function obtenerLiga() {
 }
 
 // La UI pasa el total; el desglose (lo que el servidor recalcula) es el último calcularPuntos().
-export async function registrarPuntos(nivelId, puntos, desglose) {
+export async function registrarPuntos(nivelId, puntos, desglose, ficha = null) {
   const dz = desglose || (ultimoDesglose && ultimoDesglose.total === puntos ? ultimoDesglose : null);
   const s = semanaDe();
-  const partida = { nivelId, semana: s.id, ...(dz ? { tamano: dz.tamano, sellos: dz.sellos, seg: dz.seg, fallos: dz.fallos, pistas: dz.pistas } : {}) };
+  const partida = { nivelId, semana: s.id, ...(ficha ? { ficha } : {}), ...(dz ? { tamano: dz.tamano, sellos: dz.sellos, seg: dz.seg, fallos: dz.fallos, pistas: dz.pistas } : {}) };
   // Mejor puntaje por agenda en la semana (igual que el servidor): sirve para la tabla sin red.
   const d0 = leer();
   if (!d0.mejores || d0.mejores.semana !== s.id) d0.mejores = { semana: s.id, niveles: {} };
@@ -321,7 +323,7 @@ export async function registrarPuntos(nivelId, puntos, desglose) {
     return { antes: r.antes, despues: r.despues, liga: r.liga, mejora, delta: Math.max(0, r.despues.puntos - r.antes.puntos) };
   } catch (e) {
     const d = leer();
-    if (dz) { d.cola = (d.cola || []).filter(p => p.semana === s.id).concat([partida]).slice(-50); escribir(d); }
+    if (dz) { d.cola = (d.cola || []).filter(p => p.semana === s.id).concat([{ ...partida, enCola: true }]).slice(-50); escribir(d); }
     const liga = ligaCacheada(d);
     const delta = Math.max(0, Math.round(puntos) - previo);
     const vos = liga.jugadores.find(j => j.esVos);

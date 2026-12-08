@@ -675,6 +675,7 @@
  "cod.err.codigo-propio": "C'est ton propre dossier. Bien essayé.",
  "cod.err.ya-en-oficina": "Tu es déjà dans un bureau avec du monde.",
  "cod.err.oficina-llena": "Ce bureau est complet.",
+ "cod.err.despedido": "Tu as été viré de ce bureau. Tu ne peux pas y revenir.",
  "cod.error": "Échec. Réessaie.",
  "busca.titulo": "Les RH recrutent",
  "busca.texto": "Tu connais quelqu'un pour le poste ? Recommande-le et vous travaillez dans le même bureau.",

@@ -2,6 +2,8 @@ name: Android release (AAB)
 
 # Compila el .aab firmado para Google Play. Se lanza a mano desde la pestaña Actions.
 # Necesita dos secrets: ANDROID_KEYSTORE_BASE64 (el .jks en base64) y ANDROID_KEYSTORE_PASSWORD. Alias: upload (misma contraseña).
+# Si existe el secret PLAY_SERVICE_ACCOUNT_JSON (cuenta de servicio con permiso de "Lanzar en pistas de prueba"),
+# además sube el AAB a Google Play en la pista elegida (por defecto, prueba cerrada) como versión completada.
 on:
   workflow_dispatch:
     inputs:
@@ -9,6 +11,10 @@ on:
         description: "Version name shown to users (e.g. 1.0.1)"
         required: true
         default: "1.0"
+      track:
+        description: "Google Play track to upload to (alpha = closed testing, internal = internal testing). Empty = don't upload"
+        required: false
+        default: "alpha"
 
 jobs:
   build:
@@ -65,3 +71,16 @@ jobs:
           name: humaia-${{ inputs.version_name }}-${{ github.run_number }}
           path: android/app/build/outputs/bundle/release/app-release.aab
           retention-days: 30
+
+      - name: Upload to Google Play
+        if: ${{ inputs.track != '' && env.PLAY_JSON != '' }}
+        env:
+          PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.nicolaschacal.humaia
+          releaseFiles: android/app/build/outputs/bundle/release/app-release.aab
+          track: ${{ inputs.track }}
+          releaseName: ${{ inputs.version_name }} (${{ github.run_number }})
+          status: completed

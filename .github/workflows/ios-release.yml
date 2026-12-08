@@ -122,6 +122,9 @@ jobs:
             CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
             archive
 
+      - name: Fix privacy manifests (ITMS-91064)
+        run: python3 tools/privacidad-ios.py "$ARCHIVE_PATH/Products/Applications/App.app" ios/App/App/PrivacyInfo.xcprivacy
+
       - name: Export IPA
         env:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}

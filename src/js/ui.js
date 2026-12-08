@@ -27,6 +27,7 @@ import { sonar, iniciarSonido } from './sonido.js';
 import { vibrar } from './haptica.js';
 import { ajuste, cambiarAjuste } from './ajustes.js';
 import { pedirPermisoAvisos, pedirPermisoSiFalta, cancelarAvisos } from './avisos.js';
+import { activarPush, desactivarPush } from './push.js';
 import { guardarPartida, borrarPartida, restaurarPartida, hayPartida } from './guardada.js';
 import {
   info, suscribirLegajo, sumarLlamado, reeducar, borrarMarca, legajoLleno, formatoCuenta, MAX_OPORTUNIDADES
@@ -337,8 +338,8 @@ function abrirAjustes() {
     const clave = b.dataset.ajuste;
     let v = cambiarAjuste(clave, !ajuste(clave));
     if (clave === 'avisos') {
-      if (v) pedirPermisoAvisos().then(ok => { if (!ok) { cambiarAjuste('avisos', false); b.setAttribute('aria-checked', 'false'); aviso(t('ajustes.avisosNo')); } });
-      else cancelarAvisos();
+      if (v) pedirPermisoAvisos().then(ok => { if (!ok) { cambiarAjuste('avisos', false); b.setAttribute('aria-checked', 'false'); aviso(t('ajustes.avisosNo')); } else activarPush(irAOficina); });
+      else { cancelarAvisos(); desactivarPush(); }
     }
     b.setAttribute('aria-checked', String(v));
     sonar('interruptor', v);
@@ -517,6 +518,9 @@ const ICO_BANDERA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" 
 const ICO_BLOQUEO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/></svg>';
 
 // Pestaña Oficina: con compañeros, la oficina; sola o sin oficina, la invitación a armar una.
+// Desde un aviso push de café: abre la pestaña Oficina.
+export function irAOficina() { try { pantallaOficinaTab(); } catch (e) { /* nada */ } }
+
 function pantallaOficinaTab() {
   if (tieneEquipo(oficinaCache())) pantallaOficina(); else pantallaOficinaVacia();
 }
@@ -2116,7 +2120,7 @@ function pantallaJuego(mi, ni) {
     // Se registra ya (aunque el jugador no abra el ranking); la pantalla del ranking espera la respuesta.
     const nuevoDia = registrarDia(); // antes de mandar la ficha: hoy ya cuenta
     const registro = registrarPuntos(nivel.id, puntos.total, undefined, fichaPropia()).catch(e => { console.warn('Ranking no disponible', e); return null; });
-    if (nuevoDia) pedirPermisoSiFalta();
+    if (nuevoDia) pedirPermisoSiFalta().then(() => activarPush(irAOficina));
     // Precisión: casillas resueltas a mano (sin dadas ni pistas) contra errores.
     let aciertos = 0;
     for (let r = 0; r < p.n; r++) for (let c = 0; c < p.n; c++) if (p.celdas[r][c].estado !== 'dada') aciertos++;

@@ -2,7 +2,8 @@
 import { cargarDatos } from './datos.js';
 import { cargarProgreso } from './progreso.js';
 import { cargarLegajo } from './legajo.js';
-import { iniciarUI, iniciarAtras, pantallaMapa, entrarANivel, avisoPendienteInicio, enlaceReferidoAbierto } from './ui.js';
+import { iniciarUI, iniciarAtras, pantallaMapa, entrarANivel, avisoPendienteInicio, enlaceReferidoAbierto, irAOficina } from './ui.js';
+import { activarPush } from './push.js';
 import { iniciarGuardadoNube } from './cuenta.js';
 import { leerInstallReferrer, leerReferidoPortapapeles, escucharEnlacesReferido } from './oficina.js';
 import { demoActivo, sembrarDemo, ejecutarDemo } from './demo.js';
@@ -19,6 +20,7 @@ async function arrancar() {
   iniciarAtras(); // botón atrás de Android (solo en la app)
   iniciarAnuncios(); // consentimiento (UMP) + AdMob: solo en la app
   iniciarAvisos(); // notificaciones de MAIA: solo en la app de Capacitor
+  activarPush(irAOficina); // aviso de café (push): solo si ya hay permiso de avisos
   iniciarGuardadoNube(); // con cuenta de Google: sube el progreso al salir del juego
   escucharEnlacesReferido(() => setTimeout(enlaceReferidoAbierto, 1200)); // enlace /r/N con el juego instalado
   leerInstallReferrer(); // ¿lo recomendó alguien? (Install Referrer de Google Play, una sola vez)

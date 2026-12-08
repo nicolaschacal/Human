@@ -121,3 +121,15 @@ CREATE TABLE IF NOT EXISTS cafes (             -- café entre compañeros: sin t
   UNIQUE (de, a, dia)
 );
 CREATE INDEX IF NOT EXISTS cafes_sin_ver ON cafes (a) WHERE NOT visto;
+
+-- Notificaciones push (aviso de café). Un token por teléfono; se borra si el servicio lo da por muerto. (aplicado en Neon 2026-12-08)
+CREATE TABLE IF NOT EXISTS push_tokens (
+  token text PRIMARY KEY,
+  jugador_id uuid NOT NULL REFERENCES jugadores(id) ON DELETE CASCADE,
+  plataforma text NOT NULL,                    -- ios | android
+  idioma text NOT NULL DEFAULT 'es',
+  zona text,                                    -- zona horaria del teléfono (no se avisa de noche)
+  creado timestamptz NOT NULL DEFAULT now(),
+  actualizado timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS push_tokens_jugador ON push_tokens (jugador_id);

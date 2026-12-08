@@ -17,6 +17,7 @@
 import { endpoint, sql, ErrorHttp, autenticar, limitar, entero, nombrePublico } from '../_lib/comun.js';
 import { semanaDe, nombreJugadorPorDefecto, NIVELES_OFICINA, TAM_OFICINA, metaOficina, PUESTOS } from '../../src/js/ranking.js';
 import { fichaPublica, diaMvd } from '../_lib/ficha.js';
+import { avisar, textoCafe } from '../_lib/push.js';
 
 const nombreDe = j => (nombrePublico(j.nombre) === 'Empleado' ? nombreJugadorPorDefecto(j.legajo) : j.nombre);
 const semanaAnterior = (ahora = Date.now()) => semanaDe(semanaDe(ahora).inicio - 1).id;
@@ -150,8 +151,10 @@ async function miembroComoGerente(yo, id) {
 async function mandarCafe(yo, id) {
   const otro = await companero(yo, id);
   if (otro.id === yo.id) throw new ErrorHttp(422, 'no-a-vos');
-  await sql()`INSERT INTO cafes (de, a, dia) VALUES (${yo.id}, ${otro.id}, ${diaMvd()}::date) ON CONFLICT (de, a, dia) DO NOTHING`;
+  const nuevo = await sql()`INSERT INTO cafes (de, a, dia) VALUES (${yo.id}, ${otro.id}, ${diaMvd()}::date) ON CONFLICT (de, a, dia) DO NOTHING RETURNING id`;
   await sql()`DELETE FROM cafes WHERE creado < now() - interval '14 days'`;
+  // Aviso push a quien lo recibe (si tiene avisos activados y no es de noche donde está). Solo el primero del día.
+  if (nuevo.length) await avisar(otro.id, idioma => ({ ...textoCafe(idioma, nombreDe(yo)), datos: { tipo: 'cafe' }, tag: 'cafe' }));
 }
 
 export default endpoint(['GET', 'POST'], async (req, { cuerpo }) => {

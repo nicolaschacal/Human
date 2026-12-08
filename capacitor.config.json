@@ -38,6 +38,13 @@
         "apple": true,
         "twitter": false
       }
+    },
+    "PushNotifications": {
+      "presentationOptions": [
+        "badge",
+        "sound",
+        "alert"
+      ]
     }
   },
   "server": {

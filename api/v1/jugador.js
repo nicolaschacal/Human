@@ -56,7 +56,31 @@ export async function denunciar(yo, ref) {
 
 import { revocarApple } from '../_lib/apple.js';
 
+// POST { accion: 'push', token, plataforma: 'ios'|'android', idioma, zona } (Bearer) — guarda el token de notificaciones
+// de este teléfono (avisos de la app: café de un compañero). token: null → { accion: 'push', anterior } lo borra
+// (el jugador apagó los avisos). Un token es de un solo jugador: si ya estaba con otro, pasa a este.
+async function registrarPush(yo, c) {
+  const plataforma = c.plataforma === 'ios' ? 'ios' : c.plataforma === 'android' ? 'android' : null;
+  const valido = t => typeof t === 'string' && /^[\w:.\-]{20,4096}$/.test(t);
+  if (c.token === null) {
+    if (valido(c.anterior)) await sql()`DELETE FROM push_tokens WHERE token = ${c.anterior} AND jugador_id = ${yo.id}`;
+    return { ok: true };
+  }
+  if (!plataforma || !valido(c.token)) throw new ErrorHttp(422, 'token-invalido');
+  const idioma = typeof c.idioma === 'string' && /^[a-z]{2}$/.test(c.idioma) ? c.idioma : 'es';
+  const zona = typeof c.zona === 'string' && /^[A-Za-z_]+(\/[A-Za-z0-9_+\-]+){0,2}$/.test(c.zona) ? c.zona : null;
+  await sql()`INSERT INTO push_tokens (token, jugador_id, plataforma, idioma, zona) VALUES (${c.token}, ${yo.id}, ${plataforma}, ${idioma}, ${zona})
+    ON CONFLICT (token) DO UPDATE SET jugador_id = EXCLUDED.jugador_id, plataforma = EXCLUDED.plataforma, idioma = EXCLUDED.idioma, zona = EXCLUDED.zona, actualizado = now()`;
+  if (valido(c.anterior) && c.anterior !== c.token) await sql()`DELETE FROM push_tokens WHERE token = ${c.anterior} AND jugador_id = ${yo.id}`;
+  return { ok: true };
+}
+
 export default endpoint(['POST', 'DELETE'], async (req, { cuerpo }) => {
+  if (req.method === 'POST' && cuerpo.accion === 'push') {
+    const yo = await autenticar(req);
+    await limitar(`push|${yo.id}`, 10);
+    return registrarPush(yo, cuerpo);
+  }
   if (req.method === 'POST' && cuerpo.accion === 'denunciar') {
     const yo = await autenticar(req);
     await limitar(`denuncia|${yo.id}`, 10);

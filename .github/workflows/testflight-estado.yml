@@ -1,0 +1,20 @@
+name: TestFlight status
+
+# Solo lectura: estado de las últimas compilaciones (procesamiento, revisión beta) y de los grupos.
+on: workflow_dispatch
+
+jobs:
+  estado:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: node tools/testflight-estado.mjs

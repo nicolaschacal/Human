@@ -29,9 +29,10 @@ function escribir(d) {
 
 // { vinculada, proveedor: 'apple'|'google'|null, desde }
 // #demo-cuenta (solo web): se ven los botones y se puede alternar "sin cuenta / con cuenta" (window.__demoCuenta).
-const demoCuenta = () => { try { return !window.Capacitor && location.hash === '#demo-cuenta'; } catch (e) { return false; } };
+// Vale para cualquier demo web (#demo-…): Ajustes › Guardar progreso trae arriba el selector sin cuenta / Google / Apple.
+const demoCuenta = () => { try { return !window.Capacitor && /^#demo-/.test(location.hash); } catch (e) { return false; } };
 export function estadoCuenta() {
-  if (demoCuenta()) return window.__demoCuenta === 'google' ? { vinculada: true, proveedor: 'google', desde: null } : { vinculada: false, proveedor: null, desde: null };
+  if (demoCuenta()) return window.__demoCuenta ? { vinculada: true, proveedor: window.__demoCuenta, desde: null } : { vinculada: false, proveedor: null, desde: null };
   const d = leer();
   return { vinculada: !!(d && d.proveedor), proveedor: (d && d.proveedor) || null, desde: (d && d.desde) || null };
 }

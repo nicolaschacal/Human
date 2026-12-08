@@ -8,7 +8,7 @@ export const NOMBRE_DEFECTO = 'Empleado';
 function nuevo() {
   return {
     legajo: 1000 + Math.floor(Math.random() * 9000), // se genera una sola vez: "LEGAJO N° 00xxxx"
-    nombre: NOMBRE_DEFECTO, avatar: 'maia', marco: 'ninguno',
+    nombre: NOMBRE_DEFECTO, avatar: 'maia', marco: 'ninguno', // 'maia' = todavía sin foto de legajo (MAIA pide armarla)
     creado: Date.now(), divisionMax: 0,
     marcas: {},          // { sinPistas, madrugador, horasExtra }: hitos de partidas sueltas
     logrosVistos: null   // null = todavía no se tomó la línea base (no festeja lo ya ganado)

@@ -12,7 +12,7 @@ import { oficinaCache, tieneEquipo, esUltimoNivel, obtenerOficina, unirseOficina
 import {
   estrellasDe, registrarVictoria, tutorialVisto, marcarTutorial, inicioVisto, marcarInicio, memoVisto, marcarMemo,
   mundoDesbloqueado, nivelDesbloqueado, siguientePendiente, sumarKPI, kpiTotal,
-  registrarDia, rachaDias, mejorRacha, calendarioAsistencia, presenteHoy, primerDia, agendasGanadas } from './progreso.js';
+  registrarDia, rachaDias, mejorRacha, calendarioAsistencia, presenteHoy, primerDia, agendasGanadas, diasPresentes } from './progreso.js';
 import { AVATARES, MARCOS, avatarHTML, marcoPorId, nombreAvatar, nombreMarco } from './avatares.js';
 import { claveJugador, estaBloqueado, alternarBloqueo, yaDenunciado, denunciarNombre } from './moderacion.js';
 import { nombreInapropiado } from './filtro-nombres.js';
@@ -87,7 +87,7 @@ export function iniciarUI(datos, app) {
 const PESTANAS = [
   { id: 'agendas', txt: 'nav.agendas', ico: 'calendario', ir: () => pantallaMapa(pisoVisto == null ? undefined : pisoVisto) },
   { id: 'liga', txt: 'nav.liga', ico: 'trofeo', ir: () => pantallaRanking({}) },
-  { id: 'asistencia', txt: 'nav.asistencia', ico: 'asistencia', ir: () => pantallaRacha() },
+  { id: 'oficina', txt: 'nav.oficina', ico: 'oficina', ir: () => pantallaOficinaTab() },
   { id: 'legajo', txt: 'nav.legajo', ico: 'perfil', ir: () => pantallaPerfil() }
 ];
 let nav = null, pestanaActual = null;
@@ -99,7 +99,7 @@ function crearNav() {
   nav.innerHTML = '<span class="nav-pastilla" aria-hidden="true"></span>' + PESTANAS.map(p => `
     <button class="nav-tab" data-tab="${p.id}">
       <span class="nav-ico">${ICONO[p.ico]}</span><span class="nav-txt">${t(p.txt)}</span>
-      ${p.id === 'liga' ? '<span class="nav-insignia amarilla" hidden></span>' : p.id === 'asistencia' ? '<span class="nav-insignia verde" hidden></span>' : ''}
+      ${p.id === 'liga' ? '<span class="nav-insignia amarilla" hidden></span>' : p.id === 'legajo' ? '<span class="nav-insignia verde" hidden></span>' : p.id === 'oficina' ? '<span class="nav-insignia punto" hidden></span>' : ''}
     </button>`).join('');
   raiz.appendChild(nav);
   nav.addEventListener('click', ev => {
@@ -147,6 +147,8 @@ function ponerInsignia(nodo, texto) {
 async function actualizarInsignias() {
   const r = rachaDias();
   ponerInsignia(nav.querySelector('.nav-insignia.verde'), r > 0 ? String(r) : '');
+  const pto = nav.querySelector('.nav-insignia.punto');
+  if (pto) pto.hidden = !avisoOficina(oficinaCache());
   try {
     const liga = await obtenerLiga();
     const i = liga.jugadores.findIndex(j => j.esVos);
@@ -511,6 +513,42 @@ const ICO_OFICINA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" 
 const ICO_BANDERA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h11l-2 4 2 4H5"/></svg>';
 const ICO_BLOQUEO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/></svg>';
 
+// Pestaña Oficina: con compañeros, la oficina; sola o sin oficina, la invitación a armar una.
+function pantallaOficinaTab() {
+  if (tieneEquipo(oficinaCache())) pantallaOficina(); else pantallaOficinaVacia();
+}
+// Hay algo para ver en la oficina: un café sin abrir, o ya fichaste y falta alguien.
+function avisoOficina(datos) {
+  if (!tieneEquipo(datos)) return false;
+  const of = datos.oficina;
+  if (cafesNuevos(of).length) return true;
+  return presenteHoy() && of.miembros.some(m => !m.esVos && !(m.ficha && m.ficha.hoy) && !estaBloqueado(claveJugador(m)));
+}
+function pantallaOficinaVacia() {
+  const fila = (ico, clase, txt) => `<li><span class="perfil-ico ${clase}">${ico}</span><span>${txt}</span></li>`;
+  const el = montar(`
+    <header class="perfil-cab sube">
+      <span class="etiqueta">${t('rrhh')} · ${t('ofv.cab')}</span>
+      <h1>${t('ofv.tit')}</h1>
+    </header>
+    <div class="ofv-maia pop">${maia('sospechosa', 'flota', 120)}</div>
+    <p class="ofv-texto sube" style="--del:120ms">${t('ofv.texto')}</p>
+    <ul class="novedad-lista ofv-lista sube" style="--del:200ms">
+      ${fila(ICO_OFICINA, 'd-racha', t('ofv.b1'))}
+      ${fila(ICONO.check, 'd-agendas', t('ofv.b2'))}
+      ${fila(ICO_CAFE, 'd-sellos', t('ofv.b3'))}
+    </ul>
+    <div class="espaciador"></div>
+    <div class="botones sube" style="--del:300ms">
+      <button class="boton boton-primario recomendar">${ICO_COMPARTIR}${t('oficina.recomendar')}</button>
+      <p class="guardar-nota">${t('ofv.nota')}</p>
+    </div>`, 'oficina-vacia', { pestana: 'oficina' });
+  el.querySelector('.recomendar').addEventListener('click', () => abrirRecomendar());
+  let vivo = true;
+  limpiezas.push(() => { vivo = false; });
+  obtenerOficina().then(d => { if (vivo && tieneEquipo(d)) pantallaOficina(); });
+}
+
 function pantallaOficina() {
   const yo = perfil();
   const el = montar(`
@@ -518,30 +556,32 @@ function pantallaOficina() {
       <span class="etiqueta rk-etiqueta"><span class="rk-liga of-cab-txt"></span></span>
       <h1 class="of-nivel"></h1>
       <p class="rk-cierre-txt"></p>
-      <div class="seg-slot"></div>
       <div class="meta-slot"></div>
     </header>
+    <div class="ao-slot"></div>
     <ol class="rk-lista" aria-label="${t('oficina.pestana')}"></ol>
     <div class="botones of-botones">
       <button class="boton boton-primario of-boton recomendar">${ICO_COMPARTIR}${t('oficina.recomendar')}</button>
       <button class="boton boton-fantasma salir">${t('oficina.salir')}</button>
-    </div>`, 'ranking rk-pestana oficina', { pestana: 'liga' });
+    </div>`, 'ranking rk-pestana oficina', { pestana: 'oficina' });
   let vivo = true;
   limpiezas.push(() => { vivo = false; });
   const liga = ligaGuardada();
   const divNombre = liga ? nombreDivisionId(liga.division.id, liga.division.nombre) : nombreDivision(0);
-  el.querySelector('.seg-slot').innerHTML = segLigaHTML('oficina', divNombre);
-  el.querySelector('.seg-grupo').addEventListener('click', () => { sonar('tap'); pantallaRanking({}); });
+
   el.querySelector('.recomendar').addEventListener('click', () => abrirRecomendar());
   el.querySelector('.salir').addEventListener('click', confirmarSalirOficina);
   const pintar = datos => {
     if (!vivo) return;
     const of = datos && datos.oficina;
-    if (!of) { pantallaRanking({}); return; }
+    if (!tieneEquipo(datos)) { pantallaOficinaVacia(); return; }
     el.querySelector('.of-cab-txt').textContent = t('oficina.cab', { n: tn('oficina.personas', of.miembros.length).toUpperCase() });
     el.querySelector('.of-nivel').textContent = nombreNivelOficina(of.nivel);
     el.querySelector('.rk-cierre-txt').textContent = t('oficina.cierre', { t: formatoCierre(of.cierre - Date.now()) });
     el.querySelector('.meta-slot').innerHTML = metaOficinaHTML(of);
+    el.querySelector('.ao-slot').innerHTML = asistenciaOficinaHTML(datos, { enOficina: true });
+    conectarAsistenciaOficina(el);
+    actualizarInsignias();
     miembros = of.miembros;
     pintarMiembros();
   };
@@ -669,6 +709,7 @@ function confirmarSalirOficina() {
 
 // Botones "Mi grupo / Mi oficina" en la pestaña Liga (solo con oficina de 2+ personas)
 function ponerSegLiga(el, divNombre, datos) {
+  return; // la oficina tiene su propia pestaña
   const slot = el.querySelector('.seg-slot');
   if (!slot || !tieneEquipo(datos)) return;
   slot.innerHTML = segLigaHTML('grupo', divNombre);
@@ -2688,7 +2729,7 @@ function calendarioHTML(celdas, del = 200) {
 }
 
 function pantallaRacha({ alSeguir = null, celebrar = false } = {}) {
-  const conOficina = !alSeguir && tieneEquipo(oficinaCache());
+  const conOficina = false; // la asistencia de la oficina vive en la pestaña Oficina
   const dias = rachaDias();
   const desde = celebrar ? Math.max(0, dias - 1) : dias;
   const chispas = Array.from({ length: 10 }, (_, k) => `<i style="--a:${k * 36}deg"></i>`).join('');
@@ -2708,7 +2749,7 @@ function pantallaRacha({ alSeguir = null, celebrar = false } = {}) {
       <div class="asistencia-cab"><span>${t('racha.registro')}</span><span>${t('racha.semanas')}</span></div>
       ${calendarioHTML(calendarioAsistencia())}
     </section>
-    ${asistenciaOficinaHTML(oficinaCache()) || `<p class="lema sube" style="--del:500ms">${t('racha.lema').replace(/<g>(.*?)<\/g>/, '<span class="verde">$1</span>').replace(/<v>(.*?)<\/v>/, '<span class="violeta">$1</span>')}</p>`}
+    ${`<p class="lema sube" style="--del:500ms">${t('racha.lema').replace(/<g>(.*?)<\/g>/, '<span class="verde">$1</span>').replace(/<v>(.*?)<\/v>/, '<span class="violeta">$1</span>')}</p>`}
     <div class="espaciador"></div>
     ${alSeguir ? `<div class="botones sube" style="--del:420ms"><button class="boton boton-primario seguir">${t('inicio.seguir')}</button></div>` : ''}`,
   conOficina ? 'racha con-oficina' : 'racha', { pestana: alSeguir ? null : 'asistencia' });
@@ -2731,7 +2772,7 @@ function pantallaRacha({ alSeguir = null, celebrar = false } = {}) {
 
 // Asistencia de la oficina (pestaña Asistencia): días seguidos en que fichó toda la oficina, quién fichó hoy
 // y un café para el que falta. Solo con oficina de 2+ personas. of.completa: lo calcula el servidor.
-function asistenciaOficinaHTML(datos) {
+function asistenciaOficinaHTML(datos, { enOficina = false } = {}) {
   if (!tieneEquipo(datos)) return '';
   const of = datos.oficina;
   const yo = perfil();
@@ -2758,7 +2799,7 @@ function asistenciaOficinaHTML(datos) {
   const corto = of.corto && of.corto.nombre ? t('aof.corto', { n: of.corto.nombre, f: fechaCorta(new Date(of.corto.fecha + 'T12:00:00')) }) : '';
   return `
     <section class="tarjeta-gris asistencia-of sube" style="--del:380ms">
-      <div class="asistencia-cab"><span>${t('aof.cab')}</span><span>${esc(nombreNivelOficina(of.nivel))}</span></div>
+      <div class="asistencia-cab"><span>${t(enOficina ? 'aof.cabHoy' : 'aof.cab')}</span>${enOficina ? '' : `<span>${esc(nombreNivelOficina(of.nivel))}</span>`}</div>
       <div class="ao-total"><b>${fmtNum(n)}</b><span>${tn('aof.dias', n)}</span></div>
       <p class="ao-regla">${t(todos ? 'aof.todos' : 'aof.regla', { n: n + 1 })}</p>
       <ul class="ao-grilla">${filas}</ul>
@@ -2775,7 +2816,7 @@ function conectarAsistenciaOficina(el) {
     const m = datos && datos.oficina && datos.oficina.miembros.find(x => String(x.id) === bt.dataset.id);
     if (!m) return;
     sonar('tap'); vibrar('tap');
-    abrirFichaMiembro(m, () => { const sec = el.querySelector('.asistencia-of'); if (sec) { sec.outerHTML = asistenciaOficinaHTML(oficinaCache()).replace(' sube"', '"'); conectarAsistenciaOficina(el); } });
+    abrirFichaMiembro(m, () => { const of2 = oficinaCache(); if (el.querySelector('.ao-slot')) { pantallaOficinaTab(); return; } const sec = el.querySelector('.asistencia-of'); if (sec) { sec.outerHTML = asistenciaOficinaHTML(of2).replace(' sube"', '"'); conectarAsistenciaOficina(el); } });
   }));
   el.querySelectorAll('.ao-cafe').forEach(b => b.addEventListener('click', async () => {
     const datos = oficinaCache();
@@ -2787,7 +2828,7 @@ function conectarAsistenciaOficina(el) {
     sonar('sello'); vibrar('exito');
     aviso(t('cafe.enviadoAviso', { n: m.nombre }));
     const sec = el.querySelector('.asistencia-of');
-    if (sec) { sec.outerHTML = asistenciaOficinaHTML(oficinaCache()).replace(' sube"', '"'); conectarAsistenciaOficina(el); }
+    if (sec) { sec.outerHTML = asistenciaOficinaHTML(oficinaCache(), { enOficina: !!el.querySelector('.ao-slot') }).replace(' sube"', '"'); conectarAsistenciaOficina(el); }
   }));
 }
 
@@ -2916,24 +2957,29 @@ function pantallaPerfil() {
       </div>
       ${codigoBarras(numeroLegajo())}
     </section>
+    <section class="tarjeta-gris asistencia leg-asis sube" style="--del:140ms">
+      <div class="leg-asis-cab">
+        <span class="racha-insignia">${ICONO.check}</span>
+        <div class="fh-asist-txt"><b>${fmtNum(rachaDias())}</b><span>${tn('racha.sinFaltar', rachaDias())}</span></div>
+        <span class="racha-mejor">${t('racha.mejor', { d: tn('racha.dia', mejorRacha(), { n: mejorRacha() }) })}</span>
+      </div>
+      <div class="asistencia-cab"><span>${t('racha.registro')}</span><span>${t('racha.semanas')}</span></div>
+      ${calendarioHTML(calendarioAsistencia())}
+    </section>
     <section class="perfil-datos">
       ${dato('d-sellos', ICONO.estrella, sellos, t('perfil.sellos'), 0)}
       ${dato('d-agendas', ICONO.calendario, hechas, tn('perfil.agendas', hechas), 1)}
-      ${dato('d-racha', ICONO.check, mejorRacha(), t('perfil.mejorRacha'), 2)}
+      ${dato('d-racha', ICONO.check, fmtNum(diasPresentes()), t('ficha.dias'), 2)}
       ${dato('d-kpi', ICONO.rayo, fmtNum(kpiTotal()), t('perfil.productividad'), 3)}
     </section>
-    ${tarjetaOficinaHTML(oficinaCache())}
     <div class="logros-cab sube" style="--del:260ms"><span>${t('perfil.logros', { a: ganados, b: logros.length })}</span><button class="ver-todos">${t('perfil.verTodos')}</button></div>
     <section class="logros-grilla" aria-label="${t('perfil.logrosAria')}">${vista.map(logroHTML).join('')}</section>`, 'perfil', { pestana: 'legajo' });
   let vivo = true;
   limpiezas.push(() => { vivo = false; });
   el.querySelector('.cred-editar').addEventListener('click', abrirEditarCredencial);
   el.querySelector('.ver-todos').addEventListener('click', abrirLogros);
-  conectarTarjetaOficina(el);
   obtenerOficina().then(datos => {
     if (!vivo || !datos) return;
-    const tj = el.querySelector('.of-tarjeta');
-    if (tj) { tj.outerHTML = tarjetaOficinaHTML(datos).replace(' sube"', '"'); conectarTarjetaOficina(el); }
     revisarOficina(datos);
   });
   obtenerLiga().then(liga => {

@@ -719,7 +719,7 @@
  "novOf.tit": "New in your office",
  "novOf.ficha": "Tap a coworker to see their file: days without missing, stamps and achievements.",
  "novOf.cafe": "If someone hasn't clocked in, send them a coffee. One a day, no words.",
- "novOf.asist": "In Attendance you can see if the whole office showed up.",
+ "novOf.asist": "At the top you see who clocked in today and how many days the whole office showed up. Your attendance is now in your File.",
  "aof.cab": "OFFICE ATTENDANCE",
  "aof.dias.1": "day with the whole office in",
  "aof.dias.n": "days with the whole office in",
@@ -751,5 +751,14 @@
  "desp.tit": "Fire {n}?",
  "desp.txt": "They leave your office and can't come back with your link. They keep playing in their league.",
  "desp.ok": "FIRE",
- "desp.aviso": "{n} was fired. HR already printed the letter."
+ "desp.aviso": "{n} was fired. HR already printed the letter.",
+ "nav.oficina": "Office",
+ "aof.cabHoy": "TODAY'S ATTENDANCE",
+ "ofv.cab": "TRANSFERS",
+ "ofv.tit": "Your office",
+ "ofv.texto": "You work alone. HR considers it inefficient. Refer someone and set up an office.",
+ "ofv.b1": "Pool your productivity and move up floors: from the Basement to the Penthouse.",
+ "ofv.b2": "See who clocked in today and how many days the whole office showed up.",
+ "ofv.b3": "Send coffee when someone hasn't clocked in. One a day, no words.",
+ "ofv.nota": "Whoever joins with your link becomes part of your office."
 }

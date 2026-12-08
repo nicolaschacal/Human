@@ -1017,3 +1017,22 @@ button:focus-visible { outline: 3px solid var(--R); outline-offset: 2px; }
 .racha.con-oficina .dia { width: 32px; height: 32px; font-size: 11px; }
 .racha.con-oficina .asistencia-of { padding: 12px 14px 12px; gap: 8px; }
 .racha.con-oficina .ao-total b { font-size: 28px; }
+.nav-insignia.punto { min-width: 12px; width: 12px; height: 12px; padding: 0; top: 6px; right: calc(50% - 20px); background: #F2545B; box-shadow: 0 0 0 2px var(--papel); }
+/* Pestaña Oficina */
+.oficina { overflow-y: auto; }
+.oficina .rk-lista { flex-shrink: 0; }
+.oficina .ao-slot:empty { display: none; }
+.oficina .asistencia-of { margin-top: 2px; }
+.oficina-vacia { gap: 14px; overflow-y: auto; }
+.ofv-maia { align-self: center; margin-top: 4px; }
+.ofv-texto { margin: 0; text-align: center; font-size: 17px; font-weight: 800; color: var(--texto-2); line-height: 1.4; }
+.ofv-lista { margin: 4px 0 0; }
+.oficina-vacia .botones { display: flex; flex-direction: column; gap: 6px; }
+.oficina-vacia .guardar-nota { text-align: center; }
+/* Legajo: asistencia */
+.leg-asis { align-items: stretch; flex-shrink: 0; padding: 14px 14px 12px; gap: 10px; }
+.leg-asis-cab { display: flex; align-items: center; gap: 12px; }
+.leg-asis-cab .racha-insignia { width: 42px; height: 42px; }
+.leg-asis-cab .racha-insignia > svg { width: 22px; height: 22px; }
+.leg-asis-cab .racha-mejor { font-size: 12px; text-align: right; }
+.oficina .rk-lista { flex: none; overflow: visible; max-height: none; }

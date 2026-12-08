@@ -1,4 +1,5 @@
-// Ganchos de demo para la página de revisión de diseño (solo web). Se activan con #demo-cal, #demo-intro o #demo-win.
+// Ganchos de demo para la página de revisión de diseño (solo web). Se activan con #demo-cal, #demo-intro, #demo-win,
+// #demo-oficina o #demo-premios.
 // No hacen nada en la app de Capacitor ni sin ese hash.
 import { cambiarAjuste } from './ajustes.js';
 
@@ -56,6 +57,8 @@ function sembrarOficina(datos) {
 // Meses 1 a 5 hechos y mes 6 hasta el día 24, todo con 3 sellos; tutorial y memos vistos; sin sonido.
 export function sembrarDemo(datos) {
   if (location.hash === '#demo-oficina') { sembrarOficina(datos); return; }
+  // #demo-premios: la misma oficina, recién sembrada cada vez, y gana la agenda del día 7 sola (victoria → liga → premios)
+  if (location.hash === '#demo-premios') { try { localStorage.removeItem('human.demoOficina.v7'); } catch (e) { /* nada */ } sembrarOficina(datos); return; }
   const estrellas = {};
   (datos.niveles.mundos || []).forEach((m, mi) => {
     m.niveles.forEach(nv => { if (mi < 5 || (mi === 5 && nv.n <= 24)) estrellas[nv.id] = 3; });
@@ -80,7 +83,16 @@ export function ejecutarDemo({ pantallaMapa, entrarANivel }) {
   };
   tras(() => {
     if (modo === 'intro') entrarANivel(MES6, DIA28);
-    else if (modo === 'win') {
+    else if (modo === 'premios') {
+      setTimeout(() => {
+        document.querySelectorAll('.capa .ok').forEach(b => b.click()); // café / novedades
+        setTimeout(() => {
+          entrarANivel(0, 6);
+          setTimeout(() => { const ok = document.querySelector('.capa-modal .ok, .capa .ok'); if (ok) ok.click(); setTimeout(() => { if (window.__human) window.__human.ganar(); listo(); }, 400); }, 700);
+        }, 500);
+      }, 900);
+      return;
+    } else if (modo === 'win') {
       entrarANivel(MES6, DIA28);
       setTimeout(() => {
         const ok = document.querySelector('.capa-modal .ok');

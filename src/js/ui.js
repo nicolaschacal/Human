@@ -22,7 +22,7 @@ import { estadoLogros, revisarLogros, iconoLogro, LOGROS } from './logros.js';
 import { cafeEnviadoHoy, mandarCafe, cafesNuevos, marcarCafesVistos } from './cafe.js';
 import { estaObservado, alternarObservado, cambiosObservados, MAX_OBSERVADOS } from './observacion.js';
 import { demoActivo } from './demo.js';
-import { estadoCuenta, iniciarSesion, eliminarCuenta, disponible, muestraApple, guardarEnNube } from './cuenta.js';
+import { estadoCuenta, iniciarSesion, eliminarCuenta, cerrarSesion, disponible, muestraApple, guardarEnNube } from './cuenta.js';
 import { sonar, iniciarSonido } from './sonido.js';
 import { vibrar } from './haptica.js';
 import { ajuste, cambiarAjuste } from './ajustes.js';
@@ -1021,6 +1021,7 @@ function abrirGuardar() {
       <p>${c.vinculada ? t('guardar.vinculada', { prov: c.proveedor === 'apple' ? 'Apple' : 'Google' }) : t('guardar.invita')}</p>
       ${muestraApple() ? `<button class="boton boton-apple" data-prov="apple">${LOGO_APPLE}${t('guardar.apple')}</button>` : ''}
       ${muestraApple() && !disponible('google') ? '' : `<button class="boton boton-google" data-prov="google">${LOGO_GOOGLE}${t('guardar.google')}</button>`}
+      ${c.vinculada ? `<button class="boton boton-fantasma guardar-salir">${t('sesion.cerrar')}</button>` : ''}
       <button class="guardar-eliminar">${t('guardar.eliminar')}</button>
       <p class="guardar-nota">${t('guardar.nota')}</p>
     </div>`, 'modal-guardar', { hoja: true });
@@ -1035,6 +1036,31 @@ function abrirGuardar() {
     aviso(r.motivo === 'no-disponible' ? t('guardar.noDisp') : t('guardar.error') + (r.detalle ? ` (${String(r.detalle).slice(0, 80)})` : ''));
   }));
   m.capa.querySelector('.guardar-eliminar').addEventListener('click', () => { m.cerrar(); setTimeout(confirmarEliminar, 220); });
+  const bSalir = m.capa.querySelector('.guardar-salir');
+  if (bSalir) bSalir.addEventListener('click', () => { m.cerrar(); setTimeout(() => confirmarCerrarSesion(c.proveedor), 220); });
+}
+
+// Cerrar sesión: el legajo queda en la cuenta; este teléfono arranca de cero (como un jugador nuevo).
+function confirmarCerrarSesion(proveedor) {
+  const prov = proveedor === 'apple' ? 'Apple' : 'Google';
+  const m = abrirModal(`
+    <div class="hoja-centro eliminar-hoja">
+      <div class="pop">${maia('sospechosa', '', 96)}</div>
+      <h2>${t('sesion.titulo')}</h2>
+      <p class="texto">${t('sesion.texto', { prov })}</p>
+      <div class="botones">
+        <button class="boton boton-primario si">${t('sesion.si')}</button>
+        <button class="boton boton-fantasma no">${t('eliminar.no')}</button>
+      </div>
+    </div>`, 'modal-eliminar');
+  m.capa.querySelector('.no').addEventListener('click', m.cerrar);
+  m.capa.querySelector('.si').addEventListener('click', async ev => {
+    ev.currentTarget.disabled = true;
+    sonar('tap');
+    await desactivarPush(); // este teléfono deja de recibir avisos de la cuenta
+    await cerrarSesion(); // sube el progreso a la cuenta y borra lo local
+    setTimeout(() => { location.href = location.pathname; }, 250);
+  });
 }
 
 function confirmarEliminar() {
@@ -2118,6 +2144,7 @@ function pantallaJuego(mi, ni) {
     const puntos = calcularPuntos({ tamano: p.n, sellos: est, seg, fallos: p.fallos || 0, pistas: p.pistas || 0, mult: nivel.evento === 'evaluacion' ? 2 : 1 });
     sumarKPI(puntos.total);
     // Se registra ya (aunque el jugador no abra el ranking); la pantalla del ranking espera la respuesta.
+    const ofAntes = oficinaCache(); // para la pantalla de aporte a la oficina (antes de que se actualice)
     const nuevoDia = registrarDia(); // antes de mandar la ficha: hoy ya cuenta
     const registro = registrarPuntos(nivel.id, puntos.total, undefined, fichaPropia()).catch(e => { console.warn('Ranking no disponible', e); return null; });
     if (nuevoDia) pedirPermisoSiFalta().then(() => activarPush(irAOficina));
@@ -2134,7 +2161,7 @@ function pantallaJuego(mi, ni) {
     decir(linea, 'feliz');
     // La ola recorre el tablero en diagonal antes de pasar a la victoria
     const ola = movimientoReducido() ? 400 : Math.min(1700, 2 * (p.n - 1) * 45 + 900);
-    setTimeout(() => pantallaVictoria({ mi, ni, est, puntos, registro, linea, nuevoDia, seg, precision, fallos, evaluacion: nivel.evento === 'evaluacion' }), ola);
+    setTimeout(() => pantallaVictoria({ mi, ni, est, puntos, registro, linea, nuevoDia, ofAntes, seg, precision, fallos, evaluacion: nivel.evento === 'evaluacion' }), ola);
   }
 
   el.querySelector('.salir').addEventListener('click', () => { guardar(); pantallaMapa(); });
@@ -2251,7 +2278,7 @@ function rafagaDorada(contenedor) {
 // (ganados amarillos, faltantes grises), tres tarjetas con ícono y una nota corta; un solo botón FICHAR.
 // Juice: MAIA entra de un salto, los sellos caen uno por uno con un "ding" cada uno, las tarjetas
 // entran escalonadas y cuentan con tic, confeti detrás y FICHAR late al terminar.
-function pantallaVictoria({ mi, est = 3, puntos, registro, linea, nuevoDia, seg = 0, precision = 100, fallos = 0, evaluacion = false }) {
+function pantallaVictoria({ mi, est = 3, puntos, registro, linea, nuevoDia, ofAntes = null, seg = 0, precision = 100, fallos = 0, evaluacion = false }) {
   const destellos = [[4, 14, 26, 500], [84, 6, 18, 700], [90, 56, 28, 900], [0, 62, 16, 1100], [74, 84, 13, 800]]
     .map(([x, y, t, del]) => `<i class="destello" style="left:${x}%;top:${y}%;width:${t}px;--del:${del}ms">${ICONO.destello}</i>`).join('');
   const T_SELLO = 500, PASO_SELLO = 190;           // ms: primer sello y separación
@@ -2315,11 +2342,11 @@ function pantallaVictoria({ mi, est = 3, puntos, registro, linea, nuevoDia, seg 
     });
     logros();
   });
-  const alRanking = () => pantallaRanking({ registro, ganados: puntos.total, mi });
-  // Primera agenda del día: antes del ranking pasa por el registro de asistencia.
-  el.querySelector('.fichar').addEventListener('click', () => {
-    if (nuevoDia) pantallaRacha({ alSeguir: alRanking, celebrar: true }); else alRanking();
-  });
+  // Después del ranking: aporte a la oficina (si tenés oficina) y racha (primera agenda del día).
+  const premios = [];
+  if (tieneEquipo(ofAntes)) premios.push('oficina');
+  if (nuevoDia) premios.push('racha');
+  el.querySelector('.fichar').addEventListener('click', () => pantallaRanking({ registro, ganados: puntos.total, mi, premios, ofAntes }));
 }
 
 // ---------- RANKING (Tabla de productividad: una liga semanal por jugador) ----------
@@ -2373,7 +2400,7 @@ function grupoDe(semanaId) { // número de grupo estable por semana (simulado, p
   for (const ch of String(semanaId)) h = (h * 31 + ch.charCodeAt(0)) % 997;
   return 100 + h % 400;
 }
-function pantallaRanking({ registro = null, ganados = 0, mi = 0 }) {
+function pantallaRanking({ registro = null, ganados = 0, mi = 0, premios = [], ofAntes = null }) {
   const animar = !!registro;
   const ms = mundos();
   const sig = siguientePendiente(ms);
@@ -2383,6 +2410,8 @@ function pantallaRanking({ registro = null, ganados = 0, mi = 0 }) {
   let yendo = false;
   const trasInter = fn => { if (yendo) return; yendo = true; if (!interPend) interPend = intersticialTrasVictoria().catch(() => false); interPend.then(fn); };
   const alMapa = () => trasInter(() => pantallaMapa(animar ? sig.mi : mi));
+  const fin = { haySiguiente, irSiguiente: () => trasInter(() => entrarANivel(sig.mi, sig.ni)), irMapa: alMapa };
+  const conPremios = animar && premios.length > 0;
   const el = montar(`
     <header class="rk-cab">
       <span class="etiqueta rk-etiqueta"><span class="rk-div"></span><span class="rk-liga">${t('liga.semanal')}</span></span>
@@ -2392,7 +2421,7 @@ function pantallaRanking({ registro = null, ganados = 0, mi = 0 }) {
       ${animar ? `<div class="rk-reaccion" aria-live="polite"><span class="rk-reaccion-maia">${maiaMini('feliz')}</span><div><b class="rk-reaccion-tit"></b><small class="rk-reaccion-sub"></small></div></div>` : ''}
     </header>
     <ol class="rk-lista" aria-label="${t('liga.tabla')}"></ol>
-    ${animar ? `<div class="botones rk-botones sube" style="--del:200ms">
+    ${conPremios ? `<div class="botones rk-botones sube" style="--del:200ms"><button class="boton boton-primario continuar">${t('inicio.seguir')}</button></div>` : animar ? `<div class="botones rk-botones sube" style="--del:200ms">
       ${haySiguiente ? `<button class="boton boton-primario siguiente">${t('liga.siguiente')}</button>` : ''}
       <button class="boton ${haySiguiente ? 'boton-fantasma' : 'boton-primario'} al-mapa">${t('lleno.volver')}</button>
     </div>` : ''}`, 'ranking' + (animar ? ' rk-anima' : ' rk-pestana'), { pestana: animar ? null : 'liga' });
@@ -2401,7 +2430,10 @@ function pantallaRanking({ registro = null, ganados = 0, mi = 0 }) {
   const bMapa = el.querySelector('.al-mapa');
   if (bMapa) bMapa.addEventListener('click', alMapa);
   const bSig = el.querySelector('.siguiente');
-  if (bSig) bSig.addEventListener('click', () => trasInter(() => entrarANivel(sig.mi, sig.ni)));
+  if (bSig) bSig.addEventListener('click', fin.irSiguiente);
+  const bCont = el.querySelector('.continuar');
+  let registroRes = null;
+  if (bCont) bCont.addEventListener('click', () => seguirPremios(premios, { fin, registro: registroRes || registro, ofAntes }));
   let vivo = true;
   const ctl = lineaDeTiempo();
   limpiezas.push(() => { vivo = false; ctl.saltar(); });
@@ -2496,7 +2528,8 @@ function pantallaRanking({ registro = null, ganados = 0, mi = 0 }) {
       if (vivo) await revisarOficina(datosOf);
       return;
     }
-    lineaOficinaTrasGanar(el, res.delta);
+    registroRes = Promise.resolve(res);
+    if (!conPremios || premios[0] !== 'oficina') lineaOficinaTrasGanar(el, res.delta);
     await animarLiga(res, liga, zonas, total);
     if (vivo) festejarLogros();
   })();
@@ -2703,35 +2736,21 @@ function resorteKF(fn, { zeta = 0.6, ms = 500 } = {}) {
 }
 // Cuentakilómetros: cada dígito es una tira 0–9 que gira (los de arriba giran cuando pasa el de abajo).
 // Funciona subiendo y bajando. formato: true usa separador de miles del idioma.
+// Cuenta de "desde" a "hasta" con tic. (Antes eran columnas giratorias: en algunos teléfonos se trababan.)
 function odometro(nodo, desde, hasta, ms, ctl, { tic = true, formato = true } = {}) {
-  const fin = formato ? fmtNum(hasta) : String(hasta);
-  if (!nodo || movimientoReducido() || ctl.saltando) { if (nodo) nodo.textContent = fin; return Promise.resolve(); }
-  const digitos = String(Math.max(Math.abs(desde), Math.abs(hasta))).length;
-  const sepMiles = formato ? (fmtNum(1000).replace(/\d/g, '')[0] || '') : '';
-  let h = '';
-  for (let i = digitos - 1; i >= 0; i--) {
-    h += `<span class="odo-col" data-i="${i}"><span class="odo-tira">${'0123456789'.split('').map(d => `<i>${d}</i>`).join('')}<i>0</i></span></span>`;
-    if (sepMiles && i > 0 && i % 3 === 0) h += `<span class="odo-sep" data-i="${i}">${sepMiles}</span>`;
-  }
-  nodo.innerHTML = `<span class="odo" aria-label="${fin}">${h}</span>`;
-  const cols = [...nodo.querySelectorAll('.odo-col')].map(c => ({ i: +c.dataset.i, c, tira: c.firstChild }));
-  const seps = [...nodo.querySelectorAll('.odo-sep')].map(s => ({ i: +s.dataset.i, s }));
+  const f = formato ? fmtNum : String;
+  if (!nodo) return Promise.resolve();
+  if (movimientoReducido() || ctl.saltando) { nodo.textContent = f(hasta); return Promise.resolve(); }
+  nodo.classList.add('cuenta');
   let ultimo = null;
   const pintar = v => {
-    for (const { i, c, tira } of cols) {
-      const pot = Math.pow(10, i), q = v / pot;
-      let p = Math.floor(q) % 10;
-      if (i === 0) p = q % 10;
-      else { const frac = (v % pot) / pot; if (frac > 0.9) p += (frac - 0.9) * 10; }
-      tira.style.transform = `translate3d(0,${(-p * 100 / 11).toFixed(3)}%,0)`;
-      c.style.opacity = i > 0 && v < pot - 0.5 ? '0' : '1';
-    }
-    for (const { i, s } of seps) s.style.opacity = v < Math.pow(10, i) - 0.5 ? '0' : '1';
-    const entero = Math.round(v);
-    if (tic && ultimo !== null && entero !== ultimo) sonar('tic');
-    ultimo = entero;
+    const n = Math.round(v);
+    if (n === ultimo) return;
+    nodo.textContent = f(n);
+    if (tic && ultimo !== null) sonar('tic');
+    ultimo = n;
   };
-  return ctl.raf(ms, k => pintar(desde + (hasta - desde) * (1 - Math.pow(1 - k, 3))), () => pintar(hasta));
+  return ctl.raf(ms, k => pintar(desde + (hasta - desde) * (1 - Math.pow(1 - k, 3))), () => { pintar(hasta); nodo.textContent = f(hasta); });
 }
 // Ráfaga chica de confeti en un punto de la lista (y = offsetTop dentro de la lista)
 function confetiRafaga(lista, y) {
@@ -2828,6 +2847,151 @@ function pantallaRacha({ alSeguir = null, celebrar = false } = {}) {
       odometro(num, desde, dias, 420, ctl, { tic: false, formato: false }).then(() => reiniciarClase(num, 'remata'));
     });
   }
+}
+
+// ---------- Premios después del ranking (mismo estilo que victoria y ranking, sin confeti) ----------
+// premios: ['oficina', 'racha'] en ese orden. La última pantalla muestra SIGUIENTE AGENDA / VOLVER.
+function seguirPremios(cola, ctx) {
+  const [p, ...resto] = cola;
+  const alSeguir = resto.length ? () => seguirPremios(resto, ctx) : null;
+  if (p === 'oficina') pantallaPremioOficina({ ...ctx, alSeguir });
+  else if (p === 'racha') pantallaPremioRacha({ ...ctx, alSeguir });
+  else if (ctx.fin.haySiguiente) ctx.fin.irSiguiente(); else ctx.fin.irMapa();
+}
+function botonesPremio(alSeguir, fin) {
+  if (alSeguir) return `<div class="botones sube" style="--del:900ms"><button class="boton boton-primario seguir">${t('inicio.seguir')}</button></div>`;
+  return `<div class="botones sube" style="--del:900ms">
+      ${fin.haySiguiente ? `<button class="boton boton-primario siguiente">${t('liga.siguiente')}</button>` : ''}
+      <button class="boton ${fin.haySiguiente ? 'boton-fantasma' : 'boton-primario'} al-mapa">${t('lleno.volver')}</button>
+    </div>`;
+}
+function conectarBotonesPremio(el, alSeguir, fin) {
+  const b = sel => el.querySelector(sel);
+  if (b('.seguir')) b('.seguir').addEventListener('click', alSeguir);
+  if (b('.siguiente')) b('.siguiente').addEventListener('click', fin.irSiguiente);
+  if (b('.al-mapa')) b('.al-mapa').addEventListener('click', fin.irMapa);
+}
+
+// Aporte a la oficina: +puntos que suma tu agenda, la meta de la semana que avanza y quién fichó hoy.
+// ofAntes: la oficina antes de esta agenda (para animar desde ahí). Toda la oficina presente: se marca el día.
+function pantallaPremioOficina({ registro, ofAntes, alSeguir, fin }) {
+  const of = ofAntes.oficina;
+  const MAX_AV = 12;
+  const miembros = of.miembros.slice().sort((a, b) => (b.esVos - a.esVos));
+  const vino = m => (m.esVos ? false : !!(m.hoy || (m.ficha && m.ficha.hoy)));
+  const asis = of.completa != null;
+  const visibles = miembros.slice(0, MAX_AV);
+  const meta = of.activos >= 2 && !esUltimoNivel(of.nivel);
+  const el = montar(`
+    <header class="po-cab sube" style="--del:60ms">
+      <span class="etiqueta">${t('po.cab', { o: nombreNivelOficina(of.nivel).toUpperCase() })}</span>
+      <h1>${t('po.titulo')}</h1>
+    </header>
+    <div class="po-aporte pop" style="--del:160ms">
+      <span class="po-ico">${ICONO.oficina}</span>
+      <b class="po-num">+0</b>
+      <span class="po-txt">${t('po.puntos')}</span>
+    </div>
+    ${meta ? `<section class="tarjeta-gris po-meta sube" style="--del:280ms">
+      <div class="fila"><span>${t('oficina.meta')}</span><b><span class="po-total">${fmtNum(of.total)}</span> / ${fmtNum(of.meta)}</b></div>
+      <div class="barra po-barra"><i style="width:${Math.min(100, of.total / Math.max(1, of.meta) * 100)}%"></i></div>
+      <small class="po-meta-sub">${esc(t('oficina.metaSub', { nivel: nombreNivelOficina(of.nivel + 1) }))}</small>
+    </section>` : ''}
+    ${asis ? `<section class="tarjeta-gris po-asis sube" style="--del:380ms">
+      <div class="fila"><span>${t('po.hoy')}</span><b class="po-hoy-n"></b></div>
+      <div class="po-caras">${visibles.map(m => `<span class="po-cara${vino(m) ? ' vino' : ''}${m.esVos ? ' vos' : ''}">${m.esVos ? avatarHTML(perfil().avatar, 38, { marco: perfil().marco }) : avatarHTML(m.avatar, 38, { marco: m.marco })}<i class="po-ok">${ICONO.check}</i></span>`).join('')}${miembros.length > MAX_AV ? `<span class="po-mas">+${miembros.length - MAX_AV}</span>` : ''}</div>
+      <p class="po-asis-txt"></p>
+    </section>` : ''}
+    <div class="po-maia sube" style="--del:500ms"><span class="rk-reaccion-maia">${maiaMini('feliz')}</span><p class="po-linea"></p></div>
+    <div class="espaciador"></div>
+    ${botonesPremio(alSeguir, fin)}`, 'premio-oficina');
+  conectarBotonesPremio(el, alSeguir, fin);
+  const ctl = lineaDeTiempo();
+  limpiezas.push(() => ctl.saltar());
+  el.addEventListener('pointerdown', ev => { if (!ev.target.closest('button')) ctl.saltar(); });
+  const hoyN = el.querySelector('.po-hoy-n'), asisTxt = el.querySelector('.po-asis-txt'), linea = el.querySelector('.po-linea');
+  const presentes = () => miembros.filter(vino).length;
+  const pintarHoy = n => { if (hoyN) hoyN.textContent = `${n} / ${miembros.length}`; };
+  pintarHoy(presentes());
+  (async () => {
+    const res = await Promise.resolve(registro).catch(() => null);
+    const delta = (res && res.delta) || 0;
+    if (!el.isConnected) return;
+    await ctl.espera(movimientoReducido() ? 0 : 380);
+    // 1) +puntos
+    await contarNumero(el.querySelector('.po-num'), delta, 700, { formato: n => '+' + fmtNum(n), ctl });
+    if (!el.isConnected) return;
+    // 2) la meta avanza
+    const nuevo = of.total + delta;
+    if (meta) {
+      const barra = el.querySelector('.po-barra i');
+      const pct = Math.min(100, nuevo / Math.max(1, of.meta) * 100);
+      if (!ctl.saltando && !movimientoReducido()) ctl.anim(barra, [{ width: barra.style.width }, { width: pct + '%' }], { duration: 700, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' });
+      barra.style.width = pct + '%';
+      await contarNumero(el.querySelector('.po-total'), nuevo, 700, { desde: of.total, formato: fmtNum, tic: false, ctl });
+      if (of.total < of.meta && nuevo >= of.meta) {
+        el.querySelector('.po-meta').classList.add('cumplida');
+        el.querySelector('.po-meta-sub').textContent = t('po.metaOk', { nivel: nombreNivelOficina(of.nivel + 1) });
+        sonar('ascenso'); vibrar('exito');
+      }
+    }
+    // 3) tu cara se marca: fichaste
+    if (asis) {
+      await ctl.espera(movimientoReducido() ? 0 : 200);
+      const cara = el.querySelector('.po-cara.vos');
+      if (cara) { cara.classList.add('vino'); reiniciarClase(cara, 'marca'); }
+      sonar('sello'); vibrar('medio');
+      const n = presentes() + 1;
+      pintarHoy(n);
+      const faltan = miembros.length - n;
+      asisTxt.textContent = faltan > 0 ? tn('po.faltan', faltan, { d: (of.completa || 0) + 1 }) : t('po.completa', { d: (of.completa || 0) + 1 });
+      if (!faltan) { el.querySelector('.po-asis').classList.add('cumplida'); sonar('racha'); }
+    }
+    linea.textContent = azar(ta('po.maia').length ? ta('po.maia') : [t('po.titulo')]);
+    reiniciarClase(el.querySelector('.po-maia .rk-reaccion-maia'), 'rebota');
+    obtenerOficina(); // actualiza la copia local con lo que dice el servidor
+  })();
+}
+
+// Racha: primera agenda del día. Mantiene (2+ días), arranca (primer día) o vuelve (la había perdido).
+// Número que sube, franja de los últimos 7 días y el de hoy que se marca con un sello.
+function pantallaPremioRacha({ alSeguir, fin }) {
+  const dias = rachaDias(), mejor = mejorRacha(), total = diasPresentes();
+  const tipo = dias > 1 ? 'sigue' : total <= 1 ? 'primera' : 'vuelve';
+  const cal = calendarioAsistencia();
+  const iHoy = cal.findIndex(c => c.estado === 'hoy' || c.estado === 'pendiente');
+  const semana = (iHoy >= 6 ? cal.slice(iHoy - 6, iHoy + 1) : cal.slice(0, 7));
+  const letras = ta('dia.letras');
+  const dowHoy = (new Date().getDay() + 6) % 7;
+  const letrasSemana = Array.from({ length: 7 }, (_, k) => letras[(dowHoy - 6 + k + 7) % 7]);
+  const chispas = Array.from({ length: 10 }, (_, k) => `<i style="--a:${k * 36}deg"></i>`).join('');
+  const el = montar(`
+    <div class="pr-centro">
+      <div class="pr-insignia pop" style="--del:120ms"><span class="racha-insignia">${ICONO.check}<span class="racha-chispas" aria-hidden="true">${chispas}</span></span></div>
+      <b class="pr-num">${Math.max(0, dias - 1)}</b>
+      <span class="pr-txt">${tn('racha.sinFaltar', dias)}</span>
+      <h1 class="pr-titulo sube" style="--del:300ms">${t('pr.' + tipo + '.t', { n: dias })}</h1>
+      <p class="pr-sub sube" style="--del:380ms">${esc(t('pr.' + tipo + '.s', { m: tn('racha.dia', mejor, { n: mejor }) }))}</p>
+      <section class="tarjeta-gris asistencia pr-semana sube" style="--del:460ms">
+        <div class="asistencia-grilla">${letrasSemana.map(l => `<b>${l}</b>`).join('')}${semana.map((c, k) => `<span class="dia dia-${k === 6 ? 'pendiente' : c.estado}${k === 6 ? ' pr-hoy' : ''}">${c.dia}</span>`).join('')}</div>
+      </section>
+    </div>
+    ${botonesPremio(alSeguir, fin)}`, 'premio-racha');
+  conectarBotonesPremio(el, alSeguir, fin);
+  const ctl = lineaDeTiempo();
+  limpiezas.push(() => ctl.saltar());
+  el.addEventListener('pointerdown', ev => { if (!ev.target.closest('button')) ctl.saltar(); });
+  ctl.despues(movimientoReducido() ? 0 : 750, () => {
+    const hoy = el.querySelector('.pr-hoy');
+    if (hoy) { hoy.className = 'dia dia-hoy pr-hoy'; reiniciarClase(hoy, 'marca'); }
+    sonar('sello'); vibrar('medio');
+  });
+  ctl.despues(movimientoReducido() ? 0 : 1050, () => {
+    const num = el.querySelector('.pr-num');
+    reiniciarClase(el.querySelector('.racha-insignia'), 'estalla');
+    sonar('racha'); vibrar('exito');
+    contarNumero(num, dias, 420, { desde: Math.max(0, dias - 1), tic: false, ctl }).then(() => reiniciarClase(num, 'remata'));
+  });
 }
 
 // Asistencia de la oficina (pestaña Asistencia): días seguidos en que fichó toda la oficina, quién fichó hoy

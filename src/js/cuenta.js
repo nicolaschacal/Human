@@ -158,3 +158,14 @@ export async function eliminarCuenta() {
   try { const p = plugin(); if (p && disponible('google')) { await iniciarPlugin(); await p.logout({ provider: 'google' }); } } catch (e) { /* nada */ }
   try { const p = plugin(); if (p && disponible('apple')) { await iniciarPlugin(); await p.logout({ provider: 'apple' }); } } catch (e) { /* nada */ }
 }
+
+// Cierra la sesión en este teléfono: sube el progreso a la cuenta (queda guardado ahí), sale de Google/Apple y
+// borra todo lo local, incluida la credencial de la liga. Al recargar, el teléfono arranca como un jugador nuevo;
+// para volver a la cuenta: "Ya tengo legajo" e iniciar sesión con la misma cuenta.
+export async function cerrarSesion() {
+  clearTimeout(espera);
+  await subir();
+  try { const p = plugin(); if (p && disponible('google')) { await iniciarPlugin(); await p.logout({ provider: 'google' }); } } catch (e) { /* nada */ }
+  try { const p = plugin(); if (p && disponible('apple')) { await iniciarPlugin(); await p.logout({ provider: 'apple' }); } } catch (e) { /* nada */ }
+  clavesLocales().forEach(k => { try { localStorage.removeItem(k); } catch (e) { /* nada */ } });
+}

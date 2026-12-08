@@ -8,7 +8,7 @@ import { crearTablero, etiquetas } from './tablero.js';
 import { crearAyuda } from './pistas.js';
 import { mostrarAnuncio, intersticialTrasVictoria } from './anuncios.js';
 import { obtenerLiga, sincronizarCredencial, registrarPuntos, calcularPuntos, formatoCierre, marcarResultadoVisto, DIVISIONES, NIVELES_OFICINA, ligaGuardada } from './ranking.js';
-import { oficinaCache, tieneEquipo, esUltimoNivel, obtenerOficina, unirseOficina, salirOficina, marcarOficinaVista, miembrosNuevos, referidoPendiente, olvidarReferido, enlaceReferido, despedirMiembro } from './oficina.js';
+import { oficinaCache, tieneEquipo, esUltimoNivel, obtenerOficina, unirseOficina, salirOficina, marcarOficinaVista, miembrosNuevos, referidoPendiente, olvidarReferido, enlaceReferido, despedirMiembro, asignarPuesto } from './oficina.js';
 import {
   estrellasDe, registrarVictoria, tutorialVisto, marcarTutorial, inicioVisto, marcarInicio, memoVisto, marcarMemo,
   mundoDesbloqueado, nivelDesbloqueado, siguientePendiente, sumarKPI, kpiTotal,
@@ -427,7 +427,7 @@ function abrirHojaJugador({ clave, nombre, avatar, denunciable, legajo = null, f
         <div class="fh-cab-txt">
           ${!bloq && legajo != null ? `<span class="cred-num">${t('perfil.legajoN', { n: String(legajo).padStart(6, '0') })}</span>` : ''}
           <h2>${esc(bloq ? t('mod.bloqueadoNombre') : nombre)}</h2>
-          ${!bloq && (f || semana) ? `<div class="fh-chips">${(f && f.division != null) || semana ? `<span class="fh-chip liga">${esc(t('perfil.liga', { div: nombreDivision(f && f.division != null ? f.division : semana.division) }))}</span>` : ''}${f && f.hoy ? `<span class="fh-chip hoy">${t('ficha.fichoHoy')}</span>` : ''}${of && of.gerente ? `<span class="fh-chip gerente">${t('ficha.gerente')}</span>` : ''}</div>` : ''}
+          ${!bloq && (f || semana) ? `<div class="fh-chips">${(f && f.division != null) || semana ? `<span class="fh-chip liga">${esc(t('perfil.liga', { div: nombreDivision(f && f.division != null ? f.division : semana.division) }))}</span>` : ''}${f && f.hoy ? `<span class="fh-chip hoy">${t('ficha.fichoHoy')}</span>` : ''}${of && of.gerente ? `<span class="fh-chip gerente">${t('ficha.gerente')}</span>` : ''}${of && of.puesto ? `<span class="fh-chip rol">${esc(t('rol.' + of.puesto))}</span>` : ''}</div>` : ''}
           ${!bloq && semana && !f ? `<span class="cred-ingreso">${t('ficha.ajeno')}</span>` : ''}
           ${!bloq && f && f.desde ? `<span class="cred-ingreso">${t('perfil.ingreso', { f: fechaCorta(new Date(f.desde + 'T12:00:00')) })}</span>` : ''}
         </div>
@@ -448,7 +448,7 @@ function abrirHojaJugador({ clave, nombre, avatar, denunciable, legajo = null, f
         ${denunciable && !bloq ? `<button class="denunciar" ${denunciado ? 'disabled' : ''}>${ICO_BANDERA}${t(denunciado ? 'mod.denunciado' : 'mod.denunciar')}</button><i aria-hidden="true"></i>` : ''}
         <button class="bloquear">${ICO_BLOQUEO}${t(bloq ? 'mod.desbloquear' : 'mod.bloquear')}</button>
       </div>
-      ${of && of.despedible ? `<button class="fh-despedir">${t('desp.boton')}</button>` : ''}
+      ${of && of.despedible ? `<div class="fh-gerencia"><button class="fh-rol">${ICONO.lapiz}${t(of.puesto ? 'rol.cambiar' : 'rol.asignar')}</button><i aria-hidden="true"></i><button class="fh-despedir">${t('desp.boton')}</button></div>` : ''}
     </div>`, 'modal-guardar', { hoja: true });
   const c = m.capa;
   const bCafe = c.querySelector('.cafe');
@@ -461,6 +461,8 @@ function abrirHojaJugador({ clave, nombre, avatar, denunciable, legajo = null, f
     if (alCambiar) alCambiar();
     aviso(t('cafe.enviadoAviso', { n: nombre }));
   });
+  const bRol = c.querySelector('.fh-rol');
+  if (bRol) bRol.addEventListener('click', () => { m.cerrar(); elegirPuesto(of.id, nombre, of.puesto, alCambiar); });
   const bDesp = c.querySelector('.fh-despedir');
   if (bDesp) bDesp.addEventListener('click', () => { m.cerrar(); confirmarDespido(of.id, nombre, alCambiar); });
   const bObs = c.querySelector('.observar');
@@ -602,7 +604,7 @@ function pantallaOficina() {
         ${m.esVos ? '<i class="rk-sombra" aria-hidden="true"></i>' : ''}
         <span class="rk-puesto">${k + 1}</span>
         <span class="rk-av-hoy">${bloq ? avatarHTML('maia', 38, { clase: 'rk-av' }) : avatarHTML(m.esVos ? yo.avatar : m.avatar, 38, { marco: m.esVos ? yo.marco : m.marco, clase: 'rk-av' })}${vino ? `<i class="hoy-ok">${ICONO.check}</i>` : ''}</span>
-        <span class="rk-nombre of-nombre"><span class="of-n1"><span class="of-n1-txt">${esc(m.esVos ? nombreMostrado(yo.nombre) : bloq ? t('mod.bloqueadoNombre') : m.nombre)}</span></span><span class="of-sub">${m.id === gerenteId ? `<small class="rk-gerente">${t('ficha.gerente')}</small>` : ''}${estado}</span></span>
+        <span class="rk-nombre of-nombre"><span class="of-n1"><span class="of-n1-txt">${esc(m.esVos ? nombreMostrado(yo.nombre) : bloq ? t('mod.bloqueadoNombre') : m.nombre)}</span>${m.puesto && m.id !== gerenteId ? `<small class="rk-puesto-rol">${esc(t('rol.' + m.puesto))}</small>` : ''}</span><span class="of-sub">${m.id === gerenteId ? `<small class="rk-gerente">${t('ficha.gerente')}</small>` : ''}${estado}</span></span>
         ${accion}
         <span class="rk-puntos">${fmtNum(m.puntos)}</span>
       </li>`;
@@ -638,13 +640,35 @@ function pantallaOficina() {
 
 // Ficha de un compañero de oficina (desde Mi oficina, el Legajo o Asistencia). El gerente (quien creó la oficina)
 // puede despedir a los demás.
+// Puestos que el gerente puede asignar (lista cerrada: nada de texto libre). Textos en i18n: rol.<id>
+const PUESTOS = ['cafe', 'reuniones', 'pausas', 'excel', 'clima', 'pasante', 'sinergia', 'fotocopias'];
+function elegirPuesto(id, nombre, actual, alCambiar) {
+  const md = abrirModal(`
+    <div class="guardar-hoja puestos-hoja">
+      <h2>${esc(t('rol.tit', { n: nombre }))}</h2>
+      <p>${t('rol.sub')}</p>
+      <div class="puestos-lista">${PUESTOS.map(p => `<button class="puesto-op ${p === actual ? 'sel' : ''}" data-p="${p}">${esc(t('rol.' + p))}</button>`).join('')}</div>
+      ${actual ? `<button class="boton boton-fantasma quitar">${t('rol.quitar')}</button>` : ''}
+    </div>`, 'modal-guardar', { hoja: true });
+  const elegir = async p => {
+    const ok = await asignarPuesto(id, p);
+    md.cerrar();
+    if (!ok) { sonar('error'); aviso(t('cod.error')); return; }
+    sonar('sello'); vibrar('exito');
+    if (alCambiar) alCambiar();
+    aviso(p ? t('rol.aviso', { n: nombre, p: t('rol.' + p) }) : t('rol.quitado', { n: nombre }));
+  };
+  md.capa.querySelectorAll('.puesto-op').forEach(b => b.addEventListener('click', () => elegir(b.dataset.p)));
+  const q = md.capa.querySelector('.quitar');
+  if (q) q.addEventListener('click', () => elegir(null));
+}
 function abrirFichaMiembro(m, alCambiar) {
   const datos = oficinaCache();
   const of = datos && datos.oficina;
   const yoGerente = !!(of && of.miembros.some(x => x.esVos && x.id === of.gerente));
   abrirHojaJugador({ clave: claveJugador(m), nombre: m.nombre, avatar: avatarHTML(m.avatar, 88, { marco: m.marco }),
     denunciable: m.propio !== false, legajo: m.legajo, f: m.ficha || null,
-    of: { id: m.id, aporte: m.puntos, gerente: of && m.id === of.gerente, despedible: yoGerente && m.id !== of.gerente } }, alCambiar);
+    of: { id: m.id, aporte: m.puntos, puesto: m.puesto || null, gerente: of && m.id === of.gerente, despedible: yoGerente && m.id !== of.gerente } }, alCambiar);
 }
 function confirmarDespido(id, nombre, alCambiar) {
   const md = abrirModal(`
@@ -2801,16 +2825,19 @@ function pantallaRacha({ alSeguir = null, celebrar = false } = {}) {
 function resumenAsistenciaHTML(of) {
   const vino = m => (m.esVos ? presenteHoy() : !!(m.ficha && m.ficha.hoy));
   const n = of.completa || 0;
-  const hoy = of.miembros.filter(vino).length;
   const total = of.miembros.length;
-  const todos = hoy === total;
+  const faltan = of.miembros.filter(m => !vino(m));
+  const hoy = total - faltan.length;
+  const pct = Math.round(hoy / Math.max(1, total) * 100);
+  const nombres = faltan.map(m => (m.esVos ? t('aof.vosMin') : m.nombre));
+  const quien = nombres.length <= 2 ? nombres.join(t('aof.y')) : t('aof.yMas', { a: nombres.slice(0, 2).join(', '), n: nombres.length - 2 });
   return `<section class="of-resumen">
       <div class="of-res-num"><b>${fmtNum(n)}</b><span>${tn('aof.dias', n)}</span></div>
       <div class="of-res-hoy">
-        <div class="of-segmentos" aria-hidden="true">${total <= 12 ? of.miembros.map(m => `<i class="${vino(m) ? 'si' : ''}"></i>`).join('') : `<i class="si" style="flex:${hoy}"></i><i style="flex:${total - hoy}"></i>`}</div>
-        <span>${t('aof.hoyN', { a: hoy, b: total })}</span>
+        <div class="barra of-barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div>
+        <span><b>${hoy}</b>/${total}</span>
       </div>
-      <p>${t(todos ? 'aof.todos' : 'aof.regla', { n: n + 1 })}${of.corto && of.corto.nombre && !todos ? ' ' + esc(t('aof.corto', { n: of.corto.nombre, f: fechaCorta(new Date(of.corto.fecha + 'T12:00:00')) })) : ''}</p>
+      <p>${faltan.length ? esc(tn('aof.faltanHoy', faltan.length, { q: quien })) + ' ' + t('aof.regla', { n: n + 1 }) : t('aof.todos')}</p>
     </section>`;
 }
 function asistenciaOficinaHTML(datos, { enOficina = false } = {}) {
@@ -2974,7 +3001,7 @@ function pantallaPerfil() {
   const yo = perfil();
   const logros = estadoLogros(ms);
   const ganados = logros.filter(l => l.ok).length;
-  const vista = logros.slice().sort((a, b) => (b.ok - a.ok) || (a.ok ? 0 : b.actual / b.meta - a.actual / a.meta)).slice(0, 6);
+  const vista = logros.slice().sort((a, b) => (b.ok - a.ok) || (a.ok ? 0 : b.actual / b.meta - a.actual / a.meta)).slice(0, 8);
   const cal = calendarioAsistencia();
   const iHoy = cal.findIndex(c => c.estado === 'hoy' || c.estado === 'pendiente');
   const semanaActual = cal.slice(iHoy - 6, iHoy + 1);

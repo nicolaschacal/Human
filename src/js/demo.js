@@ -17,13 +17,13 @@ function sembrarOficina(datos) {
   const m1 = (datos.niveles.mundos || [])[0];
   if (m1) m1.niveles.forEach(nv => { if (nv.n <= 6) estrellas[nv.id] = nv.n % 3 ? 3 : 2; });
   try {
-    if (localStorage.getItem('human.demoOficina.v5')) return; // sembrado una vez: lo que juegues queda
-    localStorage.setItem('human.demoOficina.v5', '1');
+    if (localStorage.getItem('human.demoOficina.v6')) return; // sembrado una vez: lo que juegues queda
+    localStorage.setItem('human.demoOficina.v6', '1');
     localStorage.setItem(CLAVE_PROGRESO, JSON.stringify({ estrellas, tutorialVisto: true, inicioVisto: true, memosVistos: m1 ? [String(m1.id)] : [], kpi: 1320, sonido: true, dias: [claveDe(2), claveDe(1)], mejorRacha: 2 }));
     localStorage.removeItem('human.partida.v1');
     const semana = d => [6, 5, 4, 3, 2, 1, 0].map(k => d.includes(k));
     const miembros = [
-      { id: 101, legajo: 4112, nombre: 'LeopC', avatar: 'impresora', marco: 'junior', puntos: 8348, propio: true,
+      { id: 101, legajo: 4112, puesto: 'reuniones', nombre: 'LeopC', avatar: 'impresora', marco: 'junior', puntos: 8348, propio: true,
         ficha: { sinFaltar: 12, semana: semana([6, 5, 4, 3, 2, 1, 0]), dias: 41, sellos: 318, agendas: 96, division: 'junior', kpi: 41200, desde: claveDe(48), hoy: true,
           logros: ['primer-fichaje', 'cero-errores', 'semana-completa', 'racha-7', 'sellos-100', 'madrugador', 'ascenso'] } },
       { id: 'yo', esVos: true, nombre: '', avatar: 'maia', marco: 'ninguno', puntos: 1320 },
@@ -36,7 +36,7 @@ function sembrarOficina(datos) {
     ];
     const total = miembros.reduce((a, m) => a + m.puntos, 0);
     const oficina = { id: 900, nivel: 0, miembros, total, meta: 12000, activos: 4, cierre: Date.now() + 4 * 864e5, resultado: null, gerente: 'yo', completa: 3, corto: { nombre: 'Paula', fecha: claveDe(4) },
-      cafes: [{ id: 'c5', de: 101, nombre: 'LeopC', avatar: 'impresora', marco: 'junior' }] };
+      cafes: [{ id: 'c6', de: 101, nombre: 'LeopC', avatar: 'impresora', marco: 'junior' }] };
     localStorage.setItem(CLAVE_OFICINA, JSON.stringify({ datos: { codigo: '003186', oficina }, vistos: miembros.map(m => m.id) }));
   } catch (e) { /* nada */ }
 }

@@ -129,3 +129,11 @@ export async function despedirMiembro(id) {
   if (!window.Capacitor && /^#demo-/.test(location.hash)) { sacar(); return true; }
   try { guardar(await pedirConToken('/oficina', { metodo: 'POST', cuerpo: { accion: 'despedir', id } })); return true; } catch (e) { return false; }
 }
+
+// El gerente le asigna un puesto (de la lista PUESTOS) a otro miembro; null lo quita.
+export async function asignarPuesto(id, puesto) {
+  const d = leer();
+  const poner = () => { const m = d.datos && d.datos.oficina && d.datos.oficina.miembros.find(x => x.id === id); if (m) { m.puesto = puesto || null; escribir(d); } };
+  if (!window.Capacitor && /^#demo-/.test(location.hash)) { poner(); return true; }
+  try { guardar(await pedirConToken('/oficina', { metodo: 'POST', cuerpo: { accion: 'puesto', id, puesto } })); return true; } catch (e) { return false; }
+}

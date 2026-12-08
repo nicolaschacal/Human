@@ -1,0 +1,40 @@
+name: TestFlight externo (Friends)
+
+# Agrega una compilación ya subida a TestFlight al grupo externo y la manda a la revisión beta de Apple.
+# Se lanza a mano desde Actions. Usa los mismos secrets que ios-release (ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8).
+on:
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: "Version (e.g. 1.0.18)"
+        required: true
+      build_number:
+        description: "Build number (the ios-release run number)"
+        required: true
+      group:
+        description: "External TestFlight group"
+        required: false
+        default: "Friends"
+      whats_new:
+        description: "What to Test (English)"
+        required: false
+        default: "New: your contribution to the office after each schedule, attendance streak screen, coffee notifications from coworkers and Sign out. Please play a few schedules and tell us anything that feels confusing."
+
+jobs:
+  enviar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Add build to group and submit for beta review
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          WHATS_NEW: ${{ inputs.whats_new }}
+        run: node tools/testflight-externo.mjs "${{ inputs.version_name }}" "${{ inputs.build_number }}" "${{ inputs.group }}"

@@ -28,12 +28,16 @@ function escribir(d) {
 }
 
 // { vinculada, proveedor: 'apple'|'google'|null, desde }
+// #demo-cuenta (solo web): se ven los botones y se puede alternar "sin cuenta / con cuenta" (window.__demoCuenta).
+const demoCuenta = () => { try { return !window.Capacitor && location.hash === '#demo-cuenta'; } catch (e) { return false; } };
 export function estadoCuenta() {
+  if (demoCuenta()) return window.__demoCuenta === 'google' ? { vinculada: true, proveedor: 'google', desde: null } : { vinculada: false, proveedor: null, desde: null };
   const d = leer();
   return { vinculada: !!(d && d.proveedor), proveedor: (d && d.proveedor) || null, desde: (d && d.desde) || null };
 }
 
 export function disponible(proveedor) {
+  if (demoCuenta()) return true;
   if (!nativo() || !plugin()) return false;
   const ios = plataforma() === 'ios';
   if (proveedor === 'google') return !!GOOGLE_WEB_CLIENT_ID && (!ios || !!GOOGLE_IOS_CLIENT_ID);

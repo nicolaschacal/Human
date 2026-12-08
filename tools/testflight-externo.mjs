@@ -30,7 +30,13 @@ for (let i = 0; i < 80; i++) {
   const estado = build && build.attributes.processingState;
   console.log(`compilación ${version} (${numero}): ${estado || 'todavía no aparece'}`);
   if (estado === 'VALID') break;
-  if (estado === 'INVALID' || estado === 'FAILED') throw new Error('Apple marcó la compilación como inválida');
+  if (estado === 'INVALID' || estado === 'FAILED') {
+    console.log(JSON.stringify(build.attributes, null, 1));
+    for (const rel of ['buildBetaDetail', 'betaAppReviewSubmission', 'diagnosticSignatures']) {
+      try { console.log(rel, JSON.stringify((await asc(`/builds/${build.id}/${rel}`)).data, null, 1)); } catch (e) { console.log(rel, e.message.slice(0, 300)); }
+    }
+    throw new Error('Apple marcó la compilación como inválida');
+  }
   await espera(30000);
 }
 if (!build || build.attributes.processingState !== 'VALID') throw new Error('La compilación no terminó de procesarse a tiempo');

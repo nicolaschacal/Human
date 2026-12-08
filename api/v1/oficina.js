@@ -6,7 +6,7 @@
 //  POST { accion: 'cafe', a }         → manda un café (sin texto) a otro miembro; uno por día y por persona
 //  POST { accion: 'cafeVisto', ids }  → ya vio esos cafés
 //  POST { accion: 'puesto', id, puesto } (solo gerente) → asigna un puesto en broma (PUESTOS) o lo saca (null)
-//  POST { accion: 'despedir', id }    (solo gerente) → saca a un miembro; no puede volver a esta oficina
+//  POST { accion: 'despedir', id }    (solo gerente) → saca a un miembro (puede volver si lo invitan de nuevo)
 // Oficina = { nivel, semana, cierre, meta, total, activos, gerente, completa, corto, cafes,
 //   miembros: [{ id, legajo, nombre, propio, avatar, marco, puntos, esVos, hoy, puesto, ficha }],
 //   completa: días seguidos (hasta ayer) en que fichó toda la oficina; corto: { nombre, fecha } de quien la cortó
@@ -115,7 +115,6 @@ export async function unirse(yo, codigo, { cambiar = false } = {}) {
   if (!cambiar && yo.oficina_id && (await miembrosDe(yo.oficina_id)) > 1) throw new ErrorHttp(409, 'ya-en-oficina', { referente: nombreDe(ref) });
   let destino = ref.oficina_id;
   if (destino && (await miembrosDe(destino)) >= TAM_OFICINA) throw new ErrorHttp(409, 'oficina-llena');
-  if (destino && (await sql()`SELECT 1 FROM despedidos WHERE oficina_id = ${destino} AND jugador_id = ${yo.id}`).length) throw new ErrorHttp(403, 'despedido');
   const db = sql();
   if (!destino) {
     const [nueva] = await db`INSERT INTO oficinas (ultima_eval, gerente) VALUES (${semanaAnterior()}, ${ref.id}) RETURNING id`;
@@ -178,7 +177,6 @@ export default endpoint(['GET', 'POST'], async (req, { cuerpo }) => {
         await sql()`UPDATE jugadores SET puesto = ${puesto} WHERE id = ${otro.id}`;
       } else {
         if (otro.id === yo.id) throw new ErrorHttp(422, 'no-a-vos');
-        await sql()`INSERT INTO despedidos (oficina_id, jugador_id) VALUES (${yo.oficina_id}, ${otro.id}) ON CONFLICT DO NOTHING`;
         await sql()`UPDATE jugadores SET oficina_id = NULL, puesto = NULL WHERE id = ${otro.id} AND oficina_id = ${yo.oficina_id}`;
       }
     } else throw new ErrorHttp(422, 'accion-invalida');

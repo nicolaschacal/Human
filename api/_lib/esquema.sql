@@ -99,7 +99,7 @@ CREATE TABLE IF NOT EXISTS denuncias (         -- una por par; con 3 denunciante
 CREATE INDEX IF NOT EXISTS denuncias_denunciado ON denuncias (denunciado);
 ALTER TABLE jugadores ADD COLUMN IF NOT EXISTS nombre_vetado text;  -- último nombre sacado por denuncias (no se puede volver a usar)
 
--- Oficina: gerente, puestos, despidos, cafés, asistencia diaria y ficha de jugador (aplicado en Neon 2026-12-07)
+-- Oficina: gerente, puestos, cafés, asistencia diaria y ficha de jugador (aplicado en Neon 2026-12-07)
 ALTER TABLE jugadores ADD COLUMN IF NOT EXISTS ficha jsonb,   -- resumen del legajo que ven los demás (api/_lib/ficha.js)
   ADD COLUMN IF NOT EXISTS puesto text;                       -- puesto en broma en su oficina (ranking.js PUESTOS)
 ALTER TABLE oficinas ADD COLUMN IF NOT EXISTS gerente uuid REFERENCES jugadores(id) ON DELETE SET NULL,
@@ -110,12 +110,6 @@ CREATE TABLE IF NOT EXISTS asistencia (        -- un día por jugador con al men
   jugador_id uuid NOT NULL REFERENCES jugadores(id) ON DELETE CASCADE,
   dia date NOT NULL,
   PRIMARY KEY (jugador_id, dia)
-);
-CREATE TABLE IF NOT EXISTS despedidos (        -- no pueden volver a entrar a esa oficina
-  oficina_id uuid NOT NULL REFERENCES oficinas(id) ON DELETE CASCADE,
-  jugador_id uuid NOT NULL REFERENCES jugadores(id) ON DELETE CASCADE,
-  fecha timestamptz NOT NULL DEFAULT now(),
-  PRIMARY KEY (oficina_id, jugador_id)
 );
 CREATE TABLE IF NOT EXISTS cafes (             -- café entre compañeros: sin texto, uno por día y por par
   id bigserial PRIMARY KEY,

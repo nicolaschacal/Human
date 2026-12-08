@@ -1,0 +1,27 @@
+name: iOS certificates (list / revoke development)
+
+# Lista los certificados de Apple o revoca los de desarrollo que deja la firma automática de cada compilación.
+# Nunca toca los de distribución.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "listar | revocar-todos"
+        required: true
+        default: "listar"
+
+jobs:
+  certificados:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: node tools/certificados-ios.mjs "${{ inputs.mode }}"

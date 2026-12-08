@@ -21,6 +21,7 @@ import { t, tx, tn, ta, lang, LANGS, setLang, fmtNum, diaCorto, horaTxt } from '
 import { estadoLogros, revisarLogros, iconoLogro, LOGROS } from './logros.js';
 import { cafeEnviadoHoy, mandarCafe, cafesNuevos, marcarCafesVistos } from './cafe.js';
 import { estaObservado, alternarObservado, cambiosObservados, MAX_OBSERVADOS } from './observacion.js';
+import { demoActivo } from './demo.js';
 import { estadoCuenta, iniciarSesion, eliminarCuenta, disponible, muestraApple, guardarEnNube } from './cuenta.js';
 import { sonar, iniciarSonido } from './sonido.js';
 import { vibrar } from './haptica.js';
@@ -441,7 +442,7 @@ function abrirHojaJugador({ clave, nombre, avatar, denunciable, legajo = null, f
         ${dato('d-kpi', ICONO.rayo, fmtNum(semana.puntos || 0), t('ficha.prod'))}
       </section>` : ''}
       ${!bloq && of ? `<div class="fh-oficina"><span class="perfil-ico">${ICO_OFICINA}</span><div><b>${t('ficha.tuOficina')}</b><span>${t('ficha.aporte', { p: fmtNum(of.aporte || 0) })}</span></div></div>` : ''}
-      ${!bloq && of ? `<button class="boton boton-primario cafe" ${cafeHecho ? 'disabled' : ''}>${ICO_CAFE}${t(cafeHecho ? 'cafe.enviado' : 'cafe.mandar')}</button>` : ''}
+      ${!bloq && of && of.cafe ? `<button class="boton boton-primario cafe" ${cafeHecho ? 'disabled' : ''}>${ICO_CAFE}${t(cafeHecho ? 'cafe.enviado' : 'cafe.mandar')}</button>` : ''}
       ${!bloq && !of && semana ? `<button class="boton ${estaObservado(clave) ? 'boton-secundario' : 'boton-primario'} observar">${ICO_OJO}${t(estaObservado(clave) ? 'obs.quitar' : 'obs.poner')}</button>` : ''}
       ${!bloq && !of && semana ? `<p class="fh-nota">${t(estaObservado(clave) ? 'obs.notaSi' : 'obs.nota')}</p>` : ''}
       <div class="fh-mod">
@@ -524,6 +525,7 @@ function avisoOficina(datos) {
   if (!tieneEquipo(datos)) return false;
   const of = datos.oficina;
   if (cafesNuevos(of).length) return true;
+  if (of.completa == null) return false;
   return presenteHoy() && of.miembros.some(m => !m.esVos && !(m.ficha && m.ficha.hoy) && !estaBloqueado(claveJugador(m)));
 }
 function pantallaOficinaVacia() {
@@ -590,14 +592,17 @@ function pantallaOficina() {
   let gerenteId = null;
   const pintarMiembros = () => {
     const d0 = oficinaCache(); gerenteId = d0 && d0.oficina ? d0.oficina.gerente : null;
+    const asis = !!(d0 && d0.oficina && d0.oficina.completa != null); // el servidor manda la asistencia de hoy
+    const cafeOn = !!(d0 && d0.oficina && Array.isArray(d0.oficina.cafes));
     el.querySelector('.rk-lista').innerHTML = miembros.map((m, k) => {
       const bloq = !m.esVos && estaBloqueado(claveJugador(m));
-      const vino = m.esVos ? presenteHoy() : !!(m.ficha && m.ficha.hoy);
-      const estado = vino ? `<small class="rk-estado ok">${ICONO.check}${t('aof.fichoHoy')}</small>`
+      const vino = asis && (m.esVos ? presenteHoy() : !!(m.ficha && m.ficha.hoy));
+      const estado = !asis ? '' : vino ? `<small class="rk-estado ok">${ICONO.check}${t('aof.fichoHoy')}</small>`
         : m.esVos ? '' : `<small class="rk-estado">${t('aof.faltaCorto')}</small>`; // tu fila ya tiene FICHAR
       let accion = '';
-      if (!vino && m.esVos) accion = `<button class="rk-accion fichar">${t('aof.fichar')}</button>`;
-      else if (!vino && !bloq) accion = cafeEnviadoHoy(m.id)
+      if (!asis) accion = '';
+      else if (!vino && m.esVos) accion = `<button class="rk-accion fichar">${t('aof.fichar')}</button>`;
+      else if (!vino && !bloq && cafeOn) accion = cafeEnviadoHoy(m.id)
         ? `<span class="rk-accion hecho" title="${t('aof.cafeOk')}" aria-label="${t('aof.cafeOk')}">${ICO_CAFE}${ICONO.check}</span>`
         : `<button class="rk-accion cafe" data-id="${esc(String(m.id))}" aria-label="${esc(t('cafe.mandarA', { n: m.nombre }))}">${ICO_CAFE}</button>`;
       return `<li class="rk-fila of-fila ${m.esVos ? 'vos' : 'tocable'} ${bloq ? 'bloq' : ''} ${vino ? 'vino' : 'falta'}" data-k="${k}" style="--n:${k}"${m.esVos ? '' : ' role="button" tabindex="0"'}>
@@ -610,7 +615,7 @@ function pantallaOficina() {
       </li>`;
     }).join('');
     const ofd = oficinaCache() && oficinaCache().oficina;
-    el.querySelector('.ao-slot').innerHTML = ofd ? resumenAsistenciaHTML(ofd) : '';
+    el.querySelector('.ao-slot').innerHTML = ofd && ofd.completa != null ? resumenAsistenciaHTML(ofd) : '';
   };
   // Café y fichar desde la fila (antes que el toque que abre la ficha)
   el.querySelector('.rk-lista').addEventListener('click', async ev => {
@@ -665,10 +670,11 @@ function elegirPuesto(id, nombre, actual, alCambiar) {
 function abrirFichaMiembro(m, alCambiar) {
   const datos = oficinaCache();
   const of = datos && datos.oficina;
-  const yoGerente = !!(of && of.miembros.some(x => x.esVos && x.id === of.gerente));
+  const yoGerente = !!(of && of.gerente != null && of.miembros.some(x => x.esVos && x.id === of.gerente));
   abrirHojaJugador({ clave: claveJugador(m), nombre: m.nombre, avatar: avatarHTML(m.avatar, 88, { marco: m.marco }),
     denunciable: m.propio !== false, legajo: m.legajo, f: m.ficha || null,
-    of: { id: m.id, aporte: m.puntos, puesto: m.puesto || null, gerente: of && m.id === of.gerente, despedible: yoGerente && m.id !== of.gerente } }, alCambiar);
+    of: { id: m.id, aporte: m.puntos, puesto: m.puesto || null, cafe: !!(of && Array.isArray(of.cafes)),
+      gerente: !!(of && of.gerente != null && m.id === of.gerente), despedible: yoGerente && m.id !== of.gerente } }, alCambiar);
 }
 function confirmarDespido(id, nombre, alCambiar) {
   const md = abrirModal(`
@@ -696,6 +702,8 @@ function confirmarDespido(id, nombre, alCambiar) {
 // Una sola vez: qué hay de nuevo en la oficina (ficha de compañeros, café, asistencia de la oficina)
 const CLAVE_NOVEDAD_OF = 'human.novedad.oficina.v1';
 function novedadesOficina() {
+  const d = oficinaCache();
+  if (!d || !d.oficina || d.oficina.completa == null) return Promise.resolve(); // el servidor todavía no manda asistencia
   try { if (localStorage.getItem(CLAVE_NOVEDAD_OF)) return Promise.resolve(); localStorage.setItem(CLAVE_NOVEDAD_OF, '1'); } catch (e) { return Promise.resolve(); }
   return new Promise(resolver => {
     const fila = (ico, clase, txt) => `<li><span class="perfil-ico ${clase}">${ico}</span><span>${txt}</span></li>`;
@@ -2470,7 +2478,7 @@ function pantallaRanking({ registro = null, ganados = 0, mi = 0 }) {
         if (!j || j.esVos) return;
         // Bots: solo bloquear (no hay a quién denunciar). Reales sin nombre propio (id + legajo): tampoco.
         abrirHojaJugador({ clave: claveJugador(j), nombre: nombreRival(j), avatar: avatarRival(j, 88),
-          f: j.ficha || (j.bot ? fichaBot(j, div.id) : null), legajo: j.ficha ? j.legajo : j.bot ? legajoBot(j) : null,
+          f: j.ficha || (j.bot && (liga.fichas || demoActivo()) ? fichaBot(j, div.id) : null), legajo: j.ficha ? j.legajo : j.bot && (liga.fichas || demoActivo()) ? legajoBot(j) : null,
           semana: { puesto: liga.jugadores.indexOf(j) + 1, puntos: j.puntos, division: div.id }, denunciable: j.nombre !== NOMBRE_DEFECTO /* también bots: que no se note quién es bot (el servidor responde 422 y se toma como enviada) */ }, () => {
           const y = lista.scrollTop; pintar(liga.jugadores, zonas); lista.scrollTop = y;
         });

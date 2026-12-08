@@ -1,0 +1,28 @@
+{
+  "project_info": {
+    "project_number": "401395433295",
+    "project_id": "humaia-516917",
+    "storage_bucket": "humaia-516917.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:401395433295:android:afc6fc11cd194c69328f3a",
+        "android_client_info": {
+          "package_name": "com.nicolaschacal.humaia"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBL-5XXqwXi7Gq8OGlNDCcZJ4jOIs2JqMw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ]
+}

@@ -71,7 +71,7 @@ export function sembrarDemo(datos) {
   ['sonidos', 'musica', 'vibracion', 'avisos'].forEach(k => cambiarAjuste(k, false));
 }
 
-export function ejecutarDemo({ pantallaMapa, entrarANivel }) {
+export function ejecutarDemo({ pantallaMapa, entrarANivel, abrirGuardar }) {
   const modo = location.hash.slice(6);
   const MES6 = 5, DIA28 = 27;
   if (modo === 'cal') pantallaMapa(MES6);
@@ -82,6 +82,7 @@ export function ejecutarDemo({ pantallaMapa, entrarANivel }) {
     setTimeout(esperar, 60);
   };
   tras(() => {
+    if (modo === 'cuenta') { demoCuenta(abrirGuardar); listo(); return; }
     if (modo === 'intro') entrarANivel(MES6, DIA28);
     else if (modo === 'premios') {
       setTimeout(() => {
@@ -103,4 +104,20 @@ export function ejecutarDemo({ pantallaMapa, entrarANivel }) {
     }
     listo();
   });
+}
+
+// #demo-cuenta: Guardar progreso con un selector arriba para ver "sin cuenta" y "con cuenta" (Google).
+function demoCuenta(abrirGuardar) {
+  const barra = document.createElement('div');
+  barra.className = 'demo-barra';
+  barra.innerHTML = '<button data-v="">Sin cuenta</button><button data-v="google">Con cuenta</button>';
+  document.body.appendChild(barra);
+  const mostrar = v => {
+    window.__demoCuenta = v;
+    barra.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+    document.querySelectorAll('.capa').forEach(c => c.remove());
+    setTimeout(abrirGuardar, 60);
+  };
+  barra.addEventListener('click', e => { const b = e.target.closest('button'); if (b) mostrar(b.dataset.v); });
+  setTimeout(() => { document.querySelectorAll('.capa .ok').forEach(b => b.click()); mostrar(''); }, 700);
 }

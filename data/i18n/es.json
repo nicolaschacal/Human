@@ -951,5 +951,14 @@
  "pr.primera.t": "Primer día fichado",
  "pr.primera.s": "Volvé mañana y empieza la racha.",
  "pr.vuelve.t": "Volviste a fichar",
- "pr.vuelve.s": "La racha arranca de nuevo. Tu mejor marca: {m}."
+ "pr.vuelve.s": "La racha arranca de nuevo. Tu mejor marca: {m}.",
+ "guardar.conApple": "Guardar con Apple",
+ "guardar.conGoogle": "Guardar con Google",
+ "guardar.yaTengo": "¿Ya tenés legajo?",
+ "guardar.entrar": "Entrar con mi cuenta",
+ "guardar.estado": "Guardado con {prov}",
+ "guardar.vinculadaSub": "Si cambiás de teléfono, entrá con la misma cuenta y tu legajo viene con vos. Lo vigilamos de cerca.",
+ "entrar.titulo": "Entrar con tu cuenta",
+ "entrar.texto": "Usá la misma cuenta con la que guardaste. El legajo de esa cuenta reemplaza el progreso de este teléfono.",
+ "entrar.volver": "Volver"
 }

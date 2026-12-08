@@ -1137,3 +1137,18 @@ button:focus-visible { outline: 3px solid var(--R); outline-offset: 2px; }
 .pr-titulo { margin-top: 10px; }
 .premio-racha .pr-centro { justify-content: center; overflow: visible; padding-top: 12px; }
 .pr-semana { flex-shrink: 0; }
+/* Guardar progreso: estado de la cuenta y "¿Ya tenés legajo?" */
+.guardar-estado { display: flex; align-items: center; gap: 10px; align-self: stretch; padding: 14px 16px; border-radius: 18px; background: var(--vacia); font-size: 16px; font-weight: 900; margin: 4px 0 12px; text-align: left; }
+.guardar-estado svg { width: 22px; height: 22px; flex-shrink: 0; }
+.guardar-estado span { flex: 1; }
+.guardar-estado i { width: 24px; height: 24px; border-radius: 12px; background: var(--T); color: #FFF; display: flex; align-items: center; justify-content: center; }
+.guardar-estado i svg { width: 14px; height: 14px; }
+.boton-fantasma-borde { background: var(--papel); border: 2px solid var(--linea); color: var(--tinta); box-shadow: 0 3px 0 var(--linea); margin-top: 4px; }
+.guardar-ya { display: flex; flex-direction: column; align-items: center; gap: 2px; margin-top: 22px; padding-top: 16px; border-top: 2px solid var(--linea); }
+.guardar-ya span { font-size: 14px; font-weight: 800; color: var(--gris); }
+.guardar-entrar, .guardar-volver { border: 0; background: none; padding: 6px 10px; font-size: 16px; font-weight: 900; color: var(--P); text-decoration: underline; text-underline-offset: 3px; transition: transform .38s var(--resorte); }
+.guardar-entrar:active, .guardar-volver:active { transform: scale(.94); transition-duration: .06s; }
+.guardar-volver { align-self: center; margin-top: 14px; color: var(--gris); }
+.demo-barra { position: fixed; top: calc(var(--seguro-arr, 0px) + 10px); left: 50%; transform: translateX(-50%); z-index: 9999; display: flex; gap: 4px; padding: 4px; border-radius: 99px; background: var(--tinta); box-shadow: 0 6px 20px rgba(0,0,0,.25); }
+.demo-barra button { border: 0; border-radius: 99px; padding: 8px 14px; font: 800 13px var(--fuente, inherit); background: transparent; color: #FFF; opacity: .7; }
+.demo-barra button.on { background: var(--maia); color: var(--tinta); opacity: 1; }

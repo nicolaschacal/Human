@@ -1017,19 +1017,12 @@ export function avisoPendienteInicio() {
 }
 const LOGO_APPLE = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M16.4 12.7c0-2.4 2-3.5 2-3.6-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9s-1.8-.8-3-.8c-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.6s-2.5-1-2.5-3.7zM14.2 5.6c.6-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.4z"/></svg>';
 const LOGO_GOOGLE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.6 12.2c0-.7-.1-1.3-.2-1.9H12v3.7h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3z" fill="#4285F4"/><path d="M12 22c2.7 0 5-.9 6.6-2.5l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22z" fill="#34A853"/><path d="M6.4 13.9a6 6 0 0 1 0-3.8V7.5H3.1a10 10 0 0 0 0 9z" fill="#FBBC05"/><path d="M12 6c1.5 0 2.8.5 3.8 1.5l2.8-2.8A10 10 0 0 0 3.1 7.5l3.3 2.6C7.2 7.8 9.4 6 12 6z" fill="#EA4335"/></svg>';
-function abrirGuardar() {
-  const c = estadoCuenta();
-  const m = abrirModal(`
-    <div class="guardar-hoja">
-      <div class="guardar-maia pop">${maia('sospechosa', 'flota', 112)}</div>
-      <h2>${t('ajustes.guardar')}</h2>
-      <p>${c.vinculada ? t('guardar.vinculada', { prov: c.proveedor === 'apple' ? 'Apple' : 'Google' }) : t('guardar.invita')}</p>
-      ${muestraApple() ? `<button class="boton boton-apple" data-prov="apple">${LOGO_APPLE}${t('guardar.apple')}</button>` : ''}
-      ${muestraApple() && !disponible('google') ? '' : `<button class="boton boton-google" data-prov="google">${LOGO_GOOGLE}${t('guardar.google')}</button>`}
-      ${c.vinculada ? `<button class="boton boton-fantasma guardar-salir">${t('sesion.cerrar')}</button>` : ''}
-      <button class="guardar-eliminar">${t('guardar.eliminar')}</button>
-      <p class="guardar-nota">${t('guardar.nota')}</p>
-    </div>`, 'modal-guardar', { hoja: true });
+function botonesCuenta(apple, google) {
+  return `${muestraApple() ? `<button class="boton boton-apple" data-prov="apple">${LOGO_APPLE}${apple}</button>` : ''}
+      ${muestraApple() && !disponible('google') ? '' : `<button class="boton boton-google" data-prov="google">${LOGO_GOOGLE}${google}</button>`}`;
+}
+// Apple / Google: guarda el legajo de este teléfono en la cuenta o, si la cuenta ya tenía uno, lo recupera.
+function conectarBotonesCuenta(m) {
   m.capa.querySelectorAll('[data-prov]').forEach(b => b.addEventListener('click', async () => {
     b.disabled = true;
     const r = await iniciarSesion(b.dataset.prov);
@@ -1040,9 +1033,51 @@ function abrirGuardar() {
     vibrar('tap');
     aviso(r.motivo === 'no-disponible' ? t('guardar.noDisp') : t('guardar.error') + (r.detalle ? ` (${String(r.detalle).slice(0, 80)})` : ''));
   }));
-  m.capa.querySelector('.guardar-eliminar').addEventListener('click', () => { m.cerrar(); setTimeout(confirmarEliminar, 220); });
+}
+
+// Guardar progreso. Sin cuenta: guardar con Apple/Google y "¿Ya tenés legajo?" (entrar con la cuenta donde guardaste).
+// Con cuenta: estado, cerrar sesión y eliminar cuenta (sin repetir los botones de Apple/Google).
+export function abrirGuardar() {
+  const c = estadoCuenta();
+  const prov = c.proveedor === 'apple' ? 'Apple' : 'Google';
+  const m = abrirModal(c.vinculada ? `
+    <div class="guardar-hoja">
+      <div class="guardar-maia pop">${maia('feliz', 'flota', 112)}</div>
+      <h2>${t('ajustes.guardar')}</h2>
+      <div class="guardar-estado">${c.proveedor === 'apple' ? LOGO_APPLE : LOGO_GOOGLE}<span>${t('guardar.estado', { prov })}</span><i>${ICONO.check}</i></div>
+      <p>${t('guardar.vinculadaSub')}</p>
+      <button class="boton boton-fantasma-borde guardar-salir">${t('sesion.cerrar')}</button>
+      <button class="guardar-eliminar">${t('guardar.eliminar')}</button>
+      <p class="guardar-nota">${t('guardar.nota')}</p>
+    </div>` : `
+    <div class="guardar-hoja">
+      <div class="guardar-maia pop">${maia('sospechosa', 'flota', 112)}</div>
+      <h2>${t('ajustes.guardar')}</h2>
+      <p>${t('guardar.invita')}</p>
+      ${botonesCuenta(t('guardar.conApple'), t('guardar.conGoogle'))}
+      <div class="guardar-ya"><span>${t('guardar.yaTengo')}</span><button class="guardar-entrar">${t('guardar.entrar')}</button></div>
+    </div>`, 'modal-guardar', { hoja: true });
+  conectarBotonesCuenta(m);
+  const bEntrar = m.capa.querySelector('.guardar-entrar');
+  if (bEntrar) bEntrar.addEventListener('click', () => { m.cerrar(); setTimeout(abrirEntrar, 220); });
+  const bElim = m.capa.querySelector('.guardar-eliminar');
+  if (bElim) bElim.addEventListener('click', () => { m.cerrar(); setTimeout(confirmarEliminar, 220); });
   const bSalir = m.capa.querySelector('.guardar-salir');
   if (bSalir) bSalir.addEventListener('click', () => { m.cerrar(); setTimeout(() => confirmarCerrarSesion(c.proveedor), 220); });
+}
+
+// "Ya tengo legajo" desde Ajustes: entrar con la cuenta donde se guardó (reemplaza el progreso de este teléfono).
+function abrirEntrar() {
+  const m = abrirModal(`
+    <div class="guardar-hoja">
+      <div class="guardar-maia pop">${maia('feliz', 'flota', 112)}</div>
+      <h2>${t('entrar.titulo')}</h2>
+      <p>${t('entrar.texto')}</p>
+      ${botonesCuenta(t('guardar.apple'), t('guardar.google'))}
+      <button class="guardar-volver">${t('entrar.volver')}</button>
+    </div>`, 'modal-guardar', { hoja: true });
+  conectarBotonesCuenta(m);
+  m.capa.querySelector('.guardar-volver').addEventListener('click', () => { m.cerrar(); setTimeout(abrirGuardar, 220); });
 }
 
 // Cerrar sesión: el legajo queda en la cuenta; este teléfono arranca de cero (como un jugador nuevo).

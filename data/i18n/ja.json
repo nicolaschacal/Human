@@ -805,5 +805,14 @@
  "pr.primera.t": "初出勤",
  "pr.primera.s": "明日も来れば連続記録が始まります。",
  "pr.vuelve.t": "また出勤しました",
- "pr.vuelve.s": "連続記録はゼロから。自己ベスト：{m}。"
+ "pr.vuelve.s": "連続記録はゼロから。自己ベスト：{m}。",
+ "guardar.conApple": "Appleで保存",
+ "guardar.conGoogle": "Googleで保存",
+ "guardar.yaTengo": "社員ファイルをお持ちですか？",
+ "guardar.entrar": "アカウントでログイン",
+ "guardar.estado": "{prov}で保存済み",
+ "guardar.vinculadaSub": "機種変更しても、同じアカウントでログインすれば社員ファイルを引き継げます。しっかり見張っています。",
+ "entrar.titulo": "アカウントでログイン",
+ "entrar.texto": "保存したときと同じアカウントを使ってください。そのアカウントの社員ファイルが、この端末の進行状況に置き換わります。",
+ "entrar.volver": "戻る"
 }

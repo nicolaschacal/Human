@@ -805,5 +805,14 @@
  "pr.primera.t": "Primeiro dia com ponto batido",
  "pr.primera.s": "Volte amanhã e a sequência começa.",
  "pr.vuelve.t": "Você voltou a bater o ponto",
- "pr.vuelve.s": "A sequência recomeça. Seu recorde: {m}."
+ "pr.vuelve.s": "A sequência recomeça. Seu recorde: {m}.",
+ "guardar.conApple": "Salvar com Apple",
+ "guardar.conGoogle": "Salvar com Google",
+ "guardar.yaTengo": "Já tem ficha?",
+ "guardar.entrar": "Entrar com minha conta",
+ "guardar.estado": "Salvo com {prov}",
+ "guardar.vinculadaSub": "Se trocar de celular, entre com a mesma conta e sua ficha vem junto. Estamos de olho.",
+ "entrar.titulo": "Entrar com sua conta",
+ "entrar.texto": "Use a mesma conta com que você salvou. A ficha dessa conta substitui o progresso deste celular.",
+ "entrar.volver": "Voltar"
 }

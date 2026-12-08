@@ -44,7 +44,7 @@ export function disponible(proveedor) {
   if (proveedor === 'apple') return ios; // Sign in with Apple solo en iOS (Android sigue solo con Google)
   return false;
 }
-export const muestraApple = () => plataforma() === 'ios';
+export const muestraApple = () => demoCuenta() || plataforma() === 'ios';
 
 let iniciado = null;
 function iniciarPlugin() {

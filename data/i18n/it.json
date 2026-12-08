@@ -805,5 +805,14 @@
  "pr.primera.t": "Primo giorno timbrato",
  "pr.primera.s": "Torna domani e inizia la serie.",
  "pr.vuelve.t": "Hai timbrato di nuovo",
- "pr.vuelve.s": "La serie riparte da capo. Il tuo record: {m}."
+ "pr.vuelve.s": "La serie riparte da capo. Il tuo record: {m}.",
+ "guardar.conApple": "Salva con Apple",
+ "guardar.conGoogle": "Salva con Google",
+ "guardar.yaTengo": "Hai già un fascicolo?",
+ "guardar.entrar": "Accedi con il mio account",
+ "guardar.estado": "Salvato con {prov}",
+ "guardar.vinculadaSub": "Se cambi telefono, accedi con lo stesso account e il fascicolo ti segue. Lo teniamo d'occhio.",
+ "entrar.titulo": "Accedi con il tuo account",
+ "entrar.texto": "Usa lo stesso account con cui hai salvato. Il fascicolo di quell'account sostituisce i progressi di questo telefono.",
+ "entrar.volver": "Indietro"
 }

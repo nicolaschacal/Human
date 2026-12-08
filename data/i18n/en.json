@@ -805,5 +805,14 @@
  "pr.primera.t": "First day clocked in",
  "pr.primera.s": "Come back tomorrow and the streak begins.",
  "pr.vuelve.t": "You clocked in again",
- "pr.vuelve.s": "The streak starts over. Your best: {m}."
+ "pr.vuelve.s": "The streak starts over. Your best: {m}.",
+ "guardar.conApple": "Save with Apple",
+ "guardar.conGoogle": "Save with Google",
+ "guardar.yaTengo": "Already have a file?",
+ "guardar.entrar": "Sign in with my account",
+ "guardar.estado": "Saved with {prov}",
+ "guardar.vinculadaSub": "If you change phones, sign in with the same account and your file comes with you. We're watching it closely.",
+ "entrar.titulo": "Sign in with your account",
+ "entrar.texto": "Use the same account you saved with. That account's file replaces the progress on this phone.",
+ "entrar.volver": "Back"
 }

@@ -760,5 +760,9 @@
  "ofv.b1": "Pool your productivity and move up floors: from the Basement to the Penthouse.",
  "ofv.b2": "See who clocked in today and how many days the whole office showed up.",
  "ofv.b3": "Send coffee when someone hasn't clocked in. One a day, no words.",
- "ofv.nota": "Whoever joins with your link becomes part of your office."
+ "ofv.nota": "Whoever joins with your link becomes part of your office.",
+ "aof.fichoHoy": "Clocked in",
+ "aof.faltaCorto": "Not clocked in yet",
+ "aof.teFaltaCorto": "Clock in today",
+ "aof.hoyN": "{a} of {b} clocked in today"
 }

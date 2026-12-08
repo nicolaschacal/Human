@@ -1036,3 +1036,28 @@ button:focus-visible { outline: 3px solid var(--R); outline-offset: 2px; }
 .leg-asis-cab .racha-insignia > svg { width: 22px; height: 22px; }
 .leg-asis-cab .racha-mejor { font-size: 12px; text-align: right; }
 .oficina .rk-lista { flex: none; overflow: visible; max-height: none; }
+/* Oficina: lista única (puntaje + asistencia de hoy) */
+.of-resumen { background: var(--niebla); border-radius: 22px; padding: 14px 16px; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; align-items: center; flex-shrink: 0; }
+.of-res-num { display: flex; align-items: baseline; gap: 8px; grid-column: 1 / -1; }
+.of-res-num b { font-size: 30px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+.of-res-num span { font-size: 15px; font-weight: 800; color: var(--texto-2); }
+.of-res-hoy { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; }
+.of-res-hoy span { font-size: 13px; font-weight: 800; color: var(--T-osc); white-space: nowrap; }
+.of-segmentos { flex: 1; display: flex; gap: 4px; min-width: 0; }
+.of-segmentos i { flex: 1; height: 8px; border-radius: 4px; background: var(--vacia); }
+.of-segmentos i.si { background: var(--T); }
+.of-resumen p { grid-column: 1 / -1; margin: 0; font-size: 12px; font-weight: 700; color: var(--gris); line-height: 1.35; }
+.of-fila { min-height: 60px; }
+.of-nombre { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
+.of-n1 { display: flex; align-items: center; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.rk-estado { display: inline-flex; align-items: center; gap: 3px; font-size: 11.5px; font-weight: 800; color: var(--gris); }
+.rk-estado.ok { color: var(--T-osc); }
+.rk-estado svg { width: 11px; height: 11px; }
+.rk-fila.vos .rk-estado { color: rgba(30,33,64,.7); }
+.of-fila.falta:not(.vos) .rk-av { filter: grayscale(1); opacity: .5; }
+.rk-accion { flex-shrink: 0; border: 0; height: 36px; min-width: 36px; padding: 0 10px; border-radius: 18px; background: var(--cta); box-shadow: inset 0 -3px 0 var(--cta-labio); color: var(--tinta); font-size: 12px; font-weight: 900; letter-spacing: .04em; display: inline-flex; align-items: center; justify-content: center; gap: 2px; }
+.rk-accion svg { width: 18px; height: 18px; }
+.rk-accion.cafe { width: 44px; height: 44px; border-radius: 22px; padding: 0; }
+.rk-accion.hecho { background: var(--niebla); box-shadow: none; color: var(--gris); padding: 0 8px; }
+.rk-accion.hecho svg { width: 14px; height: 14px; }
+.rk-fila.vos .rk-accion.fichar { background: var(--tinta); color: #FFF; box-shadow: inset 0 -3px 0 #000; }

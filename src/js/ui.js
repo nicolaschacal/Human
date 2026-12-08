@@ -579,8 +579,6 @@ function pantallaOficina() {
     el.querySelector('.of-nivel').textContent = nombreNivelOficina(of.nivel);
     el.querySelector('.rk-cierre-txt').textContent = t('oficina.cierre', { t: formatoCierre(of.cierre - Date.now()) });
     el.querySelector('.meta-slot').innerHTML = metaOficinaHTML(of);
-    el.querySelector('.ao-slot').innerHTML = asistenciaOficinaHTML(datos, { enOficina: true });
-    conectarAsistenciaOficina(el);
     actualizarInsignias();
     miembros = of.miembros;
     pintarMiembros();
@@ -592,15 +590,42 @@ function pantallaOficina() {
     const d0 = oficinaCache(); gerenteId = d0 && d0.oficina ? d0.oficina.gerente : null;
     el.querySelector('.rk-lista').innerHTML = miembros.map((m, k) => {
       const bloq = !m.esVos && estaBloqueado(claveJugador(m));
-      return `<li class="rk-fila ${m.esVos ? 'vos' : 'tocable'} ${bloq ? 'bloq' : ''}" data-k="${k}" style="--n:${k}"${m.esVos ? '' : ' role="button" tabindex="0"'}>
+      const vino = m.esVos ? presenteHoy() : !!(m.ficha && m.ficha.hoy);
+      const estado = vino ? `<small class="rk-estado ok">${ICONO.check}${t('aof.fichoHoy')}</small>`
+        : `<small class="rk-estado">${t(m.esVos ? 'aof.teFaltaCorto' : 'aof.faltaCorto')}</small>`;
+      let accion = '';
+      if (!vino && m.esVos) accion = `<button class="rk-accion fichar">${t('aof.fichar')}</button>`;
+      else if (!vino && !bloq) accion = cafeEnviadoHoy(m.id)
+        ? `<span class="rk-accion hecho" title="${t('aof.cafeOk')}" aria-label="${t('aof.cafeOk')}">${ICO_CAFE}${ICONO.check}</span>`
+        : `<button class="rk-accion cafe" data-id="${esc(String(m.id))}" aria-label="${esc(t('cafe.mandarA', { n: m.nombre }))}">${ICO_CAFE}</button>`;
+      return `<li class="rk-fila of-fila ${m.esVos ? 'vos' : 'tocable'} ${bloq ? 'bloq' : ''} ${vino ? 'vino' : 'falta'}" data-k="${k}" style="--n:${k}"${m.esVos ? '' : ' role="button" tabindex="0"'}>
         ${m.esVos ? '<i class="rk-sombra" aria-hidden="true"></i>' : ''}
         <span class="rk-puesto">${k + 1}</span>
-        <span class="rk-av-hoy">${bloq ? avatarHTML('maia', 34, { clase: 'rk-av' }) : avatarHTML(m.esVos ? yo.avatar : m.avatar, 34, { marco: m.esVos ? yo.marco : m.marco, clase: 'rk-av' })}${(m.esVos ? presenteHoy() : m.ficha && m.ficha.hoy) ? `<i class="hoy-ok" title="${t('ficha.fichoHoy')}">${ICONO.check}</i>` : ''}</span>
-        <span class="rk-nombre">${esc(m.esVos ? nombreMostrado(yo.nombre) : bloq ? t('mod.bloqueadoNombre') : m.nombre)}${m.esVos ? `<small class="rk-vos">${t('liga.vos')}</small>` : ''}${m.id === gerenteId ? `<small class="rk-gerente">${t('ficha.gerente')}</small>` : ''}</span>
+        <span class="rk-av-hoy">${bloq ? avatarHTML('maia', 38, { clase: 'rk-av' }) : avatarHTML(m.esVos ? yo.avatar : m.avatar, 38, { marco: m.esVos ? yo.marco : m.marco, clase: 'rk-av' })}${vino ? `<i class="hoy-ok">${ICONO.check}</i>` : ''}</span>
+        <span class="rk-nombre of-nombre"><span class="of-n1">${esc(m.esVos ? nombreMostrado(yo.nombre) : bloq ? t('mod.bloqueadoNombre') : m.nombre)}${m.esVos ? `<small class="rk-vos">${t('liga.vos')}</small>` : ''}${m.id === gerenteId ? `<small class="rk-gerente">${t('ficha.gerente')}</small>` : ''}</span>${estado}</span>
+        ${accion}
         <span class="rk-puntos">${fmtNum(m.puntos)}</span>
       </li>`;
     }).join('');
+    const ofd = oficinaCache() && oficinaCache().oficina;
+    el.querySelector('.ao-slot').innerHTML = ofd ? resumenAsistenciaHTML(ofd) : '';
   };
+  // Café y fichar desde la fila (antes que el toque que abre la ficha)
+  el.querySelector('.rk-lista').addEventListener('click', async ev => {
+    const b = ev.target.closest('.rk-accion');
+    if (!b) return;
+    ev.stopPropagation();
+    if (b.classList.contains('fichar')) { sonar('tap'); const sg = siguientePendiente(mundos()); entrarANivel(sg.mi, sg.ni); return; }
+    if (!b.classList.contains('cafe')) return;
+    const m = miembros.find(x => String(x.id) === b.dataset.id);
+    if (!m) return;
+    b.disabled = true;
+    const ok = await mandarCafe(m.id);
+    if (!ok) { b.disabled = false; sonar('error'); aviso(t('cod.error')); return; }
+    sonar('sello'); vibrar('exito');
+    aviso(t('cafe.enviadoAviso', { n: m.nombre }));
+    pintarMiembros();
+  }, true);
   tocarFilas(el.querySelector('.rk-lista'), f => {
     const m = miembros[+f.dataset.k];
     if (!m || m.esVos) return;
@@ -2772,6 +2797,22 @@ function pantallaRacha({ alSeguir = null, celebrar = false } = {}) {
 
 // Asistencia de la oficina (pestaña Asistencia): días seguidos en que fichó toda la oficina, quién fichó hoy
 // y un café para el que falta. Solo con oficina de 2+ personas. of.completa: lo calcula el servidor.
+// Resumen de la asistencia arriba de la lista de la oficina: días con la oficina completa y quiénes ficharon hoy
+function resumenAsistenciaHTML(of) {
+  const vino = m => (m.esVos ? presenteHoy() : !!(m.ficha && m.ficha.hoy));
+  const n = of.completa || 0;
+  const hoy = of.miembros.filter(vino).length;
+  const total = of.miembros.length;
+  const todos = hoy === total;
+  return `<section class="of-resumen">
+      <div class="of-res-num"><b>${fmtNum(n)}</b><span>${tn('aof.dias', n)}</span></div>
+      <div class="of-res-hoy">
+        <div class="of-segmentos" aria-hidden="true">${of.miembros.map(m => `<i class="${vino(m) ? 'si' : ''}"></i>`).join('')}</div>
+        <span>${t('aof.hoyN', { a: hoy, b: total })}</span>
+      </div>
+      <p>${t(todos ? 'aof.todos' : 'aof.regla', { n: n + 1 })}${of.corto && of.corto.nombre && !todos ? ' ' + esc(t('aof.corto', { n: of.corto.nombre, f: fechaCorta(new Date(of.corto.fecha + 'T12:00:00')) })) : ''}</p>
+    </section>`;
+}
 function asistenciaOficinaHTML(datos, { enOficina = false } = {}) {
   if (!tieneEquipo(datos)) return '';
   const of = datos.oficina;

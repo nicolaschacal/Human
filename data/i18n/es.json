@@ -906,5 +906,9 @@
  "ofv.b1": "Junten productividad entre todos y suban de piso: del Sótano al Penthouse.",
  "ofv.b2": "Vean quién fichó hoy y cuántos días vino la oficina completa.",
  "ofv.b3": "Mándense café cuando alguien no fichó. Uno por día, sin palabras.",
- "ofv.nota": "Quien entra con tu enlace se suma a tu oficina."
+ "ofv.nota": "Quien entra con tu enlace se suma a tu oficina.",
+ "aof.fichoHoy": "Fichó hoy",
+ "aof.faltaCorto": "Todavía no fichó",
+ "aof.teFaltaCorto": "Te falta fichar",
+ "aof.hoyN": "Hoy fichó {a} de {b}"
 }

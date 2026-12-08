@@ -1019,8 +1019,6 @@ button:focus-visible { outline: 3px solid var(--R); outline-offset: 2px; }
 .racha.con-oficina .ao-total b { font-size: 28px; }
 .nav-insignia.punto { min-width: 12px; width: 12px; height: 12px; padding: 0; top: 6px; right: calc(50% - 20px); background: #F2545B; box-shadow: 0 0 0 2px var(--papel); }
 /* Pestaña Oficina */
-.oficina { overflow-y: auto; }
-.oficina .rk-lista { flex-shrink: 0; }
 .oficina .ao-slot:empty { display: none; }
 .oficina .asistencia-of { margin-top: 2px; }
 .oficina-vacia { gap: 14px; overflow-y: auto; }
@@ -1035,7 +1033,6 @@ button:focus-visible { outline: 3px solid var(--R); outline-offset: 2px; }
 .leg-asis-cab .racha-insignia { width: 42px; height: 42px; }
 .leg-asis-cab .racha-insignia > svg { width: 22px; height: 22px; }
 .leg-asis-cab .racha-mejor { font-size: 12px; text-align: right; }
-.oficina .rk-lista { flex: none; overflow: visible; max-height: none; }
 /* Oficina: lista única (puntaje + asistencia de hoy) */
 .of-resumen { background: var(--niebla); border-radius: 22px; padding: 14px 16px; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; align-items: center; flex-shrink: 0; }
 .of-res-num { display: flex; align-items: baseline; gap: 8px; grid-column: 1 / -1; }
@@ -1087,3 +1084,4 @@ button:focus-visible { outline: 3px solid var(--R); outline-offset: 2px; }
 .of-barra { display: block; border-radius: 5px; background: var(--vacia); overflow: hidden; }
 .of-barra i { display: block; height: 100%; border-radius: 5px; background: var(--T); }
 .of-n1 { gap: 6px; } .of-n1 .rk-puesto-rol { max-width: 60%; }
+.oficina { overflow: hidden; } .oficina .rk-cab, .oficina .ao-slot, .oficina .of-botones { flex-shrink: 0; } .oficina .rk-lista { flex: 1 1 auto; min-height: 0; overflow-y: auto; }

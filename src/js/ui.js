@@ -2475,6 +2475,7 @@ function pantallaRanking({ registro = null, ganados = 0, mi = 0, premios = [], o
   let registroRes = null;
   if (bCont) bCont.addEventListener('click', () => seguirPremios(premios, { fin, registro: registroRes || registro, ofAntes }));
   let vivo = true;
+  let fichasOn = false; // después de ganar, las filas se vuelven tocables cuando termina la animación
   const ctl = lineaDeTiempo();
   limpiezas.push(() => { vivo = false; ctl.saltar(); });
   // Tocar en cualquier lado (menos los botones) adelanta la animación hasta el final
@@ -2486,7 +2487,7 @@ function pantallaRanking({ registro = null, ganados = 0, mi = 0, premios = [], o
   // Bloqueados: siguen en su puesto, pero sin nombre ni foto (solo en este dispositivo)
   const filaHTML = (j, puesto, zonas, total) => {
     const bloq = !j.esVos && estaBloqueado(claveJugador(j));
-    const tocable = !animar && !j.esVos;
+    const tocable = (!animar || fichasOn) && !j.esVos;
     return `<li class="rk-fila ${j.esVos ? 'vos' : ''} ${tocable ? 'tocable' : ''} ${bloq ? 'bloq' : ''} ${zonaDe(puesto, zonas, total)}" data-id="${esc(j.id)}" style="--n:${puesto % 14}"${tocable ? ' role="button" tabindex="0"' : ''}>
       ${j.esVos ? '<i class="rk-sombra" aria-hidden="true"></i>' : ''}
       <span class="rk-puesto">${puesto}</span>
@@ -2548,16 +2549,7 @@ function pantallaRanking({ registro = null, ganados = 0, mi = 0, premios = [], o
       pintar(liga.jugadores, zonas);
       cambiosObservados(liga.jugadores, claveJugador, nombreRival).slice(0, 2).forEach((cb, k) =>
         setTimeout(() => { if (vivo) aviso(t(cb.paso === 'te-supero' ? 'obs.teSupero' : 'obs.loSuperaste', { n: cb.nombre })); }, 700 + k * 2600));
-      tocarFilas(lista, f => {
-        const j = liga.jugadores.find(x => x.id === f.dataset.id);
-        if (!j || j.esVos) return;
-        // Bots: solo bloquear (no hay a quién denunciar). Reales sin nombre propio (id + legajo): tampoco.
-        abrirHojaJugador({ clave: claveJugador(j), nombre: nombreRival(j), avatar: avatarRival(j, 88),
-          f: j.ficha || (j.bot && (liga.fichas || demoActivo()) ? fichaBot(j, div.id) : null), legajo: j.ficha ? j.legajo : j.bot && (liga.fichas || demoActivo()) ? legajoBot(j) : null,
-          semana: { puesto: liga.jugadores.indexOf(j) + 1, puntos: j.puntos, division: div.id }, denunciable: j.nombre !== NOMBRE_DEFECTO /* también bots: que no se note quién es bot (el servidor responde 422 y se toma como enviada) */ }, () => {
-          const y = lista.scrollTop; pintar(liga.jugadores, zonas); lista.scrollTop = y;
-        });
-      });
+      tocarFichas(liga, zonas, div);
       if (!movimientoReducido()) {
         lista.classList.add('entra');
         setTimeout(() => lista.classList.remove('entra'), 900);
@@ -2571,8 +2563,24 @@ function pantallaRanking({ registro = null, ganados = 0, mi = 0, premios = [], o
     registroRes = Promise.resolve(res);
     if (!conPremios || premios[0] !== 'oficina') lineaOficinaTrasGanar(el, res.delta);
     await animarLiga(res, liga, zonas, total);
-    if (vivo) festejarLogros();
+    if (vivo) { festejarLogros(); tocarFichas(liga, zonas, div); } // también después de ganar: tocar un jugador abre su ficha
   })();
+
+  // Tocar una fila (que no sea la tuya) abre la ficha del jugador. Pestaña Liga y ranking después de ganar.
+  function tocarFichas(liga, zonas, div) {
+    fichasOn = true;
+    lista.querySelectorAll('.rk-fila:not(.vos)').forEach(f => { f.classList.add('tocable'); f.setAttribute('role', 'button'); f.tabIndex = 0; });
+    tocarFilas(lista, f => {
+      const j = liga.jugadores.find(x => x.id === f.dataset.id);
+      if (!j || j.esVos) return;
+      // Bots: solo bloquear (no hay a quién denunciar). Reales sin nombre propio (id + legajo): tampoco.
+      abrirHojaJugador({ clave: claveJugador(j), nombre: nombreRival(j), avatar: avatarRival(j, 88),
+        f: j.ficha || (j.bot && (liga.fichas || demoActivo()) ? fichaBot(j, div.id) : null), legajo: j.ficha ? j.legajo : j.bot && (liga.fichas || demoActivo()) ? legajoBot(j) : null,
+        semana: { puesto: liga.jugadores.indexOf(j) + 1, puntos: j.puntos, division: div.id }, denunciable: j.nombre !== NOMBRE_DEFECTO /* también bots: que no se note quién es bot (el servidor responde 422 y se toma como enviada) */ }, () => {
+        const y = lista.scrollTop; pintar(liga.jugadores, zonas); lista.scrollTop = y;
+      });
+    });
+  }
 
   // ---------- Momento de la liga después de ganar (estilo Duolingo, ~2–3 s, se puede saltar) ----------
   // 1) la tabla aparece con tu fila centrada · 2) tu fila se levanta y los puntos giran como un cuentakilómetros

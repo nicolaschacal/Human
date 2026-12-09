@@ -178,7 +178,7 @@ function fila(j0, puntos, orden, esVos) {
   return {
     id: `j${j.legajo}`, _uuid: j.id, nombre: j.nombre, iniciales: esVos ? 'VOS' : iniciales(j.nombre === 'Empleado' ? nombreJugadorPorDefecto(j.legajo) : j.nombre),
     color: esVos ? '#FFC83D' : ['#1FB59A', '#8B6CF6', '#FF8A5B', '#1E2140', '#F0AE1F', '#4A4F6E'][j.legajo % 6],
-    avatar: j.avatar, marco: j.marco, puntos, esVos, bot: false, orden
+    avatar: j.avatar, foto: true, marco: j.marco, puntos, esVos, bot: false, orden
   };
 }
 

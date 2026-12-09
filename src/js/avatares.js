@@ -48,7 +48,8 @@ export const marcoPorId = id => MARCOS.find(m => m.id === id) || MARCOS[0];
 
 // Ficha cuadrada redondeada con el personaje apoyado abajo. marco: id de MARCOS.
 export function avatarHTML(id, tam = 72, { marco = 'ninguno', clase = '' } = {}) {
-  const a = avatarPorId(id), m = marcoPorId(marco);
+  // Sin marcos (decisión dic. 2026): todos en una liga tendrían el mismo; se ignora el marco guardado
+  const a = avatarPorId(id), m = marcoPorId('ninguno');
   if (a.humano) {
     const estiloH = `--t:${tam}px;--fondo:transparent` + (m.color ? `;--marco:${m.color}` : '');
     return `<span class="av av-humano ${m.color ? 'con-marco' : ''} ${m.doble ? 'marco-doble' : ''} ${clase}" style="${estiloH}" role="img" aria-label="${nombreAvatar(a)}"><span class="av-recorte">${fondoSVG(a.humano.fondo)}${humanoArte(a.humano, Math.round(tam * 0.74))}</span></span>`;

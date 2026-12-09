@@ -3,6 +3,7 @@
 // no editar a mano. Cada instancia recibe ids de clipPath únicos (reemplazo de __ID__).
 import { maiaCuerpo } from './arte.js';
 import { tx } from './i18n.js';
+import { esHumano, decodificarHumano, humanoArte, fondoSVG } from './humanos.js';
 
 // Supervisores: viewBox 0 0 120 134
 const SUP = {
@@ -42,15 +43,19 @@ export const MARCOS = [
   { id: 'directorio', nombre: 'Directorio', division: 6, color: '#FFC83D', doble: true }
 ];
 
-export const avatarPorId = id => AVATARES.find(a => a.id === id) || AVATARES[0];
+export const avatarPorId = id => esHumano(id) ? { id, humano: decodificarHumano(id), nombre: 'Foto de legajo' } : (AVATARES.find(a => a.id === id) || AVATARES[0]);
 export const marcoPorId = id => MARCOS.find(m => m.id === id) || MARCOS[0];
 
 // Ficha cuadrada redondeada con el personaje apoyado abajo. marco: id de MARCOS.
 export function avatarHTML(id, tam = 72, { marco = 'ninguno', clase = '' } = {}) {
   const a = avatarPorId(id), m = marcoPorId(marco);
+  if (a.humano) {
+    const estiloH = `--t:${tam}px;--fondo:transparent` + (m.color ? `;--marco:${m.color}` : '');
+    return `<span class="av av-humano ${m.color ? 'con-marco' : ''} ${m.doble ? 'marco-doble' : ''} ${clase}" style="${estiloH}" role="img" aria-label="${nombreAvatar(a)}"><span class="av-recorte">${fondoSVG(a.humano.fondo)}${humanoArte(a.humano, Math.round(tam * 0.74))}</span></span>`;
+  }
   const estilo = `--t:${tam}px;--fondo:${a.fondo}` + (m.color ? `;--marco:${m.color}` : '');
   return `<span class="av ${m.color ? 'con-marco' : ''} ${m.doble ? 'marco-doble' : ''} ${clase}" style="${estilo}" role="img" aria-label="${nombreAvatar(a)}"><span class="av-recorte">${a.arte(Math.round(tam * 0.82))}</span></span>`;
 }
 
-export const nombreAvatar = a => tx('av.' + a.id, a.nombre);
+export const nombreAvatar = a => a.humano ? tx('av.humano', 'Foto de legajo') : tx('av.' + a.id, a.nombre);
 export const nombreMarco = m => tx('marco.' + m.id, m.nombre);

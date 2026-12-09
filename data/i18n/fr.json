@@ -805,5 +805,14 @@
  "pr.primera.t": "Premier jour pointé",
  "pr.primera.s": "Reviens demain et la série commence.",
  "pr.vuelve.t": "Tu as repointé",
- "pr.vuelve.s": "La série repart de zéro. Ton record : {m}."
+ "pr.vuelve.s": "La série repart de zéro. Ton record : {m}.",
+ "guardar.conApple": "Enregistrer avec Apple",
+ "guardar.conGoogle": "Enregistrer avec Google",
+ "guardar.yaTengo": "Tu as déjà un dossier ?",
+ "guardar.entrar": "Me connecter avec mon compte",
+ "guardar.estado": "Enregistré avec {prov}",
+ "guardar.vinculadaSub": "Si tu changes de téléphone, connecte-toi avec le même compte et ton dossier te suit. On le surveille de près.",
+ "entrar.titulo": "Te connecter avec ton compte",
+ "entrar.texto": "Utilise le compte avec lequel tu as enregistré. Le dossier de ce compte remplace la progression de ce téléphone.",
+ "entrar.volver": "Retour"
 }

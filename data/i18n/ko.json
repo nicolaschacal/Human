@@ -805,5 +805,14 @@
  "pr.primera.t": "첫 출근",
  "pr.primera.s": "내일 또 오면 연속 기록이 시작돼요.",
  "pr.vuelve.t": "다시 출근했어요",
- "pr.vuelve.s": "연속 기록이 다시 시작돼요. 최고 기록: {m}."
+ "pr.vuelve.s": "연속 기록이 다시 시작돼요. 최고 기록: {m}.",
+ "guardar.conApple": "Apple로 저장",
+ "guardar.conGoogle": "Google로 저장",
+ "guardar.yaTengo": "인사 파일이 있나요?",
+ "guardar.entrar": "내 계정으로 로그인",
+ "guardar.estado": "{prov}(으)로 저장됨",
+ "guardar.vinculadaSub": "휴대폰을 바꿔도 같은 계정으로 로그인하면 인사 파일이 따라와요. 잘 지켜보고 있어요.",
+ "entrar.titulo": "계정으로 로그인",
+ "entrar.texto": "저장할 때 쓴 계정을 사용하세요. 그 계정의 인사 파일이 이 휴대폰의 진행 상황을 대체해요.",
+ "entrar.volver": "돌아가기"
 }

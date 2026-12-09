@@ -2,7 +2,7 @@
 import { cargarDatos } from './datos.js';
 import { cargarProgreso } from './progreso.js';
 import { cargarLegajo } from './legajo.js';
-import { iniciarUI, iniciarAtras, pantallaMapa, entrarANivel, avisoPendienteInicio, enlaceReferidoAbierto, irAOficina } from './ui.js';
+import { iniciarUI, iniciarAtras, pantallaMapa, entrarANivel, avisoPendienteInicio, enlaceReferidoAbierto, irAOficina, abrirGuardar } from './ui.js';
 import { activarPush } from './push.js';
 import { iniciarGuardadoNube } from './cuenta.js';
 import { leerInstallReferrer, leerReferidoPortapapeles, escucharEnlacesReferido } from './oficina.js';
@@ -26,7 +26,7 @@ async function arrancar() {
   leerInstallReferrer(); // ¿lo recomendó alguien? (Install Referrer de Google Play, una sola vez)
   leerReferidoPortapapeles(); // lo mismo en iPhone: enlace /r/N que copió r.html (una sola vez)
   avisoPendienteInicio(); // p. ej. «legajo recuperado» después de iniciar sesión
-  if (demoActivo()) ejecutarDemo({ pantallaMapa, entrarANivel });
+  if (demoActivo()) ejecutarDemo({ pantallaMapa, entrarANivel, abrirGuardar });
 }
 
 arrancar();

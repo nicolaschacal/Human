@@ -17,6 +17,7 @@
 // las funciones puras (calcularPuntos, semanaDe, botsDe, ordenarTabla, zonasDe, DIVISIONES) para que la
 // fórmula y los bots sean idénticos en los dos lados. Todo lo que toca window/localStorage está en
 // funciones del cliente. Sin red: muestra la última tabla guardada y encola las partidas para reenviarlas.
+import { humanoDeSemilla } from './humanos.js';
 import { perfil, fijarLegajo, guardarCredencial, NOMBRE_DEFECTO } from './perfil.js';
 
 export const TAM_GRUPO = 30;
@@ -59,7 +60,18 @@ export function calcularPuntos({ tamano, sellos, seg, fallos = 0, pistas = 0, mu
 export const NIVELES_OFICINA = 7; // 0 Sótano · 1 Cubículos · 2 Open space · 3 Piso 12 · 4 Gerencia · 5 Directorio · 6 Penthouse
 export const TAM_OFICINA = 30;
 // Puestos en broma que el gerente asigna en la oficina (textos en i18n: rol.<id>)
-export const PUESTOS = ['cafe', 'reuniones', 'pausas', 'excel', 'clima', 'pasante', 'sinergia', 'fotocopias'];
+// Cargos de oficina: se ganan cuando la oficina sube de piso (nivel) y el gerente de la semana los asigna.
+// Son solo estética: el chip en la Liga y la Oficina, y el fondo del cargo para la foto de legajo de quien lo tiene.
+export const CARGOS = [
+  { id: 'pasante', nivel: 0, fondo: 'subsuelo' },
+  { id: 'fotocopias', nivel: 1, fondo: 'fotocopias' }, { id: 'cafe', nivel: 1, fondo: 'cocina' },
+  { id: 'recepcion', nivel: 2, fondo: 'ascensor' }, { id: 'reuniones', nivel: 2, fondo: 'reuniones' },
+  { id: 'informatico', nivel: 3, fondo: 'servidores' }, { id: 'excel', nivel: 3, fondo: 'archivo' },
+  { id: 'pausas', nivel: 4, fondo: 'bano' }, { id: 'clima', nivel: 4, fondo: 'ventana' },
+  { id: 'sinergia', nivel: 5, fondo: 'directorio' }, { id: 'asistente', nivel: 6, fondo: 'laboratorio' }
+];
+export const PUESTOS = CARGOS.map(c => c.id);
+export const cargoPorId = id => CARGOS.find(c => c.id === id) || null;
 // Puntos por persona que juega esa semana; la meta crece con el nivel. Con menos de 2 personas activas no hay meta.
 export const metaPorPersona = nivel => 2000 + 500 * Math.max(0, nivel);
 export const metaOficina = (nivel, activos) => metaPorPersona(nivel) * Math.max(2, activos);
@@ -143,7 +155,7 @@ export function botsDe(semilla, division, cantidad, frac, evitar = null) {
     const avatar = AVATAR_IDS[Math.floor(r() * AVATAR_IDS.length)]; // (se sigue consumiendo para no mover el resto del grupo)
     const marco = r() < 0.5 ? MARCO_IDS[division] : 'ninguno';
     if (i < cantidad) bots.push({
-      id: `b${i}`, nombre, iniciales: iniciales(nombre), color, avatar: foto ? fotoId : avatar, foto, marco, esVos: false, bot: true,
+      id: `b${i}`, nombre, iniciales: iniciales(nombre), color, avatar: humanoDeSemilla(`${semilla}|${i}`), foto: true, marco, esVos: false, bot: true,
       puntos: Math.round(objetivo * (0.03 + 0.97 * Math.pow(Math.max(0, Math.min(1, frac)), ritmo))), orden: -1
     });
   }

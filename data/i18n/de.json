@@ -805,5 +805,14 @@
  "pr.primera.t": "Erster Tag eingestempelt",
  "pr.primera.s": "Komm morgen wieder, dann beginnt die Serie.",
  "pr.vuelve.t": "Wieder eingestempelt",
- "pr.vuelve.s": "Die Serie beginnt von vorn. Deine Bestmarke: {m}."
+ "pr.vuelve.s": "Die Serie beginnt von vorn. Deine Bestmarke: {m}.",
+ "guardar.conApple": "Mit Apple speichern",
+ "guardar.conGoogle": "Mit Google speichern",
+ "guardar.yaTengo": "Schon eine Akte?",
+ "guardar.entrar": "Mit meinem Konto anmelden",
+ "guardar.estado": "Gespeichert mit {prov}",
+ "guardar.vinculadaSub": "Wenn du das Handy wechselst, melde dich mit demselben Konto an und deine Akte kommt mit. Wir behalten sie genau im Blick.",
+ "entrar.titulo": "Mit deinem Konto anmelden",
+ "entrar.texto": "Nimm das Konto, mit dem du gespeichert hast. Die Akte dieses Kontos ersetzt den Fortschritt auf diesem Handy.",
+ "entrar.volver": "Zurück"
 }

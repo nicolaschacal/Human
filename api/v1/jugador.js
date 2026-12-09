@@ -12,6 +12,7 @@
 //   Cambiar de nombre borra las denuncias recibidas (cuentan para el nombre actual).
 import { endpoint, sql, ErrorHttp, autenticar, limitar, ipDe, hashToken, nuevoToken, marcoValido, cerrarSemanasPendientes } from '../_lib/comun.js';
 import { AVATAR_IDS } from '../../src/js/ranking.js';
+import { humanoValido } from '../../src/js/humanos.js';
 import { nombreInapropiado } from '../../src/js/filtro-nombres.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -102,7 +103,7 @@ export default endpoint(['POST', 'DELETE'], async (req, { cuerpo }) => {
   }
   await cerrarSemanasPendientes();
   const nombre = limpiarNombre(cuerpo.nombre);
-  const avatar = AVATAR_IDS.includes(cuerpo.avatar) ? cuerpo.avatar : 'maia';
+  const avatar = AVATAR_IDS.includes(cuerpo.avatar) || humanoValido(cuerpo.avatar) ? cuerpo.avatar : 'maia';
   const yo = await autenticar(req, false);
   if (yo) {
     await limitar(`jugador|${yo.id}`, 20);

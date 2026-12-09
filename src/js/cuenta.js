@@ -28,19 +28,24 @@ function escribir(d) {
 }
 
 // { vinculada, proveedor: 'apple'|'google'|null, desde }
+// #demo-cuenta (solo web): se ven los botones y se puede alternar "sin cuenta / con cuenta" (window.__demoCuenta).
+// Vale para cualquier demo web (#demo-…): Ajustes › Guardar progreso trae arriba el selector sin cuenta / Google / Apple.
+const demoCuenta = () => { try { return !window.Capacitor && /^#demo-/.test(location.hash); } catch (e) { return false; } };
 export function estadoCuenta() {
+  if (demoCuenta()) return window.__demoCuenta ? { vinculada: true, proveedor: window.__demoCuenta, desde: null } : { vinculada: false, proveedor: null, desde: null };
   const d = leer();
   return { vinculada: !!(d && d.proveedor), proveedor: (d && d.proveedor) || null, desde: (d && d.desde) || null };
 }
 
 export function disponible(proveedor) {
+  if (demoCuenta()) return true;
   if (!nativo() || !plugin()) return false;
   const ios = plataforma() === 'ios';
   if (proveedor === 'google') return !!GOOGLE_WEB_CLIENT_ID && (!ios || !!GOOGLE_IOS_CLIENT_ID);
   if (proveedor === 'apple') return ios; // Sign in with Apple solo en iOS (Android sigue solo con Google)
   return false;
 }
-export const muestraApple = () => plataforma() === 'ios';
+export const muestraApple = () => demoCuenta() || plataforma() === 'ios';
 
 let iniciado = null;
 function iniciarPlugin() {

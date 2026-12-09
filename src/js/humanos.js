@@ -16,6 +16,16 @@ export function decodificarHumano(id) {
   CAMPOS.forEach((k, i) => { const x = v[i] ?? HUMANO_BASE[k]; c[k] = NUM[k] ? (parseInt(x, 10) || 0) : x; });
   return c;
 }
+// El servidor guarda la foto solo si cada campo es una opción que existe (no valida desbloqueos: es estética)
+export function humanoValido(id) {
+  if (!esHumano(id) || id.length > 120) return false;
+  const v = String(id).slice(2).split('~');
+  if (v.length !== CAMPOS.length) return false;
+  const c = decodificarHumano(id), en = (l, k) => l.some(x => x[0] === k);
+  return c.piel >= 0 && c.piel < PIEL.length && c.colorPelo >= 0 && c.colorPelo < PELO.length && c.colorCamisa >= 0 && c.colorCamisa < CAMISA.length &&
+    en(CAT_H.peinado, c.peinado) && en(CAT_H.vello, c.vello) && en(CAT_H.animo, c.animo) && en(CAT_H.ropa, c.ropa) &&
+    en(CAT_H.accCabeza, c.accCabeza) && en(CAT_H.accCuerpo, c.accCuerpo) && en(CAT_H.fondo, c.fondo);
+}
 // Humano al azar pero estable para una semilla (bots y compañeros de ejemplo)
 export function humanoDeSemilla(s) {
   let h = 2166136261; for (const ch of String(s)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }

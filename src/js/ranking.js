@@ -155,8 +155,7 @@ export function botsDe(semilla, division, cantidad, frac, evitar = null) {
     const avatar = AVATAR_IDS[Math.floor(r() * AVATAR_IDS.length)]; // (se sigue consumiendo para no mover el resto del grupo)
     const marco = r() < 0.5 ? MARCO_IDS[division] : 'ninguno';
     if (i < cantidad) bots.push({
-      id: `b${i}`, nombre, iniciales: iniciales(nombre), color, avatar: humanoDeSemilla(`${semilla}|${i}`), foto: true, marco: q() < 0.45 ? MARCO_IDS[1 + Math.floor(q() * 6)] : 'ninguno',
-      cargo: q() < 0.12 ? 'gerente' : q() < 0.55 ? PUESTOS[Math.floor(q() * PUESTOS.length)] : null, esVos: false, bot: true,
+      id: `b${i}`, nombre, iniciales: iniciales(nombre), color, avatar: humanoDeSemilla(`${semilla}|${i}`), foto: true, marco, esVos: false, bot: true,
       puntos: Math.round(objetivo * (0.03 + 0.97 * Math.pow(Math.max(0, Math.min(1, frac)), ritmo))), orden: -1
     });
   }

@@ -15,6 +15,10 @@ on:
         description: "Google Play track to upload to (alpha = closed testing, internal = internal testing). Empty = don't upload"
         required: false
         default: "alpha"
+      also_track:
+        description: "Also publish the same build to this track (e.g. internal). Empty = no"
+        required: false
+        default: ""
 
 jobs:
   build:
@@ -84,3 +88,10 @@ jobs:
           track: ${{ inputs.track }}
           releaseName: ${{ inputs.version_name }} (${{ github.run_number }})
           status: completed
+
+      - name: Also publish to a second track
+        if: ${{ inputs.track != '' && inputs.also_track != '' && env.PLAY_JSON != '' }}
+        env:
+          PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: node tools/play-sumar-pista.mjs "${{ inputs.also_track }}" "${{ github.run_number }}" "${{ inputs.version_name }} (${{ github.run_number }})"

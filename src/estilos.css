@@ -673,9 +673,11 @@ button:focus-visible { outline: 3px solid var(--R); outline-offset: 2px; }
 .logro small { font-size: 11px; font-weight: 800; color: var(--gris-2); }
 
 /* Hoja de todos los logros */
-.logros-hoja-cab { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+.logros-hoja-cab { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 10px; }
+.logros-hoja-cab > div { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .logros-hoja-cab h2 { margin: 0; font-size: 22px; font-weight: 900; }
 .logros-hoja-cab span { font-size: 14px; font-weight: 800; color: var(--gris); }
+.logros-hoja-cab .boton-cerrar { flex-shrink: 0; }
 .logros-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .logro-fila { display: flex; align-items: center; gap: 12px; padding: 10px 2px; border-bottom: 2px solid var(--linea); }
 .logro-fila .logro-ico { width: 48px; height: 48px; border-radius: 15px; box-shadow: inset 0 -4px 0 rgba(0,0,0,.15); }

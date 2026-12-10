@@ -645,17 +645,33 @@ const ICO_BLOQUEO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" 
 
 // Pestaña Oficina: con compañeros, la oficina; sola o sin oficina, la invitación a armar una.
 // Desde un aviso push de café: abre la pestaña Oficina.
-// Llega el aviso push de un café con el juego abierto: se busca en el servidor y se muestra al momento.
+// Café con el juego abierto: se busca en el servidor y se muestra al momento. Lo disparan el aviso push recibido
+// con la app al frente, volver a la app desde segundo plano y una revisión cada minuto mientras se juega (con oficina).
 // Nunca en medio de una agenda ni encima de otro cartel: espera a que el jugador vuelva al mapa (hasta ~10 min).
+let esperandoCafe = false, consultandoCafe = false;
 export function cafeEnVivo() {
+  if (esperandoCafe || consultandoCafe || !tieneEquipo(oficinaCache())) return;
+  consultandoCafe = true;
   obtenerOficina().then(d => {
+    consultandoCafe = false;
     if (!d || !cafesNuevos(d.oficina).length) return;
+    esperandoCafe = true;
     const intentar = (n = 0) => {
-      if (document.querySelector('.capa, .bienvenida, .juego-botones')) { if (n < 300) setTimeout(() => intentar(n + 1), 2000); return; }
-      revisarCafes(d);
+      if (document.querySelector('.capa, .bienvenida, .juego-botones')) { if (n < 300) { setTimeout(() => intentar(n + 1), 2000); return; } }
+      else revisarCafes(d);
+      esperandoCafe = false;
     };
     intentar();
-  }).catch(() => {});
+  }).catch(() => { consultandoCafe = false; });
+}
+let cafeEnVivoIniciado = false;
+export function iniciarCafeEnVivo() {
+  if (cafeEnVivoIniciado) return;
+  cafeEnVivoIniciado = true;
+  const App = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+  if (App && App.addListener) App.addListener('appStateChange', e => { if (e && e.isActive) setTimeout(cafeEnVivo, 1500); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(cafeEnVivo, 1500); });
+  setInterval(() => { if (!document.hidden) cafeEnVivo(); }, 60000);
 }
 export function irAOficina() { try { pantallaOficinaTab(); } catch (e) { /* nada */ } }
 
@@ -3461,9 +3477,10 @@ function pantallaPerfil() {
 function abrirLogros() {
   const logros = estadoLogros(mundos());
   const ganados = logros.filter(l => l.ok).length;
-  abrirModal(`
+  const m = abrirModal(`
     <div class="logros-hoja">
-      <div class="logros-hoja-cab"><h2>${t('perfil.logrosAria')}</h2><span>${t('perfil.ganados', { a: ganados, b: logros.length })}</span></div>
+      <div class="logros-hoja-cab"><div><h2>${t('perfil.logrosAria')}</h2><span>${t('perfil.ganados', { a: ganados, b: logros.length })}</span></div>
+        <button class="boton-cerrar" aria-label="${t('cerrar')}">${ICONO.cerrar}</button></div>
       <ul class="logros-lista">
         ${logros.map((l, k) => `<li class="logro-fila ${l.ok ? 'ok' : 'bloq'} sube" style="--c:${l.color};--del:${60 + k * 35}ms">
           <span class="logro-ico">${iconoLogro(l.ico, l.ok ? '#FFF' : '#B8BACB')}</span>
@@ -3473,6 +3490,7 @@ function abrirLogros() {
         </li>`).join('')}
       </ul>
     </div>`, 'modal-logros', { hoja: true });
+  m.capa.querySelector('.boton-cerrar').addEventListener('click', () => { sonar('tap'); m.cerrar(); });
 }
 
 // ---------- Editar credencial (lápiz) ----------

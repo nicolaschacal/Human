@@ -645,6 +645,18 @@ const ICO_BLOQUEO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" 
 
 // Pestaña Oficina: con compañeros, la oficina; sola o sin oficina, la invitación a armar una.
 // Desde un aviso push de café: abre la pestaña Oficina.
+// Llega el aviso push de un café con el juego abierto: se busca en el servidor y se muestra al momento.
+// Nunca en medio de una agenda ni encima de otro cartel: espera a que el jugador vuelva al mapa (hasta ~10 min).
+export function cafeEnVivo() {
+  obtenerOficina().then(d => {
+    if (!d || !cafesNuevos(d.oficina).length) return;
+    const intentar = (n = 0) => {
+      if (document.querySelector('.capa, .bienvenida, .juego-botones')) { if (n < 300) setTimeout(() => intentar(n + 1), 2000); return; }
+      revisarCafes(d);
+    };
+    intentar();
+  }).catch(() => {});
+}
 export function irAOficina() { try { pantallaOficinaTab(); } catch (e) { /* nada */ } }
 
 function pantallaOficinaTab() {

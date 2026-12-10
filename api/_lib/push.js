@@ -14,7 +14,13 @@ const BUNDLE = 'com.nicolaschacal.humaia';
 // Rearma la clave como PEM PKCS#8 válido sin importar cómo se pegó en Vercel: con o sin comillas, con "\n" literales,
 // todo en una línea, con espacios o sin las líneas BEGIN/END (así fallaba la de APNs: "must be PKCS#8 formatted string").
 export function clave(v) {
-  const cuerpo = String(v || '').replace(/\\n/g, '\n').replace(/-----(BEGIN|END)[^-]*-----/g, '').replace(/["'\s]/g, '');
+  const sinMarcas = String(v || '').replace(/\\[nr]/g, '\n').replace(/-----(BEGIN|END)[^-]*-----/g, '');
+  const raros = [...new Set(sinMarcas.replace(/[A-Za-z0-9+/=\s"']/g, ''))];
+  // Diagnóstico sin mostrar la clave: solo qué caracteres ajenos traía (p. ej. "\\", "-", ":", letras acentuadas).
+  if (raros.length) console.error('push clave con caracteres ajenos', raros.map(c => 'U+' + c.codePointAt(0).toString(16).toUpperCase()).join(' '));
+  const cuerpo = sinMarcas.replace(/[^A-Za-z0-9+/=]/g, '');
+  // El .p8 entero pasado a base64 (empieza con "LS0tLS1" = "-----"): se decodifica y se vuelve a armar.
+  if (cuerpo.startsWith('LS0tLS1')) return clave(Buffer.from(cuerpo, 'base64').toString('utf8'));
   return '-----BEGIN PRIVATE KEY-----\n' + (cuerpo.match(/.{1,64}/g) || []).join('\n') + '\n-----END PRIVATE KEY-----\n';
 }
 

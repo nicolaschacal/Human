@@ -37,13 +37,20 @@ async function crearCanalSilencio(P) {
 
 let escuchando = false;
 // Al arrancar y cada vez que se da el permiso de avisos. alTocar: se llama al tocar un aviso de café.
-export async function activarPush(alTocar) {
+// alRecibir: llega un café con el juego abierto (el sistema no muestra el aviso; lo muestra el juego).
+let alRecibirCafe = null;
+export async function activarPush(alTocar, alRecibir) {
+  if (alRecibir) alRecibirCafe = alRecibir;
   const P = plugin();
   if (!P || !ajuste('avisos')) return;
   try {
     if (!escuchando) {
       escuchando = true;
       P.addListener('registration', t => { if (t && t.value) enviarToken(t.value); });
+      P.addListener('pushNotificationReceived', n => {
+        const datos = (n && n.data) || {};
+        if (datos.tipo === 'cafe' && alRecibirCafe) alRecibirCafe();
+      });
       P.addListener('pushNotificationActionPerformed', a => {
         const datos = (a && a.notification && a.notification.data) || {};
         if (datos.tipo === 'cafe' && alTocar) setTimeout(alTocar, 300);

@@ -150,7 +150,10 @@ async function miembroComoGerente(yo, id) {
 }
 // Cuentas de prueba (variable CAFE_SIN_LIMITE en Vercel: ids de jugador separados por coma). Entre dos de ellas el café
 // no tiene límite diario y cada uno vuelve a mandar el aviso push, para probar las notificaciones las veces que haga falta.
-const sinLimite = (...ids) => { const l = (process.env.CAFE_SIN_LIMITE || '').split(',').map(x => x.trim()).filter(Boolean); return ids.every(i => l.includes(i)); };
+const cuentasPrueba = () => (process.env.CAFE_SIN_LIMITE || '').split(',').map(x => x.trim()).filter(Boolean);
+const sinLimite = (...ids) => { const l = cuentasPrueba(); return ids.every(i => l.includes(i)); };
+// Cuenta de prueba: la lista de las OTRAS cuentas de prueba (solo con ellas el botón de café no se bloquea en el día).
+const cafePruebaDe = yo => (sinLimite(yo.id) ? { cafePrueba: cuentasPrueba().filter(i => i !== yo.id) } : {});
 async function mandarCafe(yo, id) {
   const otro = await companero(yo, id);
   if (otro.id === yo.id) throw new ErrorHttp(422, 'no-a-vos');
@@ -164,12 +167,11 @@ async function mandarCafe(yo, id) {
     const cafe = JSON.stringify({ id: String(nuevo[0].id), de: yo.id, nombre: nombreDe(yo), avatar: yo.avatar, marco: yo.marco });
     await avisar(otro.id, idioma => ({ ...textoCafe(idioma, nombreDe(yo)), datos: { tipo: 'cafe', cafe }, tag: 'cafe' }));
   }
-  return prueba;
 }
 
 export default endpoint(['GET', 'POST'], async (req, { cuerpo }) => {
   let yo = await autenticar(req);
-  let referente, cafeSinLimite = false;
+  let referente;
   if (req.method === 'POST') {
     await limitar(`oficina|${yo.id}`, 20);
     const accion = cuerpo.accion;
@@ -178,7 +180,7 @@ export default endpoint(['GET', 'POST'], async (req, { cuerpo }) => {
     else if (accion === 'visto') {
       if (typeof cuerpo.semana !== 'string' || !/^\d{4}-W\d{2}$/.test(cuerpo.semana)) throw new ErrorHttp(422, 'semana-invalida');
       await sql()`UPDATE jugadores SET oficina_visto = ${cuerpo.semana} WHERE id = ${yo.id}`;
-    } else if (accion === 'cafe') cafeSinLimite = await mandarCafe(yo, cuerpo.a);
+    } else if (accion === 'cafe') await mandarCafe(yo, cuerpo.a);
     else if (accion === 'cafeVisto') {
       const ids = (Array.isArray(cuerpo.ids) ? cuerpo.ids : []).map(Number).filter(n => Number.isInteger(n) && n > 0).slice(0, 50);
       if (ids.length) await sql()`UPDATE cafes SET visto = true WHERE a = ${yo.id} AND id = ANY(${ids}::bigint[])`;
@@ -195,5 +197,5 @@ export default endpoint(['GET', 'POST'], async (req, { cuerpo }) => {
     } else throw new ErrorHttp(422, 'accion-invalida');
     [yo] = await sql()`SELECT * FROM jugadores WHERE id = ${yo.id}`;
   }
-  return { codigo: yo.legajo, oficina: await oficinaDe(yo), ...(referente ? { referente } : {}), ...(cafeSinLimite || sinLimite(yo.id) ? { cafeSinLimite: true } : {}) };
+  return { codigo: yo.legajo, oficina: await oficinaDe(yo), ...(referente ? { referente } : {}), ...cafePruebaDe(yo) };
 });

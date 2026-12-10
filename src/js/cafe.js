@@ -1,6 +1,6 @@
 // Café entre compañeros de oficina: un toque, sin texto (no es chat). Uno por persona por día, solo dentro
 // de tu oficina, y nunca a alguien que bloqueaste ni de alguien que te bloqueó (eso lo filtra el servidor).
-// Llega dentro del juego la próxima vez que el otro lo abre: sin notificaciones push.
+// Llega dentro del juego la próxima vez que el otro lo abre, y con aviso push si el otro tiene las notificaciones activadas.
 import { pedirConToken } from './ranking.js';
 import { claveDia } from './progreso.js';
 import { demoActivo } from './demo.js';
@@ -24,7 +24,11 @@ export async function mandarCafe(id) {
   if (cafeEnviadoHoy(id)) return true;
   let ok = demoActivo();
   if (!ok) {
-    try { await pedirConToken('/oficina', { metodo: 'POST', cuerpo: { accion: 'cafe', a: id } }); ok = true; } catch (e) { ok = false; }
+    try {
+      const r = await pedirConToken('/oficina', { metodo: 'POST', cuerpo: { accion: 'cafe', a: id } });
+      ok = true;
+      if (r && r.cafeSinLimite) return true; // cuentas de prueba: el botón no se bloquea en el día
+    } catch (e) { ok = false; }
   }
   if (ok) { const d = leer(); d.enviados.push(id); escribir(d); }
   return ok;

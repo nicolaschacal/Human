@@ -11,7 +11,12 @@ import http2 from 'node:http2';
 import { sql } from './comun.js';
 
 const BUNDLE = 'com.nicolaschacal.humaia';
-const clave = v => (v || '').replace(/\\n/g, '\n').trim();
+// Rearma la clave como PEM PKCS#8 válido sin importar cómo se pegó en Vercel: con o sin comillas, con "\n" literales,
+// todo en una línea, con espacios o sin las líneas BEGIN/END (así fallaba la de APNs: "must be PKCS#8 formatted string").
+export function clave(v) {
+  const cuerpo = String(v || '').replace(/\\n/g, '\n').replace(/-----(BEGIN|END)[^-]*-----/g, '').replace(/["'\s]/g, '');
+  return '-----BEGIN PRIVATE KEY-----\n' + (cuerpo.match(/.{1,64}/g) || []).join('\n') + '\n-----END PRIVATE KEY-----\n';
+}
 
 // ---------- Textos (el idioma lo manda el teléfono al registrar el token) ----------
 const TEXTOS = {
@@ -56,7 +61,7 @@ async function accesoFCM() {
 // → 'ok' | 'muerto' | 'error'
 async function enviarFCM(token, m) {
   const a = await accesoFCM();
-  if (!a) return 'error';
+  if (!a) { console.error('push fcm sin FCM_SERVICE_ACCOUNT'); return 'error'; }
   const r = await fetch(`https://fcm.googleapis.com/v1/projects/${a.proyecto}/messages:send`, {
     method: 'POST', headers: { Authorization: 'Bearer ' + a.token, 'Content-Type': 'application/json' },
     body: JSON.stringify({ message: { token, notification: { title: m.titulo, body: m.cuerpo }, data: m.datos || {},
@@ -66,6 +71,7 @@ async function enviarFCM(token, m) {
   });
   if (r.ok) return 'ok';
   const txt = await r.text();
+  console.error('push fcm', r.status, txt.slice(0, 300));
   return r.status === 404 || /UNREGISTERED|INVALID_ARGUMENT.*registration/i.test(txt) ? 'muerto' : 'error';
 }
 
@@ -82,7 +88,7 @@ async function jwtAPNs() {
 }
 async function enviarAPNs(token, m, sandbox = false) {
   const jwt = await jwtAPNs();
-  if (!jwt) return 'error';
+  if (!jwt) { console.error('push apns sin APNS_KEY_ID/APNS_KEY/APPLE_TEAM_ID'); return 'error'; }
   const aps = { alert: { title: m.titulo, body: m.cuerpo }, 'thread-id': m.tag || 'humaia' };
   if (m.silencio) aps['interruption-level'] = 'passive'; // sin sonido ni encender la pantalla
   else aps.sound = 'default';
@@ -97,6 +103,7 @@ async function enviarAPNs(token, m, sandbox = false) {
     let estado = 0, txt = '';
     req.on('response', h => { estado = h[':status']; });
     req.on('data', c => { txt += c; });
+    req.on('end', () => { if (estado !== 200) console.error('push apns', estado, txt.slice(0, 300)); });
     req.on('end', () => cerrar(estado === 200 ? 'ok' : estado === 410 || /BadDeviceToken|Unregistered|DeviceTokenNotForTopic/.test(txt) ? 'muerto' : 'error'));
     req.on('error', () => cerrar('error'));
     req.setTimeout(8000, () => { req.close(); cerrar('error'); });
@@ -112,9 +119,12 @@ export async function avisar(jugadorId, armar, ahora = new Date()) {
     let enviados = 0;
     for (const f of filas) {
       const m = { ...armar(f.idioma), silencio: deNoche(horaLocal(f.zona, ahora)) };
-      const r = f.plataforma === 'ios' ? await enviarAPNs(f.token, m) : await enviarFCM(f.token, m);
+      let r;
+      try { r = f.plataforma === 'ios' ? await enviarAPNs(f.token, m) : await enviarFCM(f.token, m); }
+      catch (e) { console.error('push', f.plataforma, e.message); r = 'error'; } // un teléfono que falla no frena a los demás
       if (r === 'muerto') await sql()`DELETE FROM push_tokens WHERE token = ${f.token}`;
       if (r === 'ok') enviados++;
+      console.log('push', f.plataforma, r, m.silencio ? 'silencio' : 'normal');
     }
     return enviados;
   } catch (e) { console.error('push', e.message); return 0; }

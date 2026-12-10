@@ -50,7 +50,9 @@ function sembrarOficina(datos) {
     miembros.sort((a, b) => b.puntos - a.puntos);
     const total = miembros.reduce((a, m) => a + m.puntos, 0);
     const oficina = { id: 900, nivel: 2, miembros, total, meta: 12000, activos: miembros.length, cierre: Date.now() + 4 * 864e5, resultado: null, gerente: 'yo', completa: 3, corto: { nombre: 'Paula', fecha: claveDe(4) },
-      cafes: [{ id: 'c7', de: 101, nombre: 'LeopC', avatar: humanoDeSemilla('LeopC'), marco: 'junior' }] };
+      cafes: [{ id: 'c7', de: 101, nombre: 'LeopC', avatar: humanoDeSemilla('LeopC'), marco: 'junior' }],
+      bonos: { lista: [{ nombre: 'Taza con logo', puntos: 2500, ok: true }, { nombre: 'Silla ergonómica (decorativa)', puntos: 5000, ok: true },
+        { nombre: 'Foto en el muro', puntos: 8000, ok: true }, { nombre: 'Viernes de vestimenta casual', puntos: 11000, ok: false }, { nombre: 'Ascenso de piso', puntos: 14000, ok: false }] } };
     localStorage.setItem(CLAVE_OFICINA, JSON.stringify({ datos: { codigo: '003186', oficina }, vistos: miembros.map(m => m.id) }));
   } catch (e) { /* nada */ }
 }

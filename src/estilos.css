@@ -1267,3 +1267,52 @@ button:focus-visible { outline: 3px solid var(--R); outline-offset: 2px; }
 .demo-switch button.on { background: #FFF; color: var(--tinta); box-shadow: 0 2px 0 var(--linea); }
 /* La tabla solo se desplaza en vertical (las animaciones de la fila no deben habilitar scroll horizontal) */
 .ranking, .rk-lista { overflow-x: hidden; } .rk-lista { touch-action: pan-y; overscroll-behavior-x: none; }
+
+/* ---------- Mi oficina: panel (meta a lo ancho + tarjetas) y recorrido ---------- */
+.ranking.oficina { gap: 12px; }
+.of-panel { display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; }
+.of-meta, .of-stat { border: 0; font: inherit; color: inherit; text-align: left; background: var(--niebla); border-radius: 16px; cursor: pointer; transition: transform .38s var(--resorte); -webkit-tap-highlight-color: transparent; }
+.of-meta:active, .of-stat:active { transform: scale(.975); transition-duration: .06s; }
+.of-meta { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px 14px; width: 100%; }
+.of-fila-et { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.of-fila-et b { font-size: 14px; font-weight: 900; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.of-meta small { font-size: 13px; font-weight: 800; color: var(--gris); }
+.of-barra-meta { display: block; height: 12px; border-radius: 99px; background: var(--linea); overflow: hidden; }
+.of-barra-meta i { display: block; height: 100%; border-radius: 99px; background: var(--maia); box-shadow: inset 0 -3px 0 var(--maia-osc); transition: width .6s var(--suave); }
+.of-stats { display: grid; grid-template-columns: repeat(var(--n, 3), 1fr); gap: 8px; }
+.of-stat { display: flex; flex-direction: column; gap: 6px; padding: 11px 12px 12px; min-width: 0; }
+.of-stat .rk-etiqueta { letter-spacing: .08em; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.of-stat-v { display: flex; align-items: center; gap: 6px; }
+.of-stat-v svg { width: 20px; height: 20px; flex-shrink: 0; }
+.of-stat-v b { font-size: 20px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.of-stat-v b small { font-size: 13px; font-weight: 900; color: var(--gris); margin-left: 2px; }
+.st-asis svg { color: var(--T); } .st-bonos svg { color: var(--R); } .st-cierre svg { color: var(--P); }
+.ranking.oficina .rk-lista { padding-top: 2px; }
+.of-botones { gap: 4px; }
+.of-salir { border: 0; background: none; font: inherit; font-size: 14px; font-weight: 800; color: var(--gris); padding: 10px 0 2px; align-self: center; }
+/* Detalle de cada tarjeta (hoja) */
+.of-det .texto { font-size: 15px; }
+.of-det .of-resumen { width: 100%; text-align: left; }
+.of-det-meta { width: 100%; display: flex; flex-direction: column; gap: 8px; align-items: center; margin: 4px 0 2px; }
+.of-det-meta .of-barra-meta { width: 100%; }
+.of-det-meta b { font-size: 15px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.of-bonos { list-style: none; margin: 4px 0 0; padding: 0; width: 100%; display: flex; flex-direction: column; gap: 8px; text-align: left; }
+.of-bonos li { display: flex; align-items: center; gap: 12px; background: var(--niebla); border-radius: 14px; padding: 8px 12px 8px 8px; font-size: 15px; font-weight: 800; }
+.of-bono-ico { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: var(--vacia); color: var(--gris); flex-shrink: 0; }
+.of-bono-ico svg { width: 18px; height: 18px; }
+.of-bonos li.gano .of-bono-ico { background: var(--R); color: #FFF; box-shadow: inset 0 -3px 0 var(--R-osc); }
+.of-bono-txt { flex: 1; min-width: 0; }
+.of-bonos li b { font-size: 13px; font-weight: 900; color: var(--gris); font-variant-numeric: tabular-nums; }
+/* Recorrido: foco sobre la zona real y globo de MAIA */
+.of-tour { position: fixed; inset: 0; z-index: 60; opacity: 0; transition: opacity var(--dur-2) var(--suave); }
+.of-tour.visible { opacity: 1; }
+.of-tour-foco { position: fixed; border-radius: 20px; box-shadow: 0 0 0 9999px rgba(30,33,64,.62); transition: all var(--dur-3) var(--suave); pointer-events: none; }
+.of-tour-globo { position: fixed; left: 16px; right: 16px; max-width: 408px; margin: 0 auto; background: var(--papel); border-radius: 24px; padding: 16px 16px 14px; display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; box-shadow: 0 12px 40px rgba(11,13,36,.25); }
+.of-tour-globo.entra { animation: sube .32s var(--suave) both; }
+.of-tour-maia { grid-row: 1; align-self: start; }
+.of-tour-txt b { display: block; font-size: 17px; font-weight: 900; margin: 4px 0 2px; }
+.of-tour-txt p { margin: 0; font-size: 15px; font-weight: 700; color: var(--texto-2); line-height: 1.4; }
+.of-tour-pie { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.of-tour-n { font-size: 13px; font-weight: 900; color: var(--gris); font-variant-numeric: tabular-nums; }
+.of-tour-saltar { margin-left: auto; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 800; color: var(--gris); padding: 8px; }
+.of-tour-sig { width: auto; height: 46px; padding: 0 22px; font-size: 15px; }

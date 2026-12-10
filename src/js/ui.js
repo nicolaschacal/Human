@@ -706,14 +706,12 @@ function pantallaOficina() {
     <header class="rk-cab">
       <span class="etiqueta rk-etiqueta"><span class="rk-liga of-cab-txt"></span></span>
       <h1 class="of-nivel"></h1>
-      <p class="rk-cierre-txt"></p>
-      <div class="meta-slot"></div>
     </header>
-    <div class="ao-slot"></div>
+    <div class="of-panel"></div>
     <ol class="rk-lista" aria-label="${t('oficina.pestana')}"></ol>
     <div class="botones of-botones">
       <button class="boton boton-primario of-boton recomendar">${ICO_COMPARTIR}${t('oficina.recomendar')}</button>
-      <button class="boton boton-fantasma salir">${t('oficina.salir')}</button>
+      <button class="of-salir salir">${t('oficina.salir')}</button>
     </div>`, 'ranking rk-pestana oficina', { pestana: 'oficina' });
   let vivo = true;
   limpiezas.push(() => { vivo = false; });
@@ -728,8 +726,7 @@ function pantallaOficina() {
     if (!tieneEquipo(datos)) { pantallaOficinaVacia(); return; }
     el.querySelector('.of-cab-txt').textContent = t('oficina.cab', { n: tn('oficina.personas', of.miembros.length).toUpperCase() });
     el.querySelector('.of-nivel').textContent = nombreNivelOficina(of.nivel);
-    el.querySelector('.rk-cierre-txt').textContent = t('oficina.cierre', { t: formatoCierre(of.cierre - Date.now()) });
-    el.querySelector('.meta-slot').innerHTML = metaOficinaHTML(of);
+    el.querySelector('.of-panel').innerHTML = panelOficinaHTML(of);
     actualizarInsignias();
     miembros = of.miembros;
     pintarMiembros();
@@ -761,9 +758,15 @@ function pantallaOficina() {
         <span class="rk-puntos">${fmtNum(m.puntos)}</span>
       </li>`;
     }).join('');
-    const ofd = oficinaCache() && oficinaCache().oficina;
-    el.querySelector('.ao-slot').innerHTML = ofd && ofd.completa != null ? resumenAsistenciaHTML(ofd) : '';
   };
+  // Meta, asistencia, bonos y cierre: cada tarjeta abre su explicación (la pantalla queda sin textos largos)
+  el.querySelector('.of-panel').addEventListener('click', ev => {
+    const b = ev.target.closest('[data-det]');
+    const d = oficinaCache();
+    if (!b || !d || !d.oficina) return;
+    sonar('tap');
+    detalleOficina(b.dataset.det, d.oficina);
+  });
   // Café y fichar desde la fila (antes que el toque que abre la ficha)
   el.querySelector('.rk-lista').addEventListener('click', async ev => {
     const b = ev.target.closest('.rk-accion');
@@ -786,8 +789,114 @@ function pantallaOficina() {
     abrirFichaMiembro(m, () => { const d = oficinaCache(); if (d && d.oficina) { miembros = d.oficina.miembros; pintarMiembros(); } });
   });
   pintar(oficinaCache());
-  novedadesOficina();
-  obtenerOficina().then(datos => { pintar(datos); if (vivo) revisarOficina(datos); });
+  const tour = () => { if (vivo && tieneEquipo(oficinaCache())) return recorridoOficina(el); return Promise.resolve(); };
+  tour();
+  obtenerOficina().then(datos => { pintar(datos); if (vivo) tour().then(() => { if (vivo) revisarOficina(datos); }); });
+}
+
+// ---------- Panel de Mi oficina: meta a lo ancho y tres tarjetas chicas (asistencia, bonos, cierre) ----------
+const ICO_BONO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="8" width="17" height="4.5" rx="1"/><path d="M5.5 12.5V20h13v-7.5M12 8v12M12 8S10.5 3.6 8 4.6 9 8 12 8zM12 8s1.5-4.4 4-3.4S15 8 12 8z"/></svg>';
+const bonosDe = of => (of && of.bonos && Array.isArray(of.bonos.lista) && of.bonos.lista.length ? of.bonos : null);
+function cierreCorto(ms) {
+  const h = Math.max(0, Math.floor(ms / 36e5)), d = Math.floor(h / 24);
+  return d ? `${d}<small>${t('ofp.d')}</small> ${h % 24}<small>${t('ofp.h')}</small>` : `${h}<small>${t('ofp.h')}</small>`;
+}
+function panelOficinaHTML(of) {
+  const pct = Math.min(100, Math.round(of.total / Math.max(1, of.meta) * 100));
+  const sinMeta = of.activos < 2 || esUltimoNivel(of.nivel);
+  const meta = `<button class="of-meta" data-det="meta" aria-label="${esc(t('oficina.meta'))}">
+      <span class="of-fila-et"><span class="etiqueta rk-etiqueta">${t('oficina.meta')}</span>${sinMeta ? '' : `<b>${fmtNum(of.total)} / ${fmtNum(of.meta)}</b>`}</span>
+      ${sinMeta ? `<small>${t(of.activos < 2 ? 'oficina.metaSola' : 'oficina.metaMax')}</small>` : `<span class="of-barra-meta"><i style="width:${pct}%"></i></span>`}
+    </button>`;
+  const bonos = bonosDe(of);
+  const ganados = bonos ? bonos.lista.filter(x => x.ok).length : 0;
+  const caja = (det, clase, ico, et, valor) => `<button class="of-stat ${clase}" data-det="${det}">
+      <span class="etiqueta rk-etiqueta">${et}</span><span class="of-stat-v">${ico}<b>${valor}</b></span></button>`;
+  const cajas = [
+    of.completa != null ? caja('asistencia', 'st-asis', ICONO.asistencia, t('ofp.asistencia'), `${fmtNum(of.completa || 0)}<small>${t(of.completa === 1 ? 'ofp.dia' : 'ofp.dias')}</small>`) : '',
+    bonos ? caja('bonos', 'st-bonos', ICO_BONO, t('ofp.bonos'), `${ganados}<small>/${bonos.lista.length}</small>`) : '',
+    caja('cierre', 'st-cierre', ICONO.reloj, t('ofp.cierre'), cierreCorto(of.cierre - Date.now()))
+  ].filter(Boolean);
+  return meta + `<div class="of-stats" style="--n:${cajas.length}">${cajas.join('')}</div>`;
+}
+function detalleOficina(det, of) {
+  let cuerpo = '';
+  if (det === 'meta') {
+    const sinMeta = of.activos < 2 || esUltimoNivel(of.nivel);
+    const pct = Math.min(100, Math.round(of.total / Math.max(1, of.meta) * 100));
+    cuerpo = `<p class="etiqueta">${t('oficina.meta')}</p>
+      <h2>${sinMeta ? t('ofp.metaTit0') : t('ofp.metaTit', { n: fmtNum(of.meta) })}</h2>
+      ${sinMeta ? `<p class="texto">${t(of.activos < 2 ? 'oficina.metaSola' : 'oficina.metaMax')}</p>` : `
+      <div class="of-det-meta"><span class="of-barra-meta"><i style="width:${pct}%"></i></span><b>${fmtNum(of.total)} / ${fmtNum(of.meta)}</b></div>
+      <p class="texto">${esc(t('oficina.metaSub', { nivel: nombreNivelOficina(of.nivel + 1) }))}</p>`}`;
+  } else if (det === 'asistencia') {
+    cuerpo = `<p class="etiqueta">${t('aof.cab')}</p>${resumenAsistenciaHTML(of)}`;
+  } else if (det === 'bonos') {
+    const b = bonosDe(of);
+    if (!b) return;
+    cuerpo = `<p class="etiqueta">${t('ofp.bonosCab')}</p><h2>${t('ofp.bonosTit')}</h2>
+      <ol class="of-bonos">${b.lista.map(x => `<li class="${x.ok ? 'gano' : ''}"><span class="of-bono-ico">${x.ok ? ICONO.check : ICO_BONO}</span>
+        <span class="of-bono-txt">${esc(x.nombre)}</span><b>${fmtNum(x.puntos)}</b></li>`).join('')}</ol>`;
+  } else {
+    cuerpo = `<p class="etiqueta">${t('ofp.cierreCab')}</p><h2>${esc(t('oficina.cierre', { t: formatoCierre(of.cierre - Date.now()) }))}</h2>
+      <p class="texto">${t('ofp.cierreTxt')}</p>`;
+  }
+  const md = abrirModal(`<div class="hoja-centro of-det">${cuerpo}<div class="botones"><button class="boton boton-primario ok">${t('entendido')}</button></div></div>`, '', { hoja: true });
+  md.capa.querySelector('.ok').addEventListener('click', () => { sonar('tap'); md.cerrar(); });
+}
+
+// Recorrido de la oficina (una vez): MAIA señala cada zona con un foco sobre la pantalla real.
+const CLAVE_RECORRIDO_OF = 'human.recorrido.oficina.v1';
+function recorridoOficina(el) {
+  try { if (localStorage.getItem(CLAVE_RECORRIDO_OF)) return Promise.resolve(); } catch (e) { return Promise.resolve(); }
+  if (document.querySelector('.capa, .of-tour')) return Promise.resolve();
+  const pasos = [
+    { sel: '.of-meta', k: 'meta' },
+    { sel: '.of-stats', k: 'tarjetas' },
+    { sel: '.rk-lista', k: 'personal', alto: 3 },
+    { sel: '.of-botones .recomendar', k: 'recomendar' }
+  ].filter(p => el.querySelector(p.sel));
+  if (!pasos.length) return Promise.resolve();
+  try { localStorage.setItem(CLAVE_RECORRIDO_OF, '1'); localStorage.setItem(CLAVE_NOVEDAD_OF, '1'); } catch (e) { /* nada */ }
+  return new Promise(resolver => {
+    const capa = document.createElement('div');
+    capa.className = 'of-tour';
+    capa.innerHTML = `<div class="of-tour-foco"></div>
+      <div class="of-tour-globo" role="dialog" aria-live="polite">
+        <div class="of-tour-maia">${maia('feliz', '', 56)}</div>
+        <div class="of-tour-txt"><b></b><p></p></div>
+        <div class="of-tour-pie"><span class="of-tour-n"></span><button class="of-tour-saltar">${t('ofp.tourSaltar')}</button><button class="boton boton-primario of-tour-sig"></button></div>
+      </div>`;
+    document.body.appendChild(capa);
+    const foco = capa.querySelector('.of-tour-foco'), globo = capa.querySelector('.of-tour-globo');
+    let i = 0;
+    const cerrar = () => { capa.classList.remove('visible'); setTimeout(() => capa.remove(), 260); resolver(); };
+    const mostrar = () => {
+      const p = pasos[i];
+      const z = el.querySelector(p.sel);
+      if (p.sel === '.rk-lista') z.scrollTop = 0;
+      let r = z.getBoundingClientRect();
+      if (p.alto) { const filas = z.querySelectorAll('.rk-fila'); const u = filas[Math.min(p.alto, filas.length) - 1]; if (u) r = { left: r.left, top: r.top, width: r.width, height: u.getBoundingClientRect().bottom - r.top + 6 }; }
+      const m = 6;
+      Object.assign(foco.style, { left: r.left - m + 'px', top: r.top - m + 'px', width: r.width + m * 2 + 'px', height: r.height + m * 2 + 'px' });
+      capa.querySelector('.of-tour-txt b').textContent = t('ofp.tour.' + p.k + '.tit');
+      capa.querySelector('.of-tour-txt p').textContent = t('ofp.tour.' + p.k + '.txt');
+      capa.querySelector('.of-tour-n').textContent = `${i + 1}/${pasos.length}`;
+      capa.querySelector('.of-tour-sig').textContent = i === pasos.length - 1 ? t('entendido') : t('ofp.tourSig');
+      capa.querySelector('.of-tour-saltar').style.visibility = i === pasos.length - 1 ? 'hidden' : '';
+      const alto = window.innerHeight, abajo = r.top + r.height / 2 < alto * 0.5;
+      globo.classList.toggle('abajo', abajo);
+      globo.style.top = abajo ? Math.min(r.top + r.height + m + 14, alto - 260) + 'px' : '';
+      globo.style.bottom = abajo ? '' : Math.max(alto - r.top + m + 14, 20) + 'px';
+      globo.classList.remove('entra'); void globo.offsetWidth; globo.classList.add('entra');
+    };
+    capa.querySelector('.of-tour-sig').addEventListener('click', () => { sonar('tap'); if (++i >= pasos.length) cerrar(); else mostrar(); });
+    capa.querySelector('.of-tour-saltar').addEventListener('click', () => { sonar('tap'); cerrar(); });
+    // Espera a que la pantalla termine de entrar (su animación mueve todo) antes de medir dónde va el foco
+    setTimeout(() => { capa.classList.add('visible'); mostrar(); }, 420);
+    const alCambiar = () => { if (capa.isConnected) mostrar(); else window.removeEventListener('resize', alCambiar); };
+    window.addEventListener('resize', alCambiar);
+  });
 }
 
 // Ficha de un compañero de oficina (desde Mi oficina, el Legajo o Asistencia). El gerente (quien creó la oficina)

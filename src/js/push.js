@@ -38,23 +38,51 @@ async function crearCanalSilencio(P) {
 let escuchando = false;
 // Al arrancar y cada vez que se da el permiso de avisos. alTocar: se llama al tocar un aviso de café.
 // alRecibir: llega un café con el juego abierto (el sistema no muestra el aviso; lo muestra el juego).
-let alRecibirCafe = null;
-export async function activarPush(alTocar, alRecibir) {
-  if (alRecibir) alRecibirCafe = alRecibir;
+// Café que viene en el aviso (api/v1/oficina.js lo manda completo). null si el aviso no lo trae.
+function cafeDe(datos) {
+  try { const c = JSON.parse((datos && datos.cafe) || 'null'); return c && c.id ? c : null; } catch (e) { return null; }
+}
+// alCafes(lista | null): muestra esos cafés en el juego (null = el aviso no traía los datos: se buscan una vez).
+let alCafesPush = null;
+function entregar(datosLista) {
+  if (!alCafesPush || !datosLista.length) return;
+  const cafes = datosLista.map(cafeDe);
+  alCafesPush(cafes.every(Boolean) ? cafes : null);
+}
+// Al volver a la app desde segundo plano: los avisos de café que quedaron en el teléfono se muestran en el juego
+// (lectura local, sin servidor) y se sacan del centro de notificaciones.
+async function cafesEntregados(P) {
+  try {
+    const r = await P.getDeliveredNotifications();
+    const mios = ((r && r.notifications) || []).filter(n => n && n.data && n.data.tipo === 'cafe');
+    if (!mios.length) return;
+    entregar(mios.map(n => n.data));
+    await P.removeDeliveredNotifications({ notifications: mios });
+  } catch (e) { /* nada */ }
+}
+// Al arrancar y cada vez que se da el permiso de avisos.
+// alTocar: se toca un aviso de café (abre la Oficina). alCafes: hay cafés para mostrar dentro del juego.
+export async function activarPush(alTocar, alCafes) {
+  if (alCafes) alCafesPush = alCafes;
   const P = plugin();
   if (!P || !ajuste('avisos')) return;
   try {
     if (!escuchando) {
       escuchando = true;
       P.addListener('registration', t => { if (t && t.value) enviarToken(t.value); });
+      // Juego abierto: el sistema no muestra el aviso, lo muestra el juego.
       P.addListener('pushNotificationReceived', n => {
         const datos = (n && n.data) || {};
-        if (datos.tipo === 'cafe' && alRecibirCafe) alRecibirCafe();
+        if (datos.tipo === 'cafe') entregar([datos]);
       });
       P.addListener('pushNotificationActionPerformed', a => {
         const datos = (a && a.notification && a.notification.data) || {};
-        if (datos.tipo === 'cafe' && alTocar) setTimeout(alTocar, 300);
+        if (datos.tipo !== 'cafe') return;
+        if (alTocar) setTimeout(alTocar, 300);
+        entregar([datos]);
       });
+      const App = window.Capacitor.Plugins.App;
+      if (App && App.addListener) App.addListener('appStateChange', e => { if (e && e.isActive) cafesEntregados(P); });
     }
     const r = await P.checkPermissions();
     if (r && r.receive === 'granted') { await crearCanalSilencio(P); await P.register(); }

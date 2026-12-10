@@ -645,33 +645,22 @@ const ICO_BLOQUEO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" 
 
 // Pestaña Oficina: con compañeros, la oficina; sola o sin oficina, la invitación a armar una.
 // Desde un aviso push de café: abre la pestaña Oficina.
-// Café con el juego abierto: se busca en el servidor y se muestra al momento. Lo disparan el aviso push recibido
-// con la app al frente, volver a la app desde segundo plano y una revisión cada minuto mientras se juega (con oficina).
+// Cafés que llegan por push (juego abierto, al tocar el aviso o al volver de segundo plano). Sin consultas periódicas:
+// los datos vienen en el aviso; solo si el aviso no los trae se pide la oficina una vez.
 // Nunca en medio de una agenda ni encima de otro cartel: espera a que el jugador vuelva al mapa (hasta ~10 min).
-let esperandoCafe = false, consultandoCafe = false;
-export function cafeEnVivo() {
-  if (esperandoCafe || consultandoCafe || !tieneEquipo(oficinaCache())) return;
-  consultandoCafe = true;
-  obtenerOficina().then(d => {
-    consultandoCafe = false;
-    if (!d || !cafesNuevos(d.oficina).length) return;
-    esperandoCafe = true;
-    const intentar = (n = 0) => {
-      if (document.querySelector('.capa, .bienvenida, .juego-botones')) { if (n < 300) { setTimeout(() => intentar(n + 1), 2000); return; } }
-      else revisarCafes(d);
-      esperandoCafe = false;
-    };
-    intentar();
-  }).catch(() => { consultandoCafe = false; });
-}
-let cafeEnVivoIniciado = false;
-export function iniciarCafeEnVivo() {
-  if (cafeEnVivoIniciado) return;
-  cafeEnVivoIniciado = true;
-  const App = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
-  if (App && App.addListener) App.addListener('appStateChange', e => { if (e && e.isActive) setTimeout(cafeEnVivo, 1500); });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(cafeEnVivo, 1500); });
-  setInterval(() => { if (!document.hidden) cafeEnVivo(); }, 60000);
+let cafesEnEspera = [], esperandoCafe = false;
+export function cafeEnVivo(lista) {
+  if (!lista) { obtenerOficina().then(d => { if (d && d.oficina) cafeEnVivo(d.oficina.cafes || []); }).catch(() => {}); return; }
+  const ya = new Set(cafesEnEspera.map(c => String(c.id)));
+  cafesEnEspera.push(...lista.filter(c => c && !ya.has(String(c.id))));
+  if (esperandoCafe || !cafesEnEspera.length) return;
+  esperandoCafe = true;
+  const intentar = (n = 0) => {
+    if (document.querySelector('.capa, .bienvenida, .juego-botones') && n < 300) { setTimeout(() => intentar(n + 1), 2000); return; }
+    const cafes = cafesEnEspera; cafesEnEspera = []; esperandoCafe = false;
+    revisarCafes({ oficina: { cafes } }); // ya vistos (al entrar o por otro aviso) se descartan solos
+  };
+  intentar();
 }
 export function irAOficina() { try { pantallaOficinaTab(); } catch (e) { /* nada */ } }
 

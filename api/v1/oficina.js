@@ -159,7 +159,11 @@ async function mandarCafe(yo, id) {
   const nuevo = await sql()`INSERT INTO cafes (de, a, dia) VALUES (${yo.id}, ${otro.id}, ${diaMvd()}::date) ON CONFLICT (de, a, dia) DO NOTHING RETURNING id`;
   await sql()`DELETE FROM cafes WHERE creado < now() - interval '14 days'`;
   // Aviso push a quien lo recibe (si tiene avisos activados; de noche donde está llega en silencio). Solo el primero del día.
-  if (nuevo.length) await avisar(otro.id, idioma => ({ ...textoCafe(idioma, nombreDe(yo)), datos: { tipo: 'cafe' }, tag: 'cafe' }));
+  // La push lleva el café completo: el juego lo muestra sin volver a consultar al servidor.
+  if (nuevo.length) {
+    const cafe = JSON.stringify({ id: String(nuevo[0].id), de: yo.id, nombre: nombreDe(yo), avatar: yo.avatar, marco: yo.marco });
+    await avisar(otro.id, idioma => ({ ...textoCafe(idioma, nombreDe(yo)), datos: { tipo: 'cafe', cafe }, tag: 'cafe' }));
+  }
   return prueba;
 }
 

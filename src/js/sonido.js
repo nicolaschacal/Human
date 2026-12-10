@@ -67,7 +67,7 @@ function desbloquear() {
     listo = true;
     cargarEfectos();
     if (ajuste('musica')) musica(true);
-  }
+  } else if (ajuste('musica') && !pista) musica(true); // red de seguridad: con "Música" encendida, un toque la arranca
 }
 
 // iOS: al volver de segundo plano el AudioContext viejo puede quedar "running" pero mudo (bug de WebKit),
@@ -193,8 +193,13 @@ function musica(encender) {
   musicaPedida = encender;
   const g = busMusica.gain, t = ctx.currentTime;
   if (encender && !pista) {
+    // iOS descarta el AudioContext al arrancar/volver (descartarContexto) mientras la música todavía se decodifica.
+    // Si esta carga es de un contexto viejo, se ignora: antes arrancaba la pista en el bus nuevo (volumen 0) con el
+    // fundido aplicado al bus viejo, y quedaba muda hasta apagar y prender "Música".
+    const c = ctx;
     cargarMusica().then(b => {
-      if (!b || !musicaPedida || pista) return;
+      if (!b || c !== ctx || !musicaPedida || pista) return;
+      const g = busMusica.gain;
       const s = ctx.createBufferSource();
       s.buffer = b; s.loop = true;
       s.loopStart = MUSICA.inicio; s.loopEnd = Math.min(b.duration, MUSICA.inicio + MUSICA.loop);

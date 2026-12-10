@@ -8,7 +8,9 @@ Qué hay en el repo:
 - `ios/App/App/Info.plist` — ID de AdMob, lista de SKAdNetwork de Google, texto del permiso de seguimiento (ATT),
   `ITSAppUsesNonExemptEncryption = NO`, solo vertical. Traducciones del texto de ATT en `ios/App/App/*.lproj/InfoPlist.strings`.
 - `ios/App/App/App.entitlements` — Associated Domains (`applinks:humaia.chaccal.com` y `applinks:abrir.humaia.chaccal.com`)
-  y Sign in with Apple. No hay notificaciones push (los avisos del juego son locales y no las necesitan).
+  , Sign in with Apple y notificaciones push (`aps-environment: production`). Push se usa solo para el aviso de café de
+  un compañero de oficina (api/_lib/push.js, clave APNs «HUMAIA Push» en Vercel); de noche llega en silencio
+  (interruption-level passive). Los recordatorios de MAIA son locales. Nunca se usan para publicidad (regla 4.5.4).
 - `ios/App/App/PrivacyInfo.xcprivacy` — manifiesto de privacidad (ver la sección 6).
 - `.github/workflows/ios-release.yml` — compila, firma, sube a TestFlight y deja el `.ipa` como artefacto.
 - Ícono y splash: `npm run assets` (corre `tools/iconos-android.py` y `tools/iconos-ios.py`).
@@ -101,7 +103,9 @@ la app lo lee en el primer arranque (iOS no tiene «Install Referrer»; detalle 
 - **Ícono**: lo toma del build (1024×1024 sin transparencia, `AppIcon.appiconset`).
 - **Eliminar cuenta**: se puede desde la app (Guardar progreso → Eliminar cuenta), como pide la regla 5.1.1(v).
 - **Notas para el revisor**: «No requiere cuenta. Los anuncios son opcionales (pista y reintento) y hay intersticiales
-  cada tres victorias. Los enlaces /r/N abren la oficina de un amigo.»
+  cada tres victorias. Los enlaces /r/N abren la oficina de un amigo. Las notificaciones son opcionales (se pueden
+  apagar en Ajustes → Notificaciones) y solo se usan para recordatorios del juego y para avisar que un compañero de
+  oficina te mandó un café; nunca para publicidad ni promociones.»
 
 ### Clasificación por edad
 Cuestionario: todo **No/Ninguno** (sin violencia, sexo, drogas, apuestas, terror, contenido médico).

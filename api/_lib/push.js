@@ -4,7 +4,8 @@
 //   FCM_SERVICE_ACCOUNT  JSON completo de la cuenta de servicio de Firebase (rol "Firebase Cloud Messaging API Admin")
 //   APNS_KEY_ID, APNS_KEY (contenido del .p8 con "Apple Push Notifications service"), APPLE_TEAM_ID
 // Tokens en la tabla push_tokens (uno por teléfono). Un token que el servicio da por muerto se borra.
-// Nunca de noche: si en la zona del teléfono son entre las 22 y las 9, no se manda (el café igual se ve en la app).
+// De noche (22 a 9 en la zona del teléfono) se manda igual pero en silencio: llega a la pantalla bloqueada sin sonar
+// ni encenderla (iOS: interruption-level passive; Android: canal "silencio" de importancia baja, lo crea src/js/push.js).
 import { SignJWT, importPKCS8 } from 'jose';
 import http2 from 'node:http2';
 import { sql } from './comun.js';
@@ -31,7 +32,7 @@ export function textoCafe(idioma, nombre) {
 export function horaLocal(zona, ahora = new Date()) {
   try { return Number(new Intl.DateTimeFormat('en-US', { timeZone: zona || 'America/Montevideo', hour: 'numeric', hourCycle: 'h23' }).format(ahora)); } catch (e) { return 12; }
 }
-const deNoche = h => h >= 22 || h < 9;
+export const deNoche = h => h >= 22 || h < 9;
 
 // ---------- FCM (Android) ----------
 let fcmCache = null; // { token, vence, proyecto }
@@ -59,7 +60,9 @@ async function enviarFCM(token, m) {
   const r = await fetch(`https://fcm.googleapis.com/v1/projects/${a.proyecto}/messages:send`, {
     method: 'POST', headers: { Authorization: 'Bearer ' + a.token, 'Content-Type': 'application/json' },
     body: JSON.stringify({ message: { token, notification: { title: m.titulo, body: m.cuerpo }, data: m.datos || {},
-      android: { priority: 'high', notification: { icon: 'ic_stat_maia', color: '#FFC83D', tag: m.tag || undefined } } } })
+      android: m.silencio
+        ? { priority: 'normal', notification: { icon: 'ic_stat_maia', color: '#FFC83D', tag: m.tag || undefined, channel_id: 'silencio', notification_priority: 'PRIORITY_LOW', default_sound: false } }
+        : { priority: 'high', notification: { icon: 'ic_stat_maia', color: '#FFC83D', tag: m.tag || undefined } } } })
   });
   if (r.ok) return 'ok';
   const txt = await r.text();
@@ -80,14 +83,17 @@ async function jwtAPNs() {
 async function enviarAPNs(token, m, sandbox = false) {
   const jwt = await jwtAPNs();
   if (!jwt) return 'error';
-  const cuerpo = JSON.stringify({ aps: { alert: { title: m.titulo, body: m.cuerpo }, sound: 'default', 'thread-id': m.tag || 'humaia' }, ...(m.datos || {}) });
+  const aps = { alert: { title: m.titulo, body: m.cuerpo }, 'thread-id': m.tag || 'humaia' };
+  if (m.silencio) aps['interruption-level'] = 'passive'; // sin sonido ni encender la pantalla
+  else aps.sound = 'default';
+  const cuerpo = JSON.stringify({ aps, ...(m.datos || {}) });
   return new Promise(resolve => {
     const cli = http2.connect(sandbox ? 'https://api.sandbox.push.apple.com' : 'https://api.push.apple.com');
     let fin = false;
     const cerrar = v => { if (fin) return; fin = true; try { cli.close(); } catch (e) { /* nada */ } resolve(v); };
     cli.on('error', () => cerrar('error'));
     const req = cli.request({ ':method': 'POST', ':path': '/3/device/' + token, authorization: 'bearer ' + jwt,
-      'apns-topic': BUNDLE, 'apns-push-type': 'alert', 'apns-priority': '10', 'content-type': 'application/json' });
+      'apns-topic': BUNDLE, 'apns-push-type': 'alert', 'apns-priority': m.silencio ? '5' : '10', 'content-type': 'application/json' });
     let estado = 0, txt = '';
     req.on('response', h => { estado = h[':status']; });
     req.on('data', c => { txt += c; });
@@ -105,8 +111,7 @@ export async function avisar(jugadorId, armar, ahora = new Date()) {
     const filas = await sql()`SELECT token, plataforma, idioma, zona FROM push_tokens WHERE jugador_id = ${jugadorId}`;
     let enviados = 0;
     for (const f of filas) {
-      if (deNoche(horaLocal(f.zona, ahora))) continue;
-      const m = armar(f.idioma);
+      const m = { ...armar(f.idioma), silencio: deNoche(horaLocal(f.zona, ahora)) };
       const r = f.plataforma === 'ios' ? await enviarAPNs(f.token, m) : await enviarFCM(f.token, m);
       if (r === 'muerto') await sql()`DELETE FROM push_tokens WHERE token = ${f.token}`;
       if (r === 'ok') enviados++;

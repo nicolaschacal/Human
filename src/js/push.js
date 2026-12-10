@@ -23,6 +23,18 @@ async function enviarToken(token) {
   } catch (e) { escribir({ ...d, token }); /* se reintenta en el próximo arranque */ }
 }
 
+// Android: canal sin sonido para los avisos que el servidor manda de noche (channel_id 'silencio' en api/_lib/push.js).
+const NOMBRE_SILENCIO = { es: 'Avisos de noche (sin sonido)', en: 'Night notifications (silent)', pt: 'Avisos à noite (sem som)',
+  fr: 'Notifications de nuit (silencieuses)', it: 'Notifiche notturne (silenziose)', de: 'Nachtbenachrichtigungen (lautlos)',
+  ja: '夜間の通知(サウンドなし)', ko: '야간 알림(무음)' };
+async function crearCanalSilencio(P) {
+  if (plataforma() !== 'android' || !P.createChannel) return;
+  try {
+    await P.createChannel({ id: 'silencio', name: NOMBRE_SILENCIO[String(lang).slice(0, 2)] || NOMBRE_SILENCIO.en,
+      importance: 2, visibility: 1, vibration: false, lights: false });
+  } catch (e) { /* sin canal: Android usa el de siempre */ }
+}
+
 let escuchando = false;
 // Al arrancar y cada vez que se da el permiso de avisos. alTocar: se llama al tocar un aviso de café.
 export async function activarPush(alTocar) {
@@ -38,7 +50,7 @@ export async function activarPush(alTocar) {
       });
     }
     const r = await P.checkPermissions();
-    if (r && r.receive === 'granted') await P.register();
+    if (r && r.receive === 'granted') { await crearCanalSilencio(P); await P.register(); }
   } catch (e) { /* sin push: el café igual se ve al entrar */ }
 }
 

@@ -153,7 +153,7 @@ async function mandarCafe(yo, id) {
   if (otro.id === yo.id) throw new ErrorHttp(422, 'no-a-vos');
   const nuevo = await sql()`INSERT INTO cafes (de, a, dia) VALUES (${yo.id}, ${otro.id}, ${diaMvd()}::date) ON CONFLICT (de, a, dia) DO NOTHING RETURNING id`;
   await sql()`DELETE FROM cafes WHERE creado < now() - interval '14 days'`;
-  // Aviso push a quien lo recibe (si tiene avisos activados y no es de noche donde está). Solo el primero del día.
+  // Aviso push a quien lo recibe (si tiene avisos activados; de noche donde está llega en silencio). Solo el primero del día.
   if (nuevo.length) await avisar(otro.id, idioma => ({ ...textoCafe(idioma, nombreDe(yo)), datos: { tipo: 'cafe' }, tag: 'cafe' }));
 }
 

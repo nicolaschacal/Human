@@ -191,5 +191,5 @@ export default endpoint(['GET', 'POST'], async (req, { cuerpo }) => {
     } else throw new ErrorHttp(422, 'accion-invalida');
     [yo] = await sql()`SELECT * FROM jugadores WHERE id = ${yo.id}`;
   }
-  return { codigo: yo.legajo, oficina: await oficinaDe(yo), ...(referente ? { referente } : {}), ...(cafeSinLimite ? { cafeSinLimite } : {}) };
+  return { codigo: yo.legajo, oficina: await oficinaDe(yo), ...(referente ? { referente } : {}), ...(cafeSinLimite || sinLimite(yo.id) ? { cafeSinLimite: true } : {}) };
 });

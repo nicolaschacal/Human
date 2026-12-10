@@ -17,7 +17,15 @@ function leer() {
 }
 function escribir(d) { try { localStorage.setItem(CLAVE, JSON.stringify(d)); } catch (e) { /* nada */ } }
 
-export const cafeEnviadoHoy = id => leer().enviados.includes(id);
+// Cuentas de prueba (el servidor manda cafeSinLimite en /oficina): ningún café cuenta como enviado en el día.
+const CLAVE_PRUEBA = 'human.cafe.sinLimite';
+let sinLimite = (() => { try { return localStorage.getItem(CLAVE_PRUEBA) === '1'; } catch (e) { return false; } })();
+export function fijarCafeSinLimite(v) {
+  sinLimite = !!v;
+  try { if (sinLimite) localStorage.setItem(CLAVE_PRUEBA, '1'); else localStorage.removeItem(CLAVE_PRUEBA); } catch (e) { /* nada */ }
+}
+
+export const cafeEnviadoHoy = id => !sinLimite && leer().enviados.includes(id);
 
 // true si salió (o en la demo web). El servidor valida oficina, bloqueos y el límite diario.
 export async function mandarCafe(id) {
@@ -27,7 +35,7 @@ export async function mandarCafe(id) {
     try {
       const r = await pedirConToken('/oficina', { metodo: 'POST', cuerpo: { accion: 'cafe', a: id } });
       ok = true;
-      if (r && r.cafeSinLimite) return true; // cuentas de prueba: el botón no se bloquea en el día
+      if (r && r.cafeSinLimite) { fijarCafeSinLimite(true); return true; } // cuentas de prueba: el botón no se bloquea en el día
     } catch (e) { ok = false; }
   }
   if (ok) { const d = leer(); d.enviados.push(id); escribir(d); }

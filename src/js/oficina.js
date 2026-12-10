@@ -1,6 +1,7 @@
 // "Mi oficina": equipo de amigos por referido, con meta semanal y niveles (servidor: api/v1/oficina.js).
 // Se guarda una copia local para pintar al instante; la opción solo aparece en la Liga cuando la oficina tiene 2+ personas.
 import { pedirConToken, NIVELES_OFICINA } from './ranking.js';
+import { fijarCafeSinLimite } from './cafe.js';
 
 const CLAVE = 'human.oficina.v1';      // { datos: respuesta del GET, vistos: [ids de miembros ya conocidos] }
 const CLAVE_REF = 'human.referido.v1'; // código de referido pendiente de aplicar (Install Referrer o enlace)
@@ -14,6 +15,7 @@ export const tieneEquipo = datos => !!(datos && datos.oficina && datos.oficina.m
 export const esUltimoNivel = nivel => nivel >= NIVELES_OFICINA - 1;
 
 function guardar(datos) {
+  if (datos && typeof datos === 'object') fijarCafeSinLimite(datos.cafeSinLimite === true);
   const d = leer();
   d.datos = datos;
   escribir(d);

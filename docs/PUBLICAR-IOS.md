@@ -134,7 +134,7 @@ Coinciden con `PrivacyInfo.xcprivacy`. **¿Recopilás datos?** Sí. **¿Hacés s
 | Ubicación → **Aproximada** (derivada de la IP, AdMob) | Publicidad de terceros, Analíticas | Sí | Sí |
 | Diagnóstico → **Fallos** (AdMob) | Analíticas | No | No |
 | Diagnóstico → **Rendimiento** (AdMob) | Analíticas | No | No |
-| Otros → **Contenido del juego** (progreso, puntaje de la liga, nombre elegido, oficina, estadísticas de la ficha, cafés sin texto) | Funcionalidad de la app | Sí | No |
+| Contenido del usuario → **Contenido del juego** (progreso, puntaje de la liga, nombre elegido, oficina, estadísticas de la ficha, cafés sin texto) | Funcionalidad de la app | Sí | No |
 
 No se recopilan email, nombre real, contactos, ubicación precisa, fotos ni compras. El servidor de la cuenta guarda
 solo el identificador (`sub`) de Apple/Google, no el email.

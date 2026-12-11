@@ -54,7 +54,7 @@ function semilla(lang) {
   niveles.mundos.forEach((m, mi) => m.niveles.forEach(nv => { if (mi < 2 || (mi === 2 && nv.n <= 12)) estrellas[nv.id] = dos.has(nv.n) ? 2 : 3; }));
   return {
     'human.lang': JSON.stringify(lang),
-    'human.progreso.v1': JSON.stringify({ estrellas, tutorialVisto: true, inicioVisto: true, memosVistos: niveles.mundos.map(m => String(m.id)), kpi: 240, sonido: false, dias: [1, 2, 3, 4, 5, 6].map(claveDia), mejorRacha: 7 }),
+    'human.progreso.v1': JSON.stringify({ estrellas, tutorialVisto: true, inicioVisto: true, memosVistos: niveles.mundos.map(m => String(m.id)), kpi: 240, sonido: false, dias: 'DIAS', mejorRacha: 7 }),
     'human.ajustes.v1': JSON.stringify({ musica: false, sonidos: false, vibracion: false, avisos: false }),
     'human.perfil.v1': JSON.stringify({ legajo: 3186, nombre: 'Empleado', avatar: 'maia', marco: 'ninguno', pistasGratis: 5, vidasGratis: 5 })
   };
@@ -75,7 +75,7 @@ const TITULOS = {
 
 async function cerrarAvisos(page) {
   for (let k = 0; k < 4; k++) {
-    const b = page.locator('.capa .ahora-no, .capa-modal .ahora-no, .capa .ok, .capa-modal .ok').first();
+    const b = page.locator('.capa .ahora-no, .capa-modal .ahora-no, .capa .pf-luego, .capa .ok, .capa-modal .ok').first();
     if (await b.count() && await b.isVisible().catch(() => false)) { await b.click().catch(() => {}); await espera(700); } else return;
   }
 }
@@ -95,12 +95,25 @@ async function jugarParte(page, fraccion) {
   }, fraccion);
 }
 
+// Una zona horaria donde ahora sea de tarde (entre las 13 y las 17).
+function zonaDeTarde() {
+  const zonas = ['Pacific/Kiritimati', 'Pacific/Auckland', 'Australia/Sydney', 'Asia/Tokyo', 'Asia/Shanghai', 'Asia/Kolkata', 'Asia/Dubai', 'Europe/Moscow', 'Europe/Berlin', 'Europe/London', 'Atlantic/Azores', 'America/Sao_Paulo', 'America/New_York', 'America/Chicago', 'America/Denver', 'America/Los_Angeles', 'Pacific/Honolulu'];
+  return zonas.find(z => { const h = +new Intl.DateTimeFormat('en-US', { hour: 'numeric', hourCycle: 'h23', timeZone: z }).format(new Date()); return h >= 13 && h <= 17; }) || 'UTC';
+}
+
 const browser = await chromium.launch();
 for (const lang of IDIOMAS) {
   const dir = join(SALIDA, 'crudas', lang);
   mkdirSync(dir, { recursive: true });
-  const ctx = await browser.newContext({ viewport: { width: 412, height: 945 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, locale: lang, reducedMotion: 'reduce' });
-  await ctx.addInitScript(s => { if (!sessionStorage.getItem('sembrado')) { sessionStorage.setItem('sembrado', '1'); Object.entries(s).forEach(([k, v]) => localStorage.setItem(k, v)); } }, semilla(lang));
+  const ctx = await browser.newContext({ viewport: { width: 412, height: 945 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, locale: lang, timezoneId: zonaDeTarde(), reducedMotion: 'reduce' });
+  // La fecha de los días seguidos se calcula en el navegador (hora de la tarde: sin el logro «Madrugador» encima).
+  await ctx.addInitScript(s => {
+    sessionStorage.setItem('human.politicaFoto.v1', '1');
+    if (sessionStorage.getItem('sembrado')) return;
+    sessionStorage.setItem('sembrado', '1');
+    const clave = k => { const f = new Date(); f.setDate(f.getDate() - k); return f.getFullYear() + '-' + String(f.getMonth() + 1).padStart(2, '0') + '-' + String(f.getDate()).padStart(2, '0'); };
+    Object.entries(s).forEach(([k, v]) => localStorage.setItem(k, v.replace('"DIAS"', JSON.stringify([1, 2, 3, 4, 5, 6].map(clave)))));
+  }, semilla(lang));
   const page = await ctx.newPage();
   page.on('pageerror', e => anotar('  ERROR página: ' + e.message));
   const ver = EXPLORAR && lang === IDIOMAS[0];

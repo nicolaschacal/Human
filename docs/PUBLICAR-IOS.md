@@ -141,10 +141,11 @@ solo el identificador (`sub`) de Apple/Google, no el email.
 
 ## 6. Por qué el manifiesto de privacidad dice lo que dice
 
-- `NSPrivacyTracking = true`: la app usa el IDFA para publicidad cuando el jugador acepta ATT.
-- `NSPrivacyTrackingDomains` **ausente a propósito** (Apple rechaza la lista vacía con `NSPrivacyTracking = true`: ITMS-91064, TN3181): iOS bloquea los dominios de esa lista cuando el jugador no acepta ATT.
-  Si pusiéramos los de anuncios de Google, sin permiso no cargaría ningún anuncio (ni los no personalizados) y se
-  romperían las recompensas. El SDK de Google trae su propio manifiesto y declara ahí lo suyo.
+- `NSPrivacyTracking = false` en el manifiesto de la app, y sin `NSPrivacyTrackingDomains`: con `true` Apple exige al
+  menos un dominio (ITMS-91064, TN3181), e iOS bloquea esos dominios cuando el jugador no acepta ATT. Si pusiéramos los
+  de anuncios de Google, sin permiso no cargaría ningún anuncio (ni los no personalizados) y se romperían las
+  recompensas. El rastreo lo declara el SDK de Google en su propio manifiesto, y en App Privacy (sección 5) se responde
+  igual que hay seguimiento.
 - Tipos de datos: los que Google declara para el SDK de anuncios (ID del dispositivo, datos publicitarios,
   interacción, ubicación aproximada, fallos, rendimiento) más los del juego (ID del jugador y contenido del juego).
 - APIs con motivo obligatorio (las que usan Capacitor y sus plugins desde el código de la app):

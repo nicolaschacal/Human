@@ -69,8 +69,8 @@ const TITULOS = {
   fr: ['Ton planning. Approuvé par MAIA.', 'Jamais deux pareils.', 'Bloqué ? Demande à MAIA.', 'Approuvé. Étrangement parfait.', 'Grimpe au tableau de productivité.', 'Ton propre dossier RH.', 'Succès. La direction applaudit.', 'Grands plannings. Même sourire.'],
   de: ['Dein Plan. Von MAIA genehmigt.', 'Nie zwei gleiche.', 'Festgefahren? Frag MAIA.', 'Genehmigt. Verdächtig perfekt.', 'Klettere in der Produktivitätstabelle.', 'Deine ganz eigene Personalakte.', 'Erfolge. Die Chefetage applaudiert.', 'Große Pläne. Gleiches Lächeln.'],
   it: ['La tua agenda. Approvata da MAIA.', 'Mai due uguali.', 'Bloccato? Chiedi a MAIA.', 'Approvata. Sospettosamente perfetta.', 'Scala la tabella di produttività.', 'La tua scheda del personale.', 'Traguardi. La direzione applaude.', 'Agende grandi. Stesso sorriso.'],
-  ja: ['あなたの予定。MAIAが承認。', '同じものは並べない。', '迷ったら、MAIAに相談。', '承認。怪しいほど完璧。', '生産性ランキングを駆け上がれ。', 'あなた専用の人事ファイル。', '実績。経営陣も拍手。', '大きな予定表。笑顔はそのまま。'],
-  ko: ['당신의 일정. MAIA가 승인.', '같은 건 연달아 두지 않기.', '막혔나요? MAIA에게 물어보세요.', '승인. 수상할 만큼 완벽.', '생산성 순위표를 올라가세요.', '나만의 인사 기록.', '업적. 경영진이 박수칩니다.', '큰 일정표. 미소는 그대로.']
+  ja: ['あなたの予定。\nMAIAが承認。', '同じものは並べない。', '迷ったら、\nMAIAに相談。', '承認。\n怪しいほど完璧。', '生産性ランキングを\n駆け上がれ。', 'あなた専用の\n人事ファイル。', '実績。\n経営陣も拍手。', '大きな予定表。\n笑顔はそのまま。'],
+  ko: ['당신의 일정.\nMAIA가 승인.', '같은 건 연달아 두지 않기.', '막혔나요?\nMAIA에게 물어보세요.', '승인. 수상할 만큼 완벽.', '생산성 순위표를 올라가세요.', '나만의 인사 기록.', '업적. 경영진이 박수칩니다.', '큰 일정표. 미소는 그대로.']
 };
 
 async function cerrarAvisos(page) {
@@ -153,10 +153,10 @@ for (const lang of IDIOMAS) {
     await pm.setContent(`<!doctype html><html><head><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@900&display=block"><style>
       html,body{margin:0;width:440px;height:956px;overflow:hidden}
       body{background:${azul ? '#1E2140' : '#FFC83D'};background-image:radial-gradient(${azul ? 'rgba(255,255,255,.10)' : 'rgba(30,33,64,.12)'} 1.1px,transparent 1.5px);background-size:22px 22px;background-position:11px 11px;position:relative;font-family:Nunito,'Noto Sans CJK JP','Noto Sans CJK KR',sans-serif}
-      h1{position:absolute;left:28px;right:28px;top:0;height:205px;margin:0;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:900;font-size:${/^(ja|ko)$/.test(lang) ? 31 : 34}px;line-height:1.12;letter-spacing:-.4px;color:${azul ? '#FFC83D' : '#1E2140'}}
+      h1{position:absolute;left:28px;right:28px;top:0;height:205px;margin:0;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:900;font-size:${/^(ja|ko)$/.test(lang) ? 31 : 34}px;line-height:1.12;letter-spacing:-.4px;word-break:keep-all;line-break:strict;color:${azul ? '#FFC83D' : '#1E2140'}}
       .tel{position:absolute;left:54px;top:214px;width:332px;height:900px;border-radius:46px;background:${azul ? '#F4F4F8' : '#10122A'};padding:6px;box-sizing:border-box;box-shadow:0 22px 50px rgba(0,0,0,${azul ? '.45' : '.22'})}
       .tel img{width:320px;display:block;border-radius:40px 40px 0 0}
-    </style></head><body><h1>${TITULOS[lang][n - 1]}</h1><div class="tel"><img src="${img}"></div></body></html>`, { waitUntil: 'networkidle' });
+    </style></head><body><h1>${TITULOS[lang][n - 1].replace(/\n/g, '<br>')}</h1><div class="tel"><img src="${img}"></div></body></html>`, { waitUntil: 'networkidle' });
     await pm.evaluate(() => document.fonts.ready);
     await pm.screenshot({ path: join(out, `iphone-${n}.jpg`), type: 'jpeg', quality: 92 });
   }

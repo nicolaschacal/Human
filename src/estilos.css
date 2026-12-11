@@ -1273,7 +1273,7 @@ button:focus-visible { outline: 3px solid var(--R); outline-offset: 2px; }
 .of-panel { display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; }
 .of-meta, .of-stat { border: 0; font: inherit; color: inherit; text-align: left; background: var(--niebla); border-radius: 16px; cursor: pointer; transition: transform .38s var(--resorte); -webkit-tap-highlight-color: transparent; }
 .of-meta:active, .of-stat:active { transform: scale(.975); transition-duration: .06s; }
-.of-meta { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px 14px; width: 100%; }
+.of-meta { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px 14px; width: 100%; align-items: stretch; }
 .of-fila-et { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .of-fila-et b { font-size: 14px; font-weight: 900; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .of-meta small { font-size: 13px; font-weight: 800; color: var(--gris); }

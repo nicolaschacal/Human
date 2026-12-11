@@ -130,6 +130,8 @@ button{font-family:inherit}
 @media(max-width:760px){
  .esc3d{width:150vw;right:-55vw;top:auto;bottom:-30vw;transform:none;opacity:.55}
  .hero{align-items:flex-start}
+ /* en el iPhone, Safari muestra la página también debajo de su barra flotante y esa franja no entra en las unidades de pantalla: el inicio se estira un poco más para cubrirla */
+ .hero{min-height:calc(100lvh + 72px + env(safe-area-inset-bottom,0px))}
  .hero .wrap{padding:96px 0 230px}
  .h1{font-size:clamp(54px,16vw,78px)}
  .cta{margin:26px 0 20px}
@@ -635,7 +637,10 @@ function cuadro() {
 }
 function alEntrar(el) {
   if (el.dataset.say && !(movil() && el.hasAttribute('data-callada-movil'))) decir(tr(el.dataset.say));
+  else if (movil()) callar();
 }
+/* al pasar a una sección donde MAIA no habla (en el teléfono, el inicio), deja de hablar y se va el globo de la sección anterior */
+function callar() { token++; clearTimeout(ocultarT); hablando = false; caraActual = ''; globo.classList.add('vacio'); }
 let token = 0, ocultarT;
 function decir(txt, despues) {
   const mio = ++token;

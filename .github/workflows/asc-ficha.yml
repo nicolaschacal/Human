@@ -1,6 +1,7 @@
 name: App Store Connect listing
 # Carga store/app-store/ficha.json en App Store Connect (textos, categoría, edad, notas para el revisor, versión).
-# No manda nada a revisión. Corre con un push a ios-produccion cuyo mensaje incluya [asc-ficha].
+# No manda nada a revisión. Corre con un push a ios-produccion cuyo mensaje incluya [asc-ficha]
+# (textos) o [asc-capturas] (capturas de store/app-store/capturas).
 on:
   push:
     branches: [ios-produccion]
@@ -20,3 +21,18 @@ jobs:
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
         run: node tools/asc-ficha.mjs --version 1.0.27
+  capturas:
+    if: contains(github.event.head_commit.message, '[asc-capturas]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Upload screenshots
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: node tools/asc-capturas.mjs

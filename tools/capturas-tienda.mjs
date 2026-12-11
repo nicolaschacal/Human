@@ -127,7 +127,7 @@ for (const lang of IDIOMAS) {
     await foto('2');
     await page.locator('.pista').first().click(); await espera(1500); await cerrarAvisos(page); await foto('3a');
     await page.locator('.pista').first().click(); await espera(1800); await cerrarAvisos(page); await foto('3');
-    await page.evaluate(() => window.__human && window.__human.ganar()); await espera(4500);
+    await page.evaluate(() => window.__human && window.__human.ganar()); await espera(4500); await cerrarAvisos(page); await espera(1200);
     await foto('4');
     await page.goto(BASE, { waitUntil: 'networkidle' }); await espera(2500); await cerrarAvisos(page);
     await nav(1); await foto('5');

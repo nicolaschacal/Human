@@ -1316,3 +1316,18 @@ button:focus-visible { outline: 3px solid var(--R); outline-offset: 2px; }
 .of-tour-n { font-size: 13px; font-weight: 900; color: var(--gris); font-variant-numeric: tabular-nums; }
 .of-tour-saltar { margin-left: auto; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 800; color: var(--gris); padding: 8px; }
 .of-tour-sig { width: auto; height: 46px; padding: 0 22px; font-size: 15px; }
+
+/* ---------- Premios desbloqueados (ascenso de división y logros) ---------- */
+.pz-cab { margin: 6px 0 0; }
+.pz-grilla { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 10px; width: 100%; margin: 2px 0 4px; }
+.pz { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+.pz-fig { position: relative; width: 78px; height: 78px; border-radius: 22px; overflow: hidden; background: var(--niebla); display: flex; align-items: flex-end; justify-content: center; box-shadow: inset 0 -3px 0 rgba(30,33,64,.06); }
+.pz-fig > svg:last-child:not(:first-child) { position: relative; width: 80%; height: auto; }
+.pz b { font-size: 13px; font-weight: 900; line-height: 1.15; }
+.pz small { font-size: 11px; font-weight: 800; color: var(--gris); }
+.pz-ico { width: 100%; height: 100%; display: grid; place-items: center; background: var(--maia); color: var(--tinta); }
+.pz-ico svg { width: 34px; height: 34px; }
+.pz-ico-tit { background: var(--P); color: #FFF; }
+.pz-insignia { width: 76px; height: 76px; border-radius: 24px; margin-top: 6px; }
+.pz-insignia > svg { width: 40px; height: 40px; }
+.liga-resultado .botones { width: 100%; margin-top: 8px; }

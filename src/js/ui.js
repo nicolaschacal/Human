@@ -2686,16 +2686,23 @@ function modalResultadoLiga(res) {
     const lista = R[res.tipo] || ['{div}.'];
     const nivel = Math.max(0, DIVISIONES.findIndex(x => x.id === res.a));
     const titulo = t(res.tipo === 'ascenso' ? 'liga.res.ascenso' : res.tipo === 'descenso' ? 'liga.res.descenso' : 'liga.res.cierre');
+    const premios = res.tipo === 'ascenso' ? premiosDivision(nivel) : [];
+    const probar = premios.some(x => x.campo !== 'pista');
     const md = abrirModal(`
       <div class="hoja-centro liga-resultado">
         <div class="liga-resultado-arte">${maia(res.tipo === 'descenso' ? 'decepcionada' : 'feliz', '', 96)}<span class="pop" style="--del:250ms">${insigniaDivision(nivel, 64)}</span></div>
         <p class="etiqueta">${esc(t('liga.terminaste', { p: t('liga.ord', { n: res.puesto }), div: nombreDivision(res.de).toUpperCase() }))}</p>
         <h2 class="liga-resultado-titulo">${titulo}</h2>
         <p class="memo-texto">${esc(azar(lista).replace('{div}', nombreDivision(res.a)))}</p>
-        <button class="boton boton-primario ok">${t('entendido')}</button>
+        ${premios.length ? `<p class="etiqueta pz-cab">${t('pz.desbloqueaste')}</p><div class="pz-grilla">${premios.map(premioHTML).join('')}</div>` : ''}
+        ${probar ? `<div class="botones"><button class="boton boton-primario probar">${t('pz.probar')}</button><button class="boton boton-fantasma ok">${t('pz.ahoraNo')}</button></div>`
+          : `<button class="boton boton-primario ok">${t('entendido')}</button>`}
       </div>`);
     marcarResultadoVisto();
+    if (res.tipo === 'ascenso') { sonar('ascenso'); vibrar('exito'); }
     md.capa.querySelector('.ok').addEventListener('click', () => { md.cerrar(); resolver(); });
+    const pb = md.capa.querySelector('.probar');
+    if (pb) pb.addEventListener('click', () => { sonar('tap'); md.cerrar(); setTimeout(() => { abrirEditarCredencial(); resolver(); }, 260); });
   });
 }
 
@@ -3419,6 +3426,70 @@ function codigoBarras(num) {
     x += w + 1 + Math.floor(azarB() * 3);
   }
   return `<svg class="cred-barras" viewBox="0 0 ${x} 22" preserveAspectRatio="none" aria-hidden="true">${barras}</svg>`;
+}
+
+// ---------- Premios que se desbloquean: foto de legajo, pistas y títulos ----------
+// PLAN: lo que todavía no está programado (pistas gratis, premios de logros, títulos) solo se muestra en la vista previa.
+const premiosPlan = () => !!window.__PREVIEW;
+const REQ_LOGRO = { 'racha-7': 'Racha 7 días', 'empleado-del-mes': 'Empleado del mes', ascenso: 'Subir de liga', 'piso-completo': 'Piso completo', madrugador: 'Madrugador', 'horas-extra': 'Horas extra' };
+function premiosDe(req) {
+  const out = [];
+  ['animo', 'ropa', 'accCabeza', 'accCuerpo', 'fondo'].forEach(campo => CAT_H[campo].forEach(([k, n, r]) => {
+    if (r === req && !(campo === 'fondo' && PISOS_FONDO.includes(k))) out.push({ campo, valor: k, nombre: nombreOpcion(campo, k, n) });
+  }));
+  return out;
+}
+function premiosDivision(nivel) {
+  const l = premiosDe(nivel);
+  if (premiosPlan()) l.push({ campo: 'pista', nombre: t('pz.pista') });
+  return l;
+}
+function premiosLogro(id) {
+  const l = REQ_LOGRO[id] ? premiosDe(REQ_LOGRO[id]) : [];
+  if (premiosPlan()) l.push({ campo: 'titulo', nombre: t('titulo.' + id) });
+  return l;
+}
+function premioHTML(p, k = 0) {
+  const yo = perfil();
+  const base = esHumano(yo.avatar) ? decodificarHumano(yo.avatar) : Object.assign({}, HUMANO_BASE);
+  let fig;
+  if (p.campo === 'fondo') fig = fondoSVG(p.valor);
+  else if (p.campo === 'pista') fig = `<span class="pz-ico">${ICONO.pista}</span>`;
+  else if (p.campo === 'titulo') fig = `<span class="pz-ico pz-ico-tit">${ICONO.memo}</span>`;
+  else fig = fondoSVG('crema') + humanoArte(Object.assign({}, base, { [p.campo]: p.valor }), 64);
+  return `<div class="pz pop" style="--del:${450 + k * 90}ms"><span class="pz-fig">${fig}</span><b>${esc(p.campo === 'titulo' ? '«' + p.nombre + '»' : p.nombre)}</b><small>${t('pz.tipo.' + p.campo)}</small></div>`;
+}
+// Logro con premio: después del aviso de arriba, una hoja con la insignia y lo que se ganó.
+function modalPremioLogro(l) {
+  const premios = premiosLogro(l.id);
+  if (!premios.length) return Promise.resolve();
+  const probar = premios.some(x => !['pista', 'titulo'].includes(x.campo));
+  return new Promise(resolver => {
+    const chispas = Array.from({ length: 10 }, (_, k) => `<i style="--a:${k * 36}deg"></i>`).join('');
+    const md = abrirModal(`
+      <div class="hoja-centro liga-resultado pz-logro">
+        <span class="logro-toast-ico pz-insignia pop estalla" style="--c:${l.color};--del:120ms">${iconoLogro(l.ico)}<span class="racha-chispas" aria-hidden="true">${chispas}</span></span>
+        <p class="etiqueta">${t('logro.desbloqueado')}</p>
+        <h2 class="liga-resultado-titulo">${esc(l.nombre)}</h2>
+        <p class="memo-texto">${esc(l.desc)}</p>
+        <p class="etiqueta pz-cab">${t('pz.desbloqueaste')}</p>
+        <div class="pz-grilla">${premios.map(premioHTML).join('')}</div>
+        ${probar ? `<div class="botones"><button class="boton boton-primario probar">${t('pz.probar')}</button><button class="boton boton-fantasma ok">${t('pz.ahoraNo')}</button></div>`
+          : `<button class="boton boton-primario ok">${t('entendido')}</button>`}
+      </div>`);
+    sonar('ascenso'); vibrar('exito');
+    md.capa.querySelector('.ok').addEventListener('click', () => { md.cerrar(); resolver(); });
+    const pb = md.capa.querySelector('.probar');
+    if (pb) pb.addEventListener('click', () => { sonar('tap'); md.cerrar(); setTimeout(() => { abrirEditarCredencial(); resolver(); }, 260); });
+  });
+}
+// Vista previa: botones para ver las pantallas de premios sin jugar (no existe en las apps)
+if (typeof window !== 'undefined' && window.__PREVIEW) {
+  window.__verPremios = {
+    liga: n => modalResultadoLiga({ tipo: 'ascenso', de: DIVISIONES[Math.max(0, n - 1)].id, a: DIVISIONES[n].id, puesto: 2 }),
+    logro: id => { const l = estadoLogros(mundos()).find(x => x.id === id); if (l) modalPremioLogro(l); },
+    oficina: () => mostrarCierreDemo(0)
+  };
 }
 
 function logroHTML(l, k = 0) {

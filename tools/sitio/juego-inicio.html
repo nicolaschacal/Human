@@ -15,6 +15,8 @@
   });
   /* En las demos no se habla con el servidor: así una visita a la página no crea jugadores ni toca la liga real. */
   if(demo && window.fetch){ var f0=window.fetch.bind(window); window.fetch=function(u,o){ var s=String(u&&u.url||u); if(/\/api\//.test(s)) return Promise.reject(new TypeError('demo sin servidor')); return f0(u,o); }; }
+  /* En las demos, un aviso flotante (por ejemplo, el del bono cobrado) no tapa la ayuda de la oficina mientras está abierta. */
+  if(demo){ var st=document.createElement('style'); st.textContent='body:has(.of-tour) .aviso{display:none!important}'; document.head.appendChild(st); }
   try{ var L=new URLSearchParams(location.search).get('lang'); if(L) localStorage.setItem('human.lang',JSON.stringify(L)); else if(!localStorage.getItem('human.lang')) localStorage.setItem('human.lang',JSON.stringify('es')); }catch(e){}
 })();
 </script>

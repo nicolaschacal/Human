@@ -106,7 +106,7 @@ button{font-family:inherit}
 #globo.vacio{opacity:0}
 @media(max-width:760px){#globo{width:min(220px,62vw);font-size:13.5px;padding:10px 13px;border-radius:18px}}
 /* HERO */
-.hero{position:relative;min-height:100vh;min-height:100lvh;display:flex;align-items:center;overflow:hidden;color:#fff;background:radial-gradient(1100px 720px at 78% 46%,rgba(255,200,61,.2),transparent 62%),radial-gradient(900px 600px at 6% 108%,rgba(139,108,246,.28),transparent 60%),radial-gradient(700px 500px at 30% -10%,rgba(31,181,154,.14),transparent 60%),var(--ink2)}
+.hero{position:relative;min-height:100vh;min-height:100lvh;min-height:calc(100lvh + env(safe-area-inset-bottom,0px));display:flex;align-items:center;overflow:hidden;color:#fff;background:radial-gradient(1100px 720px at 78% 46%,rgba(255,200,61,.2),transparent 62%),radial-gradient(900px 600px at 6% 108%,rgba(139,108,246,.28),transparent 60%),radial-gradient(700px 500px at 30% -10%,rgba(31,181,154,.14),transparent 60%),var(--ink2)}
 .cuadricula{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);background-size:72px 72px;-webkit-mask-image:radial-gradient(ellipse at 60% 50%,#000 20%,transparent 75%);mask-image:radial-gradient(ellipse at 60% 50%,#000 20%,transparent 75%)}
 .esc3d{position:absolute;right:-8vw;top:50%;width:min(70vw,940px);aspect-ratio:1;transform:translateY(-50%);perspective:1500px;pointer-events:none;-webkit-mask-image:radial-gradient(circle,#000 42%,transparent 70%);mask-image:radial-gradient(circle,#000 42%,transparent 70%)}
 .tablero{position:absolute;inset:12%;display:grid;grid-template-columns:repeat(7,1fr);gap:2.4%;transform:rotateX(var(--rx,55deg)) rotateZ(var(--rz,-36deg));transform-style:preserve-3d;transition:transform .6s var(--out)}
@@ -157,7 +157,6 @@ button{font-family:inherit}
 
 /* Teléfono: marco común para las pantallas reales del juego */
 .tel{position:relative;width:min(384px,100%);margin:0 auto;padding:11px;border-radius:50px;background:#0B0D24;box-shadow:0 0 0 2px #2B2F5E,0 40px 90px rgba(11,13,36,.35)}
-.tel::before{content:'';position:absolute;top:19px;left:50%;width:92px;height:24px;border-radius:14px;background:#0B0D24;transform:translateX(-50%);z-index:3;pointer-events:none}
 .tel-pant{position:relative;height:min(780px,84svh);min-height:600px;border-radius:40px;overflow:hidden;background:#fff;isolation:isolate}
 .tel-pant iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#fff}
 .tel-carga{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#fff;color:var(--gray);font:900 13px Nunito;letter-spacing:.14em;transition:opacity .4s}
@@ -282,6 +281,8 @@ button{font-family:inherit}
 @media(max-width:340px){.tel-pant{aspect-ratio:auto;height:560px}}
 @media(min-width:861px){.probar .wrap,.juntos{grid-template-columns:minmax(0,1fr) var(--telW)}.tel{width:var(--telW)}}
 .tel-pant{container-type:size}
+/* la pantalla del juego se dibuja siempre a 390 px de ancho, como en un teléfono real, y se escala para entrar en el marco */
+.tel-pant[data-src]>iframe{right:auto;bottom:auto;width:390px;transform-origin:0 0}
 @supports (width:1cqw){.app .tablero{--celda:clamp(30px,min(calc((100cqw - 104px)/5),calc((100cqh - 436px)/5)),50px)}}
 
 /* OFICINA y LIGA: la pantalla real del juego dentro del teléfono */
@@ -339,7 +340,7 @@ button{font-family:inherit}
 .liga .acc .ac-ic{background:#EEE9FE;color:var(--Rz)}
 .liga .tel{box-shadow:0 0 0 2px #2B2F5E,0 40px 90px rgba(30,33,64,.22)}
 /* CIERRE */
-.final{position:relative;background:var(--maia);text-align:center;min-height:100vh;min-height:100lvh;display:flex;align-items:center;padding:40svh 0 90px;overflow:hidden}
+.final{position:relative;background:var(--maia);text-align:center;min-height:100vh;min-height:100lvh;min-height:calc(100lvh + env(safe-area-inset-bottom,0px));display:flex;align-items:center;padding:40svh 0 90px;overflow:hidden}
 .final .h2{font-size:clamp(52px,9vw,140px)}
 .final .lead{margin:18px auto 34px;max-width:34ch;font-size:clamp(18px,1.7vw,22px);color:#3a3c5e}
 .final .stores{justify-content:center;margin-top:26px}
@@ -951,6 +952,16 @@ new IntersectionObserver(([en], obs) => {
 
 /* ---------- Oficina y liga: la pantalla real del juego dentro del teléfono ---------- */
 const marcos = {};
+const ANCHO_JUEGO = 390;
+function escalar(m) {
+  const f = m.querySelector('iframe'); if (!f) return;
+  const w = m.clientWidth, h = m.clientHeight; if (!w || !h) return;
+  const k = w / ANCHO_JUEGO;
+  f.style.width = ANCHO_JUEGO + 'px'; f.style.height = (h / k) + 'px'; f.style.transform = 'scale(' + k + ')';
+}
+const obsTam = window.ResizeObserver ? new ResizeObserver(ens => ens.forEach(en => escalar(en.target))) : null;
+document.querySelectorAll('.tel-pant[data-src]').forEach(m => obsTam && obsTam.observe(m));
+addEventListener('resize', () => document.querySelectorAll('.tel-pant[data-src]').forEach(escalar));
 function cargarMarco(m) {
   if (m.dataset.cargado) return;
   m.dataset.cargado = '1';
@@ -958,6 +969,7 @@ function cargarMarco(m) {
   f.src = conIdioma(m.dataset.src); f.title = m.id === 'ofMarco' ? 'La oficina del juego' : 'La liga del juego';
   f.loading = 'lazy'; f.setAttribute('allow', 'autoplay');
   m.appendChild(f); marcos[m.id] = f;
+  escalar(m);
   setTimeout(() => m.querySelector('.tel-carga').classList.add('listo'), 9000);
 }
 const obsMarco = new IntersectionObserver(ens => ens.forEach(en => { if (en.isIntersecting) { cargarMarco(en.target); obsMarco.unobserve(en.target); } }), { rootMargin: '600px 0px' });

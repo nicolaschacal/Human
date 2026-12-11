@@ -50,4 +50,7 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
-        run: node tools/asc-build.mjs
+          MSG: ${{ github.event.head_commit.message }}
+        run: |
+          N=$(printf '%s' "$MSG" | grep -oE 'build=[0-9]+' | head -1 | cut -d= -f2)
+          node tools/asc-build.mjs ${N:+--build $N}

@@ -162,6 +162,7 @@ solo el identificador (`sub`) de Apple/Google, no el email.
 
 ## 7. Checklist antes de «Enviar a revisión»
 
+- [x] Países: todos menos China continental, cargados por la API (`tools/asc-paises.mjs`, commit con `[asc-paises]`).
 - [ ] Secrets cargados y el workflow terminó en verde; el build se ve en TestFlight y lo probaste en un iPhone.
 - [ ] `apple-app-site-association` publicado en `humaia.chaccal.com` y `abrir.humaia.chaccal.com`; un enlace `/r/N` abre la app.
 - [ ] Invitación sin la app: borrar la app, abrir `/r/N` en Safari, «Descargar en App Store», instalar (TestFlight) y

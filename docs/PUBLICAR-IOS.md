@@ -165,9 +165,9 @@ solo el identificador (`sub`) de Apple/Google, no el email.
 - [ ] `apple-app-site-association` publicado en `humaia.chaccal.com` y `abrir.humaia.chaccal.com`; un enlace `/r/N` abre la app.
 - [ ] Invitación sin la app: borrar la app, abrir `/r/N` en Safari, «Descargar en App Store», instalar (TestFlight) y
       abrir: aparece «¿Permitir pegar?» una sola vez y, después del tutorial, «Te recomendó {n}».
-- [ ] IDs reales de AdMob en `anuncios.js` y `Info.plist`, y `testing: false`.
-- [ ] Sign in with Apple funcionando (o Google oculto en iOS) — regla 4.8.
-- [ ] Filtro de nombres ofensivos en la liga/oficina — regla 1.2.
+- [x] IDs reales de AdMob en `anuncios.js` y `Info.plist`, y `testing: false`.
+- [x] Sign in with Apple funcionando (o Google oculto en iOS) — regla 4.8.
+- [x] Filtro de nombres ofensivos en la liga/oficina — regla 1.2.
 - [ ] Ficha: textos, capturas 6,9", URLs de soporte y privacidad, categoría.
 - [ ] App Privacy respondido como la tabla de la sección 5; clasificación por edad hecha.
 - [ ] En TestFlight: aparece el cartel de ATT con el texto en el idioma del teléfono, se ven los anuncios, el splash
@@ -189,8 +189,8 @@ Cómo lanzar el workflow mientras no esté en `main`: push a la rama `ios` con `
 commit (versión por defecto 1.0.15; cambiarla en `VERSION_NAME` del workflow).
 
 Pendiente antes de mandar a revisión:
-- [ ] Revocar el token de Sign in with Apple al borrar la cuenta (regla 5.1.1(v)): necesita una clave de Sign in with Apple.
-- [ ] Anuncios reales: `testing: false` en `src/js/anuncios.js`.
+- [x] Revocar el token de Sign in with Apple al borrar la cuenta (regla 5.1.1(v)): necesita una clave de Sign in with Apple.
+- [x] Anuncios reales: `testing: false` en `src/js/anuncios.js`.
 - [ ] Ficha de la App Store y capturas de 6,9".
 - [ ] Etiquetas de privacidad (sección 5).
 - [ ] Clasificación por edad marcando contenido generado por usuarios.

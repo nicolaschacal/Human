@@ -10,16 +10,24 @@ import { t } from './i18n.js';
 const DURACION = 3000;
 
 // Android: IDs reales de la app "HUMAIA Inc." en AdMob (cuenta Chaccal Games). iOS: IDs reales de la app iOS "HUMAIA Inc." en AdMob.
-// testing:true = modo prueba (anuncios de prueba aunque los IDs sean reales). Pasar a false al publicar en producción.
+// testing:false = anuncios reales (producción). Para probar sin anuncios reales, sumá tu teléfono como dispositivo de prueba en AdMob.
 export const ADMOB = {
   android: { app: 'ca-app-pub-5234060487291612~6330201981', rewarded: 'ca-app-pub-5234060487291612/9593438385', interstitial: 'ca-app-pub-5234060487291612/7942666550' },
   ios: { app: 'ca-app-pub-5234060487291612~7505953796', rewarded: 'ca-app-pub-5234060487291612/6001300434', interstitial: 'ca-app-pub-5234060487291612/9711259397' },
-  testing: true
+  testing: false
 };
 const nativo = () => !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const plugin = () => (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.AdMob) || null;
 const plataforma = () => (window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'ios' ? 'ios' : 'android');
 let listo = null;
+// Espera a que la app esté visible y un instante más (el cartel de rastreo de iOS no sale durante el arranque).
+function appActiva() {
+  const pausa = () => new Promise(r => setTimeout(r, 800));
+  if (document.visibilityState === 'visible') return pausa();
+  return new Promise(r => document.addEventListener('visibilitychange', function f() {
+    if (document.visibilityState === 'visible') { document.removeEventListener('visibilitychange', f); r(); }
+  })).then(pausa);
+}
 
 // Consentimiento (UMP) + inicialización de AdMob. Solo en la app; en la web no hace nada.
 export function iniciarAnuncios() {
@@ -28,7 +36,8 @@ export function iniciarAnuncios() {
   if (listo) return listo;
   listo = (async () => {
     try { const c = await A.requestConsentInfo(); if (c && c.isConsentFormAvailable && c.status === 'REQUIRED') await A.showConsentForm(); } catch (e) { console.warn('UMP', e); }
-    if (plataforma() === 'ios') try { const s = await A.trackingAuthorizationStatus(); if (s && s.status === 'notDetermined') await A.requestTrackingAuthorization(); } catch (e) { /* nada */ }
+    // ATT: iOS solo muestra el cartel con la app activa y en primer plano; si se pide antes, no aparece (Apple 5.1.2).
+    if (plataforma() === 'ios') try { await appActiva(); const s = await A.trackingAuthorizationStatus(); if (s && s.status === 'notDetermined') await A.requestTrackingAuthorization(); } catch (e) { /* nada */ }
     try { await A.initialize({ initializeForTesting: ADMOB.testing, testingDevices: [] }); } catch (e) { console.warn('AdMob init', e); return false; }
     precargar('video'); precargar('inter'); // el próximo anuncio siempre listo
     return true;

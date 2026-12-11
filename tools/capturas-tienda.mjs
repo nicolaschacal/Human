@@ -150,7 +150,13 @@ for (const lang of IDIOMAS) {
   try {
     await po.goto(BASE + '#demo-oficina', { waitUntil: 'networkidle' }); await espera(4500);
     if (ver) await volcar(po, `${lang}/oficina-inicio`);
-    await po.locator('.cafe-recibido').waitFor({ timeout: 8000 }); await espera(1200);
+    // Antes del café puede salir «Guardar progreso»: se cierra con «Ahora no» y el café aparece después.
+    for (let k = 0; k < 40 && !(await po.locator('.cafe-recibido').isVisible().catch(() => false)); k++) {
+      const no = po.locator('.capa .ahora-no, .capa .pf-luego').first();
+      if (await no.count() && await no.isVisible().catch(() => false)) await no.click().catch(() => {});
+      await espera(500);
+    }
+    await po.locator('.cafe-recibido').waitFor({ timeout: 4000 }); await espera(1200);
     await fotoO('10');
     await po.locator('.cafe-recibido .ok').click(); await espera(900); await cerrarAvisos(po);
     await po.locator('.nav-tab').nth(2).click(); await espera(2200); await cerrarAvisos(po); await espera(600);

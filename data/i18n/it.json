@@ -1033,5 +1033,9 @@
  "titulo.piso-completo": "Mese chiuso",
  "titulo.sin-pistas": "Autodidatta",
  "titulo.madrugador": "Mattiniero",
- "titulo.horas-extra": "Straordinari non pagati"
+ "titulo.horas-extra": "Straordinari non pagati",
+ "prueba.titulo": "Il tuo contratto di prova è finito",
+ "prueba.texto": "Hai già risolto {n} agende di prova nel browser. Scarica l'app per restare al tuo posto.",
+ "prueba.pronto": "Presto su {tienda}",
+ "prueba.bajar": "Scarica su {tienda}"
 }

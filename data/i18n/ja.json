@@ -1033,5 +1033,9 @@
  "titulo.piso-completo": "月を締めた",
  "titulo.sin-pistas": "独学",
  "titulo.madrugador": "早起き",
- "titulo.horas-extra": "サービス残業"
+ "titulo.horas-extra": "サービス残業",
+ "prueba.titulo": "試用契約が終了しました",
+ "prueba.texto": "ブラウザで試用スケジュールを{n}件クリアしました。このまま働き続けるにはアプリをダウンロードしてください。",
+ "prueba.pronto": "{tienda}で近日公開",
+ "prueba.bajar": "{tienda}でダウンロード"
 }

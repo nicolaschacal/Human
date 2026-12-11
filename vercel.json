@@ -15,17 +15,7 @@
   "redirects": [
     {
       "source": "/game",
-      "destination": "/",
-      "permanent": false
-    },
-    {
-      "source": "/game/",
-      "destination": "/",
-      "permanent": false
-    },
-    {
-      "source": "/game/:ruta*",
-      "destination": "/",
+      "destination": "/game/",
       "permanent": false
     },
     {

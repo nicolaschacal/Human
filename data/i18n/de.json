@@ -1033,5 +1033,9 @@
  "titulo.piso-completo": "Monat abgeschlossen",
  "titulo.sin-pistas": "Autodidakt",
  "titulo.madrugador": "Frühaufsteher",
- "titulo.horas-extra": "Unbezahlte Überstunden"
+ "titulo.horas-extra": "Unbezahlte Überstunden",
+ "prueba.titulo": "Dein Probevertrag ist abgelaufen",
+ "prueba.texto": "Du hast {n} Probe-Terminpläne im Browser geschafft. Lade die App herunter, um deine Stelle zu behalten.",
+ "prueba.pronto": "Bald im {tienda}",
+ "prueba.bajar": "Laden im {tienda}"
 }

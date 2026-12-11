@@ -1033,5 +1033,9 @@
  "titulo.piso-completo": "Mois bouclé",
  "titulo.sin-pistas": "Autodidacte",
  "titulo.madrugador": "Lève-tôt",
- "titulo.horas-extra": "Heures sup non payées"
+ "titulo.horas-extra": "Heures sup non payées",
+ "prueba.titulo": "Ton contrat d'essai est terminé",
+ "prueba.texto": "Tu as bouclé {n} agendas d'essai dans le navigateur. Télécharge l'app pour garder ton poste.",
+ "prueba.pronto": "Bientôt sur {tienda}",
+ "prueba.bajar": "Télécharger sur {tienda}"
 }

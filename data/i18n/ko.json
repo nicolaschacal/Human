@@ -1033,5 +1033,9 @@
  "titulo.piso-completo": "한 달 마감",
  "titulo.sin-pistas": "독학",
  "titulo.madrugador": "아침형 인간",
- "titulo.horas-extra": "무급 야근"
+ "titulo.horas-extra": "무급 야근",
+ "prueba.titulo": "수습 계약이 끝났어요",
+ "prueba.texto": "브라우저에서 수습 일정 {n}개를 완료했어요. 자리를 지키려면 앱을 다운로드하세요.",
+ "prueba.pronto": "{tienda} 출시 예정",
+ "prueba.bajar": "{tienda}에서 다운로드"
 }

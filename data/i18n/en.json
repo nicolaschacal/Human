@@ -1033,5 +1033,9 @@
  "tit.deLogro": "Achievement",
  "tit.deCargo": "Job",
  "tit.vacio": "Earn achievements or a job in your office to get titles.",
- "tit.elegir": "Choose title"
+ "tit.elegir": "Choose title",
+ "prueba.titulo": "Your trial contract has ended",
+ "prueba.texto": "You've cleared {n} trial schedules in the browser. Download the app to keep your position.",
+ "prueba.pronto": "Coming soon to {tienda}",
+ "prueba.bajar": "Get it on {tienda}"
 }

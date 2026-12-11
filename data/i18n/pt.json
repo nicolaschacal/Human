@@ -1033,5 +1033,9 @@
  "titulo.piso-completo": "Mês fechado",
  "titulo.sin-pistas": "Autodidata",
  "titulo.madrugador": "Madrugador",
- "titulo.horas-extra": "Hora extra não paga"
+ "titulo.horas-extra": "Hora extra não paga",
+ "prueba.titulo": "Seu contrato de experiência terminou",
+ "prueba.texto": "Você já resolveu {n} agendas de teste no navegador. Baixe o app para continuar no cargo.",
+ "prueba.pronto": "Em breve na {tienda}",
+ "prueba.bajar": "Baixar na {tienda}"
 }

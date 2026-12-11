@@ -30,6 +30,7 @@ import { ajuste, cambiarAjuste } from './ajustes.js';
 import { pedirPermisoAvisos, pedirPermisoSiFalta, cancelarAvisos } from './avisos.js';
 import { activarPush, desactivarPush } from './push.js';
 import { guardarPartida, borrarPartida, restaurarPartida, hayPartida } from './guardada.js';
+import { esPruebaWeb, pruebaTerminada, TIENDAS, ordenTiendas, LIMITE_AGENDAS } from './prueba-web.js';
 import {
   info, suscribirLegajo, sumarLlamado, reeducar, borrarMarca, legajoLleno, formatoCuenta, MAX_OPORTUNIDADES
 } from './legajo.js';
@@ -2165,8 +2166,36 @@ function mostrarMemo(m, alCerrar) {
   md.capa.querySelector('.ok').addEventListener('click', () => { md.cerrar(); if (alCerrar) alCerrar(); });
 }
 
+// Prueba web terminada (solo en el navegador, ver prueba-web.js): MAIA pide bajar la app.
+const LOGO_PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2.6v18.8c0 .4.4.6.7.4L21 12.4c.3-.2.3-.6 0-.8L4.7 2.2c-.3-.2-.7 0-.7.4z" fill="currentColor"/></svg>';
+function modalPruebaTerminada() {
+  const tienda = (id) => {
+    const d = TIENDAS[id];
+    const nombre = id === 'ios' ? 'App Store' : 'Google Play';
+    const logo = id === 'ios' ? LOGO_APPLE : LOGO_PLAY;
+    const texto = d.publicada && d.url ? t('prueba.bajar', { tienda: nombre }) : t('prueba.pronto', { tienda: nombre });
+    return d.publicada && d.url
+      ? `<a class="boton boton-tienda" href="${esc(d.url)}" target="_blank" rel="noopener">${logo}<span>${esc(texto)}</span></a>`
+      : `<button class="boton boton-tienda" disabled>${logo}<span>${esc(texto)}</span></button>`;
+  };
+  const m = abrirModal(`
+    <div class="hoja-centro prueba-hoja">
+      ${maia('hablando', 'flota', 120)}
+      <p class="etiqueta">${t('rrhh')} · ${t('lleno.notif')}</p>
+      <h2>${esc(t('prueba.titulo'))}</h2>
+      <p class="texto">${esc(t('prueba.texto', { n: LIMITE_AGENDAS }))}</p>
+      <div class="botones">
+        ${ordenTiendas().map(tienda).join('')}
+        <button class="boton boton-fantasma no">${t('lleno.volver')}</button>
+      </div>
+    </div>`, 'modal-prueba');
+  m.capa.querySelector('.no').addEventListener('click', m.cerrar);
+  return m;
+}
+
 export function entrarANivel(mi, ni) {
   const m = mundos()[mi];
+  if (pruebaTerminada(agendasGanadas())) { modalPruebaTerminada(); return; }
   if (legajoLleno()) {
     modalLegajoLleno({
       alReeducar: (frase) => { aviso(frase); entrarANivel(mi, ni); },
@@ -2219,6 +2248,8 @@ function pantallaJuego(mi, ni) {
       <button class="boton boton-secundario vida" aria-label="${t('juego.vidaAria')}">${ICONO.legajoMenos}<span>${t('juego.menosMarca')}</span><span class="insignia-video">${ICONO.play}</span></button>
     </nav>`, 'juego');
   enlazarLegajo(el);
+  // Web (prueba): sin PISTA ni −1 MARCA, que en la app se pagan con un anuncio.
+  if (esPruebaWeb()) el.querySelectorAll('.juego-botones .pista, .juego-botones .vida').forEach(b => { b.hidden = true; b.style.display = 'none'; });
 
   const caja = el.querySelector('.tablero-caja');
   const zona = el.querySelector('.tablero-zona');

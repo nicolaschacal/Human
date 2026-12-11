@@ -1179,5 +1179,9 @@
  "tit.deLogro": "Logro",
  "tit.deCargo": "Cargo",
  "tit.vacio": "Ganá logros o un cargo en tu oficina para tener títulos.",
- "tit.elegir": "Elegir título"
+ "tit.elegir": "Elegir título",
+ "prueba.titulo": "Tu contrato de prueba terminó",
+ "prueba.texto": "Ya resolviste {n} agendas de prueba en el navegador. Descargá la app para seguir en el puesto.",
+ "prueba.pronto": "Muy pronto en {tienda}",
+ "prueba.bajar": "Descargar en {tienda}"
 }

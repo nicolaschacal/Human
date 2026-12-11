@@ -1,5 +1,5 @@
 # Capturas de las tiendas en los 8 idiomas del juego (build web + Playwright). No toca App Store Connect:
-# deja las imágenes como artefacto. Corre con un push a ios-produccion cuyo mensaje incluya [capturas].
+# deja las imágenes en la rama capturas-borrador para revisarlas. Corre con un push a ios-produccion cuyo mensaje incluya [capturas].
 name: capturas-tienda
 on:
   push:
@@ -9,6 +9,8 @@ jobs:
   capturas:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[capturas]')
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -18,8 +20,12 @@ jobs:
       - run: npm run build
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk
       - run: npm i --no-save playwright@1.49.1 && npx playwright install --with-deps chromium
-      - run: node tools/capturas-tienda.mjs $(grep -q '\[capturas-explorar\]' <<< "${{ github.event.head_commit.message }}" && echo --explorar)
-      - uses: actions/upload-artifact@v4
-        with:
-          name: capturas
-          path: salida-capturas
+      - run: node tools/capturas-tienda.mjs --idiomas pt,fr,de,it,ja,ko $(grep -q "capturas-explorar" <<< "$MSG" && echo --explorar)
+        env:
+          MSG: ${{ github.event.head_commit.message }}
+      - name: Guardar en la rama capturas-borrador
+        run: |
+          cd salida-capturas
+          git init -q && git checkout -q -b capturas-borrador && git add -A
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "Capturas de $GITHUB_SHA"
+          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" capturas-borrador

@@ -32,6 +32,7 @@ const anotar = (...x) => { const s = x.join(' '); log.push(s); console.log(s); }
 const espera = ms => new Promise(r => setTimeout(r, ms));
 
 async function volcar(page, nombre) {
+  if (!EXPLORAR) return;
   const info = await page.evaluate(() => {
     const vis = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(e).visibility !== 'hidden'; };
     const btn = [...document.querySelectorAll('button, [role=button], a')].filter(vis).slice(0, 60).map(b => `${b.tagName.toLowerCase()}.${String(b.className).replace(/\s+/g, '.')}[${(b.innerText || b.getAttribute('aria-label') || '').replace(/\s+/g, ' ').slice(0, 40)}]`);
@@ -59,24 +60,93 @@ function semilla(lang) {
   };
 }
 
+
+// Titulares, en el mismo orden que las de Google Play (impares: fondo amarillo; pares: azul tinta).
+const TITULOS = {
+  en: ['Your agenda. Approved by MAIA.', 'Never two the same.', 'Stuck? Ask MAIA.', 'Approved. Suspiciously perfect.', 'Climb the productivity table.', 'Your very own HR file.', 'Achievements. Management applauds.', 'Big boards. Same smile.'],
+  es: ['Tu agenda. Aprobada por MAIA.', 'Nunca dos iguales.', '¿Trabado? Preguntale a MAIA.', 'Aprobada. Sospechosamente perfecta.', 'Escalá la tabla de productividad.', 'Tu propio legajo de RR.HH.', 'Logros. La gerencia aplaude.', 'Agendas grandes. La misma sonrisa.'],
+  pt: ['Sua agenda. Aprovada pela MAIA.', 'Nunca duas iguais.', 'Travou? Pergunte à MAIA.', 'Aprovada. Suspeitamente perfeita.', 'Suba na tabela de produtividade.', 'Sua própria ficha de RH.', 'Conquistas. A diretoria aplaude.', 'Agendas grandes. O mesmo sorriso.'],
+  fr: ['Ton planning. Approuvé par MAIA.', 'Jamais deux pareils.', 'Bloqué ? Demande à MAIA.', 'Approuvé. Étrangement parfait.', 'Grimpe au tableau de productivité.', 'Ton propre dossier RH.', 'Succès. La direction applaudit.', 'Grands plannings. Même sourire.'],
+  de: ['Dein Plan. Von MAIA genehmigt.', 'Nie zwei gleiche.', 'Festgefahren? Frag MAIA.', 'Genehmigt. Verdächtig perfekt.', 'Klettere in der Produktivitätstabelle.', 'Deine ganz eigene Personalakte.', 'Erfolge. Die Chefetage applaudiert.', 'Große Pläne. Gleiches Lächeln.'],
+  it: ['La tua agenda. Approvata da MAIA.', 'Mai due uguali.', 'Bloccato? Chiedi a MAIA.', 'Approvata. Sospettosamente perfetta.', 'Scala la tabella di produttività.', 'La tua scheda del personale.', 'Traguardi. La direzione applaude.', 'Agende grandi. Stesso sorriso.'],
+  ja: ['あなたの予定。MAIAが承認。', '同じものは並べない。', '迷ったら、MAIAに相談。', '承認。怪しいほど完璧。', '生産性ランキングを駆け上がれ。', 'あなた専用の人事ファイル。', '実績。経営陣も拍手。', '大きな予定表。笑顔はそのまま。'],
+  ko: ['당신의 일정. MAIA가 승인.', '같은 건 연달아 두지 않기.', '막혔나요? MAIA에게 물어보세요.', '승인. 수상할 만큼 완벽.', '생산성 순위표를 올라가세요.', '나만의 인사 기록.', '업적. 경영진이 박수칩니다.', '큰 일정표. 미소는 그대로.']
+};
+
+async function cerrarAvisos(page) {
+  for (let k = 0; k < 4; k++) {
+    const b = page.locator('.capa .ahora-no, .capa-modal .ahora-no, .capa .ok, .capa-modal .ok').first();
+    if (await b.count() && await b.isVisible().catch(() => false)) { await b.click().catch(() => {}); await espera(700); } else return;
+  }
+}
+// Llena una parte del tablero con la respuesta correcta (como si estuviera a mitad de partida).
+async function jugarParte(page, fraccion) {
+  await page.evaluate(fr => {
+    const h = window.__human; if (!h) return;
+    const p = h.partida(); const n = p.celdas.length; const sol = p.nivel.solucion;
+    const libres = [];
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (p.celdas[r][c].estado !== 'dada') libres.push([r, c]);
+    let x = 7; const azar = () => (x = (x * 9301 + 49297) % 233280) / 233280;
+    libres.sort(() => azar() - 0.5);
+    libres.slice(0, Math.floor(libres.length * fr)).forEach(([r, c]) => {
+      for (let k = 0; k < 6 && p.celdas[r][c].v !== sol[r][c]; k++) h.toque(r, c);
+      if (p.celdas[r][c].v === sol[r][c]) h.confirmar(r, c);
+    });
+  }, fraccion);
+}
+
 const browser = await chromium.launch();
 for (const lang of IDIOMAS) {
   const dir = join(SALIDA, 'crudas', lang);
   mkdirSync(dir, { recursive: true });
-  const ctx = await browser.newContext({ viewport: { width: 412, height: 900 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, locale: lang, reducedMotion: 'reduce' });
+  const ctx = await browser.newContext({ viewport: { width: 412, height: 945 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, locale: lang, reducedMotion: 'reduce' });
   await ctx.addInitScript(s => { if (!sessionStorage.getItem('sembrado')) { sessionStorage.setItem('sembrado', '1'); Object.entries(s).forEach(([k, v]) => localStorage.setItem(k, v)); } }, semilla(lang));
   const page = await ctx.newPage();
   page.on('pageerror', e => anotar('  ERROR página: ' + e.message));
-  const foto = async n => { await page.screenshot({ path: join(dir, n + '.png') }); if (EXPLORAR) await volcar(page, `${lang}/${n}`); };
-  await page.goto(BASE, { waitUntil: 'networkidle' });
-  await espera(2500);
-  await foto('a-inicio');
-  for (let k = 0; k < 3; k++) {
-    const ok = page.locator('.capa .ok, .capa-modal .ok').first();
-    if (await ok.count() && await ok.isVisible()) { await ok.click(); await espera(900); await foto('a-inicio-' + (k + 1)); } else break;
-  }
-  await foto('b-mapa');
+  const ver = EXPLORAR && lang === IDIOMAS[0];
+  const foto = async n => { await espera(400); await page.screenshot({ path: join(dir, n + '.png') }); if (ver) await volcar(page, `${lang}/${n}`); };
+  const nav = async k => { await cerrarAvisos(page); await page.locator('.nav-tab').nth(k).click(); await espera(1800); await cerrarAvisos(page); };
+  try {
+    await page.goto(BASE, { waitUntil: 'networkidle' }); await espera(2500); await cerrarAvisos(page);
+    await foto('1');
+    await page.locator('button.cal-dia.actual').click(); await espera(1500); await cerrarAvisos(page);
+    await jugarParte(page, 0.45); await espera(1500);
+    await foto('2');
+    await page.locator('.pista').first().click(); await espera(1500); await cerrarAvisos(page); await foto('3a');
+    await page.locator('.pista').first().click(); await espera(1800); await cerrarAvisos(page); await foto('3');
+    await page.evaluate(() => window.__human && window.__human.ganar()); await espera(4500);
+    await foto('4');
+    await page.goto(BASE, { waitUntil: 'networkidle' }); await espera(2500); await cerrarAvisos(page);
+    await nav(1); await foto('5');
+    await nav(3); await foto('6');
+    await page.locator('.ver-todos').first().click(); await espera(1500); await foto('7');
+    await page.goto(BASE + '#demo-intro', { waitUntil: 'networkidle' }); await page.reload({ waitUntil: 'networkidle' }); await espera(3000); await cerrarAvisos(page);
+    await jugarParte(page, 0.6); await espera(1500);
+    await foto('8');
+  } catch (e) { anotar(`${lang}: falló (${e.message.split('\n')[0]})`); await foto('error'); }
   await ctx.close();
+}
+
+// Enmarcado: 440×956 a 3× = 1320×2868.
+const marco = await browser.newContext({ viewport: { width: 440, height: 956 }, deviceScaleFactor: 3 });
+const pm = await marco.newPage();
+for (const lang of IDIOMAS) {
+  const dir = join(SALIDA, 'crudas', lang), out = join(SALIDA, 'enmarcadas', lang);
+  mkdirSync(out, { recursive: true });
+  for (let n = 1; n <= 8; n++) {
+    const f = join(dir, n + '.png'); if (!existsSync(f)) continue;
+    const azul = n % 2 === 0;
+    const img = 'data:image/png;base64,' + readFileSync(f).toString('base64');
+    await pm.setContent(`<!doctype html><html><head><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@900&display=block"><style>
+      html,body{margin:0;width:440px;height:956px;overflow:hidden}
+      body{background:${azul ? '#1E2140' : '#FFC83D'};background-image:radial-gradient(${azul ? 'rgba(255,255,255,.10)' : 'rgba(30,33,64,.12)'} 1.1px,transparent 1.5px);background-size:22px 22px;background-position:11px 11px;position:relative;font-family:Nunito,'Noto Sans CJK JP','Noto Sans CJK KR',sans-serif}
+      h1{position:absolute;left:28px;right:28px;top:0;height:205px;margin:0;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:900;font-size:${/^(ja|ko)$/.test(lang) ? 31 : 34}px;line-height:1.12;letter-spacing:-.4px;color:${azul ? '#FFC83D' : '#1E2140'}}
+      .tel{position:absolute;left:54px;top:214px;width:332px;height:900px;border-radius:46px;background:${azul ? '#F4F4F8' : '#10122A'};padding:6px;box-sizing:border-box;box-shadow:0 22px 50px rgba(0,0,0,${azul ? '.45' : '.22'})}
+      .tel img{width:320px;display:block;border-radius:40px 40px 0 0}
+    </style></head><body><h1>${TITULOS[lang][n - 1]}</h1><div class="tel"><img src="${img}"></div></body></html>`, { waitUntil: 'networkidle' });
+    await pm.evaluate(() => document.fonts.ready);
+    await pm.screenshot({ path: join(out, `iphone-${n}.jpg`), type: 'jpeg', quality: 92 });
+  }
 }
 await browser.close();
 srv.close();

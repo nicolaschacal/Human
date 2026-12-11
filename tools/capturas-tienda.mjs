@@ -143,7 +143,7 @@ for (const lang of IDIOMAS) {
   // 9 y 10: la oficina de ejemplo de #demo-oficina (datos locales, sin servidor): el café que te mandó un compañero
   // (lo que ve quien lo recibe al entrar) y la oficina con la meta compartida y quién fichó hoy.
   const ctxO = await browser.newContext({ viewport: { width: 412, height: 945 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, locale: lang, timezoneId: zonaDeTarde(), reducedMotion: 'reduce' });
-  await ctxO.addInitScript(l => { sessionStorage.setItem('human.politicaFoto.v1', '1'); localStorage.setItem('human.lang', JSON.stringify(l)); localStorage.setItem('human.ajustes.v1', JSON.stringify({ musica: false, sonidos: false, vibracion: false, avisos: false })); }, lang);
+  await ctxO.addInitScript(l => { sessionStorage.setItem('human.politicaFoto.v1', '1'); localStorage.setItem('human.lang', JSON.stringify(l)); localStorage.setItem('human.ajustes.v1', JSON.stringify({ musica: false, sonidos: false, vibracion: false, avisos: false })); localStorage.setItem('human.perfil.v1', JSON.stringify({ legajo: 3186, nombre: 'Empleado', avatar: 'maia', marco: 'ninguno', pistasGratis: 5, vidasGratis: 5 })); }, lang);
   const po = await ctxO.newPage();
   po.on('pageerror', e => anotar('  ERROR página (oficina): ' + e.message));
   const fotoO = async n => { await espera(400); await po.screenshot({ path: join(dir, n + '.png') }); if (ver) await volcar(po, `${lang}/${n}`); };
@@ -163,6 +163,7 @@ for (const lang of IDIOMAS) {
     // El recorrido de la oficina (1/4) sale la primera vez: se saltea y se vuelve arriba de todo.
     for (let k = 0; k < 10; k++) { const sal = po.locator('.of-tour-saltar'); if (await sal.isVisible().catch(() => false)) { await sal.click().catch(() => {}); await espera(700); break; } await espera(400); }
     await po.evaluate(() => { window.scrollTo(0, 0); document.querySelectorAll('main, .pantalla, .rk-lista, .scroll').forEach(e => { e.scrollTop = 0; }); }); await espera(800);
+    if (ver) anotar('  barra meta: ' + await po.evaluate(() => [...document.querySelectorAll('.of-meta, .of-fila-et, .of-barra-meta, .of-barra-meta i')].map(e => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return `${e.className || e.tagName}=${Math.round(r.width)}x${Math.round(r.height)} disp=${c.display} ai=${c.alignItems} bg=${c.backgroundColor}`; }).join(' | ')));
     await fotoO('9');
     if (ver) { await po.mouse.wheel(0, 600); await espera(800); await fotoO('9b'); }
   } catch (e) { anotar(`${lang} oficina: falló (${e.message.split('\n')[0]})`); await fotoO('error-oficina'); }

@@ -1,0 +1,25 @@
+# Capturas de las tiendas en los 8 idiomas del juego (build web + Playwright). No toca App Store Connect:
+# deja las imágenes como artefacto. Corre con un push a ios-produccion cuyo mensaje incluya [capturas].
+name: capturas-tienda
+on:
+  push:
+    branches: [ios-produccion]
+  workflow_dispatch:
+jobs:
+  capturas:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[capturas]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run build
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk
+      - run: npm i --no-save playwright@1.49.1 && npx playwright install --with-deps chromium
+      - run: node tools/capturas-tienda.mjs $(grep -q '\[capturas-explorar\]' <<< "${{ github.event.head_commit.message }}" && echo --explorar)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: capturas
+          path: salida-capturas

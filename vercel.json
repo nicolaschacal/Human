@@ -56,6 +56,38 @@
     {
       "source": "/r/:codigo(\\d{1,8})",
       "destination": "/r.html"
+    },
+    {
+      "source": "/support",
+      "destination": "/soporte.html"
+    },
+    {
+      "source": "/soporte",
+      "destination": "/soporte.html"
+    },
+    {
+      "source": "/privacy",
+      "destination": "/privacidad.html"
+    },
+    {
+      "source": "/privacidad",
+      "destination": "/privacidad.html"
+    },
+    {
+      "source": "/terms",
+      "destination": "/terminos.html"
+    },
+    {
+      "source": "/terminos",
+      "destination": "/terminos.html"
+    },
+    {
+      "source": "/delete-account",
+      "destination": "/eliminar-cuenta.html"
+    },
+    {
+      "source": "/eliminar-cuenta",
+      "destination": "/eliminar-cuenta.html"
     }
   ],
   "headers": [

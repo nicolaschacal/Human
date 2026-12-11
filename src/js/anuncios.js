@@ -10,11 +10,11 @@ import { t } from './i18n.js';
 const DURACION = 3000;
 
 // Android: IDs reales de la app "HUMAIA Inc." en AdMob (cuenta Chaccal Games). iOS: IDs reales de la app iOS "HUMAIA Inc." en AdMob.
-// testing:false = anuncios reales (producción). Para probar sin anuncios reales, sumá tu teléfono como dispositivo de prueba en AdMob.
+// testing:true = anuncios de prueba en todos lados (por ahora). Pasar a false en el build que se manda a revisión. Con false, siete toques en la versión (Ajustes) dejan anuncios de prueba en un teléfono.
 export const ADMOB = {
   android: { app: 'ca-app-pub-5234060487291612~6330201981', rewarded: 'ca-app-pub-5234060487291612/9593438385', interstitial: 'ca-app-pub-5234060487291612/7942666550' },
   ios: { app: 'ca-app-pub-5234060487291612~7505953796', rewarded: 'ca-app-pub-5234060487291612/6001300434', interstitial: 'ca-app-pub-5234060487291612/9711259397' },
-  testing: false
+  testing: true
 };
 // Anuncios de prueba en un solo teléfono (el del desarrollador): siete toques en la versión, en Ajustes.
 // Así la app publicada (y la que ve Apple en la revisión) muestra anuncios reales, y en tus teléfonos no tocás

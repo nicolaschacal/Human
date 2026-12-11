@@ -1,0 +1,23 @@
+name: App Store Connect audit (read-only)
+# Lee el estado de la ficha en App Store Connect. No cambia nada. Corre con un push a la rama ios-produccion
+# cuyo mensaje incluya [asc-auditoria].
+on:
+  push:
+    branches: [ios-produccion]
+  workflow_dispatch:
+jobs:
+  auditoria:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[asc-auditoria]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Read App Store Connect state
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: node tools/asc-auditoria.mjs

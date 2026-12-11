@@ -49,12 +49,11 @@ button{font-family:inherit}
 @keyframes latidoT{0%{box-shadow:0 0 0 0 rgba(30,33,64,.45)}70%,100%{box-shadow:0 0 0 22px rgba(30,33,64,0)}}
 :focus-visible{outline:3px solid var(--R);outline-offset:3px}
 .stores{display:flex;gap:10px;flex-wrap:wrap}
-.store{display:inline-flex;align-items:center;gap:10px;padding:8px 16px 9px 12px;border-radius:14px;background:rgba(30,33,64,.07);border:2px solid rgba(30,33,64,.15);line-height:1.15}
-.store svg{width:24px;height:24px;flex:none}
+.store{display:inline-flex;align-items:center;gap:10px;padding:8px 16px 9px 16px;border-radius:14px;background:rgba(30,33,64,.07);border:2px solid rgba(30,33,64,.15);line-height:1.15}
 .store span{display:flex;flex-direction:column;font:800 11px Nunito;letter-spacing:.04em;color:var(--txt2)}
 .store b{font:900 18px Nunito;color:var(--ink)}
 .oscuro .store{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.16)}
-.oscuro .store span{color:#AEB1D6}.oscuro .store b{color:#fff}.oscuro .store .apple{fill:#fff}
+.oscuro .store span{color:#AEB1D6}.oscuro .store b{color:#fff}
 /* fichas */
 .fi{--t:56px;width:var(--t);height:var(--t);border-radius:calc(var(--t)*.28);display:inline-flex;align-items:center;justify-content:center;flex:none;background:var(--empty);box-shadow:inset 0 3px 0 rgba(30,33,64,.06)}
 .fi svg{width:54%;height:54%}
@@ -557,9 +556,7 @@ const ficha = (t, tam, cl = '') => `<span class="fi fi-${t || 'vacia'} ${cl}" st
 $$('[data-ico]').forEach(e => e.innerHTML = svgIco(e.dataset.ico));
 const STAR = '<svg viewBox="0 0 24 24"><path d="M12 2.8l2.8 5.7 6.3.9-4.6 4.4 1.1 6.2L12 17l-5.6 3 1.1-6.2L2.9 9.4l6.3-.9z"/></svg>';
 const pick = a => a[Math.floor(Math.random() * a.length)];
-const APPLE = '<svg viewBox="0 0 24 24" class="apple" fill="#1E2140" aria-hidden="true"><path d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7-1.1-1.7-2.9-1.9-3.5-1.9-1.5-.2-2.9.9-3.7.9-.8 0-1.9-.9-3.2-.8-1.6 0-3.1 1-4 2.4-1.7 3-.4 7.4 1.2 9.8.8 1.2 1.8 2.5 3 2.4 1.2 0 1.7-.8 3.1-.8s1.9.8 3.2.8 2.1-1.2 2.9-2.4c.9-1.4 1.3-2.7 1.3-2.8 0 0-2.4-1-2.4-3.9zM14 5.5c.7-.8 1.1-1.9 1-3-1 0-2.1.7-2.8 1.5-.6.7-1.2 1.8-1 2.9 1.1.1 2.1-.6 2.8-1.4z"/></svg>';
-const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3.2v17.6c0 .5.5.8.9.6L14 12 4.9 2.6c-.4-.2-.9.1-.9.6z" fill="#1FB59A"/><path d="M14 12l3.2-3.3L5.4 2.3c-.2-.1-.4-.1-.5 0z" fill="#8B6CF6"/><path d="M14 12l-9.1 9.4c.1.1.3.1.5 0l11.8-6.4z" fill="#FF8A5B"/><path d="M17.2 8.7L14 12l3.2 3.3 3.3-1.8c.7-.4.7-1.3 0-1.7z" fill="#FFC83D"/></svg>';
-const STORES = () => `<span class="store">${APPLE}<span>${esc(tr('l.soon'))}<b>App Store</b></span></span><span class="store">${PLAY}<span>${esc(tr('l.soon'))}<b>Google Play</b></span></span>`;
+const STORES = () => `<span class="store"><span>${esc(tr('l.soon'))}<b>App Store</b></span></span><span class="store"><span>${esc(tr('l.soon'))}<b>Google Play</b></span></span>`;
 aplicarIdioma();
 
 /* ---------- MAIA guía: vuela por la página y habla con la boca sincronizada ---------- */

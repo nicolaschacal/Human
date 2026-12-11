@@ -2167,16 +2167,15 @@ function mostrarMemo(m, alCerrar) {
 }
 
 // Prueba web terminada (solo en el navegador, ver prueba-web.js): MAIA pide bajar la app.
-const LOGO_PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2.6v18.8c0 .4.4.6.7.4L21 12.4c.3-.2.3-.6 0-.8L4.7 2.2c-.3-.2-.7 0-.7.4z" fill="currentColor"/></svg>';
+// Sin logos de Apple ni de Google Play: sus guías no permiten usarlos sueltos; los badges oficiales van recién con la app publicada.
 function modalPruebaTerminada() {
   const tienda = (id) => {
     const d = TIENDAS[id];
     const nombre = id === 'ios' ? 'App Store' : 'Google Play';
-    const logo = id === 'ios' ? LOGO_APPLE : LOGO_PLAY;
     const texto = d.publicada && d.url ? t('prueba.bajar', { tienda: nombre }) : t('prueba.pronto', { tienda: nombre });
     return d.publicada && d.url
-      ? `<a class="boton boton-tienda" href="${esc(d.url)}" target="_blank" rel="noopener">${logo}<span>${esc(texto)}</span></a>`
-      : `<button class="boton boton-tienda" disabled>${logo}<span>${esc(texto)}</span></button>`;
+      ? `<a class="boton boton-tienda" href="${esc(d.url)}" target="_blank" rel="noopener"><span>${esc(texto)}</span></a>`
+      : `<button class="boton boton-tienda" disabled><span>${esc(texto)}</span></button>`;
   };
   const m = abrirModal(`
     <div class="hoja-centro prueba-hoja">

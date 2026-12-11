@@ -6,7 +6,7 @@ import {
 } from './juego.js';
 import { crearTablero, etiquetas } from './tablero.js';
 import { crearAyuda } from './pistas.js';
-import { mostrarAnuncio, intersticialTrasVictoria } from './anuncios.js';
+import { mostrarAnuncio, intersticialTrasVictoria, anunciosDePrueba, alternarAnunciosDePrueba } from './anuncios.js';
 import { obtenerLiga, sincronizarCredencial, registrarPuntos, calcularPuntos, formatoCierre, marcarResultadoVisto, DIVISIONES, NIVELES_OFICINA, ligaGuardada, PUESTOS, CARGOS, cargoPorId } from './ranking.js';
 import { oficinaCache, tieneEquipo, esUltimoNivel, obtenerOficina, unirseOficina, salirOficina, marcarOficinaVista, miembrosNuevos, referidoPendiente, olvidarReferido, enlaceReferido, despedirMiembro, asignarPuesto } from './oficina.js';
 import {
@@ -345,8 +345,18 @@ function abrirAjustes() {
         <a href="https://humaia.chaccal.com/privacidad.html" target="_blank" rel="noopener">${t('ajustes.privacidad')}</a>
         <a href="https://humaia.chaccal.com/terminos.html" target="_blank" rel="noopener">${t('ajustes.terminos')}</a>
       </div>
-      <p class="ajustes-version">${t('ajustes.version', { v: VERSION })}</p>
+      <p class="ajustes-version">${t('ajustes.version', { v: VERSION })}${anunciosDePrueba() ? ' · test ads' : ''}</p>
     </div>`, 'modal-ajustes', { hoja: true });
+  // Siete toques en la versión: anuncios de prueba en este teléfono (ver anuncios.js). Sin traducir: es para el desarrollador.
+  let toquesVersion = 0;
+  const pv = m.capa.querySelector('.ajustes-version');
+  if (pv) pv.addEventListener('click', () => {
+    if (++toquesVersion < 7) return;
+    toquesVersion = 0;
+    const v = alternarAnunciosDePrueba();
+    pv.textContent = t('ajustes.version', { v: VERSION }) + (v ? ' · test ads' : '');
+    alert(v ? 'Test ads ON on this device. Restart the app.' : 'Test ads OFF on this device. Restart the app.');
+  });
   m.capa.querySelectorAll('[data-ajuste]').forEach(b => b.addEventListener('click', () => {
     const clave = b.dataset.ajuste;
     let v = cambiarAjuste(clave, !ajuste(clave));

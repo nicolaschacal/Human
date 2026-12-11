@@ -64,14 +64,14 @@ function semilla(lang) {
 
 // Titulares, en el mismo orden que las de Google Play (impares: fondo amarillo; pares: azul tinta).
 const TITULOS = {
-  en: ['Your agenda. Approved by MAIA.', 'Never two the same.', 'Stuck? Ask MAIA.', 'Approved. Suspiciously perfect.', 'Climb the productivity table.', 'Your very own HR file.', 'Achievements. Management applauds.', 'Big boards. Same smile.', 'Build an office with friends.\nClimb floors together.', 'Didn\'t clock in?\nSend a coffee.'],
-  es: ['Tu agenda. Aprobada por MAIA.', 'Nunca dos iguales.', '¿Trabado? Preguntale a MAIA.', 'Aprobada. Sospechosamente perfecta.', 'Escalá la tabla de productividad.', 'Tu propio legajo de RR.HH.', 'Logros. La gerencia aplaude.', 'Agendas grandes. La misma sonrisa.', 'Armá tu oficina con amigos.\nSuban de piso juntos.', '¿No fichó?\nMandale un café.'],
-  pt: ['Sua agenda. Aprovada pela MAIA.', 'Nunca duas iguais.', 'Travou? Pergunte à MAIA.', 'Aprovada. Suspeitamente perfeita.', 'Suba na tabela de produtividade.', 'Sua própria ficha de RH.', 'Conquistas. A diretoria aplaude.', 'Agendas grandes. O mesmo sorriso.', 'Monte um escritório com amigos.\nSubam de andar juntos.', 'Não bateu o ponto?\nMande um café.'],
-  fr: ['Ton planning. Approuvé par MAIA.', 'Jamais deux pareils.', 'Bloqué ? Demande à MAIA.', 'Approuvé. Étrangement parfait.', 'Grimpe au tableau de productivité.', 'Ton propre dossier RH.', 'Succès. La direction applaudit.', 'Grands plannings. Même sourire.', 'Monte un bureau entre amis.\nMontez d\'étage ensemble.', 'Pas encore pointé ?\nEnvoie-lui un café.'],
-  de: ['Dein Plan. Von MAIA genehmigt.', 'Nie zwei gleiche.', 'Festgefahren? Frag MAIA.', 'Genehmigt. Verdächtig perfekt.', 'Klettere in der Produktivitätstabelle.', 'Deine ganz eigene Personalakte.', 'Erfolge. Die Chefetage applaudiert.', 'Große Pläne. Gleiches Lächeln.', 'Gründet ein Büro mit Freunden.\nSteigt gemeinsam auf.', 'Nicht eingestempelt?\nSchick einen Kaffee.'],
-  it: ['La tua agenda. Approvata da MAIA.', 'Mai due uguali.', 'Bloccato? Chiedi a MAIA.', 'Approvata. Sospettosamente perfetta.', 'Scala la tabella di produttività.', 'La tua scheda del personale.', 'Traguardi. La direzione applaude.', 'Agende grandi. Stesso sorriso.', 'Crea un ufficio con gli amici.\nSalite di piano insieme.', 'Non ha timbrato?\nMandagli un caffè.'],
-  ja: ['あなたの予定。\nMAIAが承認。', '同じものは並べない。', '迷ったら、\nMAIAに相談。', '承認。\n怪しいほど完璧。', '生産性ランキングを\n駆け上がれ。', 'あなた専用の\n人事ファイル。', '実績。\n経営陣も拍手。', '大きな予定表。\n笑顔はそのまま。', '仲間とオフィスを作って、\nみんなでフロアを上がろう。', '出勤していない人に\nコーヒーを送ろう。'],
-  ko: ['당신의 일정.\nMAIA가 승인.', '같은 건 연달아 두지 않기.', '막혔나요?\nMAIA에게 물어보세요.', '승인. 수상할 만큼 완벽.', '생산성 순위표를 올라가세요.', '나만의 인사 기록.', '업적. 경영진이 박수칩니다.', '큰 일정표. 미소는 그대로.', '친구들과 사무실을 만들고\n함께 층을 올라가요.', '출근 안 한 동료에게\n커피를 보내세요.']
+  en: ['Your agenda. Approved by MAIA.', 'Never two the same.', 'Stuck? Ask MAIA.', 'Approved. Suspiciously perfect.', 'Climb the productivity table.', 'Your very own HR file.', 'Achievements. Management applauds.', 'Big boards. Same smile.', 'Build an office with friends.\nClimb floors together.', 'Your office\nsends you coffee.'],
+  es: ['Tu agenda. Aprobada por MAIA.', 'Nunca dos iguales.', '¿Trabado? Preguntale a MAIA.', 'Aprobada. Sospechosamente perfecta.', 'Escalá la tabla de productividad.', 'Tu propio legajo de RR.HH.', 'Logros. La gerencia aplaude.', 'Agendas grandes. La misma sonrisa.', 'Armá tu oficina con amigos.\nSuban de piso juntos.', 'Tu oficina\nte manda café.'],
+  pt: ['Sua agenda. Aprovada pela MAIA.', 'Nunca duas iguais.', 'Travou? Pergunte à MAIA.', 'Aprovada. Suspeitamente perfeita.', 'Suba na tabela de produtividade.', 'Sua própria ficha de RH.', 'Conquistas. A diretoria aplaude.', 'Agendas grandes. O mesmo sorriso.', 'Monte um escritório com amigos.\nSubam de andar juntos.', 'Seu escritório\nte manda café.'],
+  fr: ['Ton planning. Approuvé par MAIA.', 'Jamais deux pareils.', 'Bloqué ? Demande à MAIA.', 'Approuvé. Étrangement parfait.', 'Grimpe au tableau de productivité.', 'Ton propre dossier RH.', 'Succès. La direction applaudit.', 'Grands plannings. Même sourire.', 'Monte un bureau entre amis.\nMontez d\'étage ensemble.', 'Ton bureau\nt\'envoie un café.'],
+  de: ['Dein Plan. Von MAIA genehmigt.', 'Nie zwei gleiche.', 'Festgefahren? Frag MAIA.', 'Genehmigt. Verdächtig perfekt.', 'Klettere in der Produktivitätstabelle.', 'Deine ganz eigene Personalakte.', 'Erfolge. Die Chefetage applaudiert.', 'Große Pläne. Gleiches Lächeln.', 'Gründet ein Büro mit Freunden.\nSteigt gemeinsam auf.', 'Dein Büro\nschickt dir Kaffee.'],
+  it: ['La tua agenda. Approvata da MAIA.', 'Mai due uguali.', 'Bloccato? Chiedi a MAIA.', 'Approvata. Sospettosamente perfetta.', 'Scala la tabella di produttività.', 'La tua scheda del personale.', 'Traguardi. La direzione applaude.', 'Agende grandi. Stesso sorriso.', 'Crea un ufficio con gli amici.\nSalite di piano insieme.', 'Il tuo ufficio\nti manda un caffè.'],
+  ja: ['あなたの予定。\nMAIAが承認。', '同じものは並べない。', '迷ったら、\nMAIAに相談。', '承認。\n怪しいほど完璧。', '生産性ランキングを\n駆け上がれ。', 'あなた専用の\n人事ファイル。', '実績。\n経営陣も拍手。', '大きな予定表。\n笑顔はそのまま。', '仲間とオフィスを作って、\nみんなでフロアを上がろう。', 'オフィスの仲間から\nコーヒーが届く。'],
+  ko: ['당신의 일정.\nMAIA가 승인.', '같은 건 연달아 두지 않기.', '막혔나요?\nMAIA에게 물어보세요.', '승인. 수상할 만큼 완벽.', '생산성 순위표를 올라가세요.', '나만의 인사 기록.', '업적. 경영진이 박수칩니다.', '큰 일정표. 미소는 그대로.', '친구들과 사무실을 만들고\n함께 층을 올라가요.', '사무실 동료가\n커피를 보내요.']
 };
 
 async function cerrarAvisos(page) {
@@ -159,7 +159,10 @@ for (const lang of IDIOMAS) {
     await po.locator('.cafe-recibido').waitFor({ timeout: 4000 }); await espera(1200);
     await fotoO('10');
     await po.locator('.cafe-recibido .ok').click(); await espera(900); await cerrarAvisos(po);
-    await po.locator('.nav-tab').nth(2).click(); await espera(2200); await cerrarAvisos(po); await espera(600);
+    await po.locator('.nav-tab').nth(2).click(); await espera(2200); await cerrarAvisos(po);
+    // El recorrido de la oficina (1/4) sale la primera vez: se saltea y se vuelve arriba de todo.
+    for (let k = 0; k < 10; k++) { const sal = po.locator('.of-tour-saltar'); if (await sal.isVisible().catch(() => false)) { await sal.click().catch(() => {}); await espera(700); break; } await espera(400); }
+    await po.evaluate(() => { window.scrollTo(0, 0); document.querySelectorAll('main, .pantalla, .rk-lista, .scroll').forEach(e => { e.scrollTop = 0; }); }); await espera(800);
     await fotoO('9');
     if (ver) { await po.mouse.wheel(0, 600); await espera(800); await fotoO('9b'); }
   } catch (e) { anotar(`${lang} oficina: falló (${e.message.split('\n')[0]})`); await fotoO('error-oficina'); }

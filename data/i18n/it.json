@@ -981,5 +981,10 @@
  "ofp.tour.recomendar.tit": "Manca personale?",
  "ofp.tour.recomendar.txt": "Consiglia qualcuno. Le Risorse Umane apprezzano la manodopera aggiuntiva.",
  "ofp.tourSig": "Avanti",
- "ofp.tourSaltar": "Salta"
+ "ofp.tourSaltar": "Salta",
+ "h.ropa.directorio": "Completo da consiglio",
+ "h.accCabeza.dorados": "Occhiali con montatura dorata",
+ "h.accCuerpo.panuelo": "Pochette",
+ "req.madrugador": "Obiettivo Mattiniero",
+ "req.horasExtra": "Obiettivo Straordinari"
 }

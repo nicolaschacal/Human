@@ -981,5 +981,10 @@
  "ofp.tour.recomendar.tit": "Falta gente?",
  "ofp.tour.recomendar.txt": "Indique alguém. O RH agradece a mão de obra adicional.",
  "ofp.tourSig": "Próximo",
- "ofp.tourSaltar": "Pular"
+ "ofp.tourSaltar": "Pular",
+ "h.ropa.directorio": "Terno de diretoria",
+ "h.accCabeza.dorados": "Óculos de aro dourado",
+ "h.accCuerpo.panuelo": "Lenço de bolso",
+ "req.madrugador": "Conquista Madrugador",
+ "req.horasExtra": "Conquista Horas extras"
 }

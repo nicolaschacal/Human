@@ -981,5 +981,10 @@
  "ofp.tour.recomendar.tit": "人手不足？",
  "ofp.tour.recomendar.txt": "誰かを推薦しましょう。人事部は追加の労働力に感謝します。",
  "ofp.tourSig": "次へ",
- "ofp.tourSaltar": "スキップ"
+ "ofp.tourSaltar": "スキップ",
+ "h.ropa.directorio": "取締役のスーツ",
+ "h.accCabeza.dorados": "金縁メガネ",
+ "h.accCuerpo.panuelo": "ポケットチーフ",
+ "req.madrugador": "実績「早起き」",
+ "req.horasExtra": "実績「残業」"
 }

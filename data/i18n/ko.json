@@ -981,5 +981,10 @@
  "ofp.tour.recomendar.tit": "일손이 부족한가요?",
  "ofp.tour.recomendar.txt": "누군가를 추천하세요. 인사팀은 추가 인력에 감사합니다.",
  "ofp.tourSig": "다음",
- "ofp.tourSaltar": "건너뛰기"
+ "ofp.tourSaltar": "건너뛰기",
+ "h.ropa.directorio": "이사회 정장",
+ "h.accCabeza.dorados": "금테 안경",
+ "h.accCuerpo.panuelo": "행커치프",
+ "req.madrugador": "업적 '일찍 일어난 새'",
+ "req.horasExtra": "업적 '야근'"
 }

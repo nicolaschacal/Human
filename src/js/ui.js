@@ -3606,7 +3606,7 @@ const ED_ICO = {
 const ED_CATS = ['piel', 'pelo', 'cara', 'vello', 'ropa', 'acc', 'fondo'];
 // Requisitos de desbloqueo que no son una división (textos en i18n: req.*)
 const REQ_KEYS = { 'Racha 7 días': 'racha7', 'Racha 14 días': 'racha14', 'Racha 30 días': 'racha30', 'Evaluación 3 sellos': 'eval3', 'Evento de diciembre': 'diciembre',
-  'Empleado del mes': 'empleado', '10 agendas sin error': 'agendas10', 'Pausa autorizada': 'pausaOk', 'Pausa no autorizada': 'pausaNo', 'Subir de liga': 'subirLiga', 'Piso completo': 'pisoCompleto' };
+  'Empleado del mes': 'empleado', '10 agendas sin error': 'agendas10', 'Madrugador': 'madrugador', 'Horas extra': 'horasExtra', 'Subir de liga': 'subirLiga', 'Piso completo': 'pisoCompleto' };
 const PISOS_FONDO = ['subsuelo', 'piso', 'openspace', 'ventana', 'gerencia', 'directorio', 'penthouse'];
 // Nombre de una opción de la foto (aria-label): los pisos usan el nombre del piso de la oficina
 const nombreOpcion = (campo, id, def) => campo === 'fondo' && PISOS_FONDO.includes(id) ? nombreNivelOficina(PISOS_FONDO.indexOf(id)) : tx('h.' + campo + '.' + id, def);

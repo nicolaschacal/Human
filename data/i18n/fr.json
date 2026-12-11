@@ -981,5 +981,10 @@
  "ofp.tour.recomendar.tit": "Manque de personnel ?",
  "ofp.tour.recomendar.txt": "Recommandez quelqu'un. Les RH apprécient la main-d'œuvre supplémentaire.",
  "ofp.tourSig": "Suivant",
- "ofp.tourSaltar": "Passer"
+ "ofp.tourSaltar": "Passer",
+ "h.ropa.directorio": "Costume de conseil d'administration",
+ "h.accCabeza.dorados": "Lunettes à monture dorée",
+ "h.accCuerpo.panuelo": "Pochette",
+ "req.madrugador": "Succès Lève-tôt",
+ "req.horasExtra": "Succès Heures sup"
 }

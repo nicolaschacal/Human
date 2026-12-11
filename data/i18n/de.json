@@ -981,5 +981,10 @@
  "ofp.tour.recomendar.tit": "Zu wenig Personal?",
  "ofp.tour.recomendar.txt": "Empfiehl jemanden. Die Personalabteilung schätzt zusätzliche Arbeitskraft.",
  "ofp.tourSig": "Weiter",
- "ofp.tourSaltar": "Überspringen"
+ "ofp.tourSaltar": "Überspringen",
+ "h.ropa.directorio": "Vorstandsanzug",
+ "h.accCabeza.dorados": "Brille mit Goldrand",
+ "h.accCuerpo.panuelo": "Einstecktuch",
+ "req.madrugador": "Erfolg Frühaufsteher",
+ "req.horasExtra": "Erfolg Überstunden"
 }

@@ -1127,5 +1127,10 @@
  "ofp.tour.recomendar.tit": "¿Falta personal?",
  "ofp.tour.recomendar.txt": "Recomendá a alguien. RR.HH. agradece la mano de obra adicional.",
  "ofp.tourSig": "Siguiente",
- "ofp.tourSaltar": "Saltar"
+ "ofp.tourSaltar": "Saltar",
+ "h.ropa.directorio": "Traje de directorio",
+ "h.accCabeza.dorados": "Lentes de marco dorado",
+ "h.accCuerpo.panuelo": "Pañuelo de bolsillo",
+ "req.madrugador": "Logro Madrugador",
+ "req.horasExtra": "Logro Horas extra"
 }

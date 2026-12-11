@@ -981,5 +981,10 @@
  "ofp.tour.recomendar.tit": "Short-staffed?",
  "ofp.tour.recomendar.txt": "Refer someone. HR appreciates the additional workforce.",
  "ofp.tourSig": "Next",
- "ofp.tourSaltar": "Skip"
+ "ofp.tourSaltar": "Skip",
+ "h.ropa.directorio": "Boardroom suit",
+ "h.accCabeza.dorados": "Gold-rimmed glasses",
+ "h.accCuerpo.panuelo": "Pocket square",
+ "req.madrugador": "Early bird achievement",
+ "req.horasExtra": "Overtime achievement"
 }

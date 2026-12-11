@@ -6,6 +6,8 @@ Optional account: Settings > Save progress offers Sign in with Apple and Google,
 
 User-generated content: players choose a display name that other players see in the weekly League and in My office. Names go through a profanity filter. In the League, tap any player to open their file: Report name and Block are there. A name reported by several players is reset and blocked on the server. There is no chat between users. Contact: support@chaccal.com.
 
+Office tab (My office): a small team of friends who joined through a player's invitation link. A player on their own sees the invitation screen; the shared weekly goal, today's attendance and the coffee (once a day per coworker, a fixed message with no text written by players) appear once a second player joins with that link. The screenshots of this tab use sample coworkers.
+
 Push notifications are optional and are used only for daily game reminders and to tell a player that an office coworker sent them a coffee. They are never used for advertising or promotions.
 
 Clipboard: on first launch only, if the clipboard looks like a link, iOS may show a paste prompt. The app only uses it when it is a HUMAIA invitation link (https://humaia.chaccal.com/r/N, copied by our web page when the user taps Download on the App Store) to place the new player in their friend's office. Any other content is discarded and never leaves the device.

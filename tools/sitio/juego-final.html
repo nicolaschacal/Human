@@ -1,0 +1,55 @@
+<script>
+/* Sitio HUMAIA: abrir una pestaña al cargar (?abrir=oficina|liga) y recibir pedidos de la página. */
+(function(){
+  var q=new URLSearchParams(location.search), abrir=q.get('abrir');
+  function hay(s){ return document.querySelector(s); }
+  function cerrarCapas(){
+    document.querySelectorAll('.capa .ok').forEach(function(b){ b.click(); });
+    document.querySelectorAll('.capa-modal').forEach(function(c){ c.dispatchEvent(new MouseEvent('click',{bubbles:true})); });
+  }
+  function sinTour(){ var s=hay('.of-tour-saltar'); if(s && s.style.visibility!=='hidden') s.click(); else { var b=hay('.of-tour-sig'); if(b) b.click(); } }
+  function pestana(t){ var b=hay('.nav-tab[data-tab="'+t+'"]'); if(b){ b.click(); return true; } return false; }
+  function centrar(el){
+    var p=el.parentElement;
+    while(p&&p!==document.body&&p!==document.documentElement){
+      var cs=getComputedStyle(p);
+      if(/(auto|scroll)/.test(cs.overflowY)&&p.scrollHeight>p.clientHeight+2){
+        var r=el.getBoundingClientRect(), pr=p.getBoundingClientRect();
+        p.scrollTo({top:p.scrollTop+(r.top-pr.top)-(p.clientHeight-r.height)/2,behavior:'smooth'}); return;
+      }
+      p=p.parentElement;
+    }
+    var r2=el.getBoundingClientRect(); window.scrollTo({top:window.scrollY+r2.top-(window.innerHeight-r2.height)/2,behavior:'smooth'});
+  }
+  function avisar(tipo,extra){ try{ parent.postMessage(Object.assign({humaia:1,tipo:tipo},extra||{}),'*'); }catch(e){} }
+  if(abrir){
+    var n=0; (function intentar(){
+      n++; if(hay('.bienvenida')||!hay('.nav-tab')){ if(n<200) return setTimeout(intentar,80); }
+      cerrarCapas();
+      setTimeout(function(){ pestana(abrir); setTimeout(function(){ cerrarCapas(); avisar('listo',{pantalla:abrir}); },500); },250);
+    })();
+  }
+  window.addEventListener('message',function(e){
+    var d=e.data||{}; if(!d.humaia) return;
+    if(d.pestana){ cerrarCapas(); pestana(d.pestana); }
+    if(d.clic){
+      sinTour(); cerrarCapas();
+      setTimeout(function(){
+        var el=hay(d.clic);
+        if(!el){ avisar('clic',{ok:false,sel:d.clic}); return; }
+        try{ centrar(el); }catch(x){}
+        el.classList.add('sitio-senala');
+        setTimeout(function(){ el.classList.remove('sitio-senala'); el.click(); avisar('clic',{ok:true,sel:d.clic}); },650);
+      },320);
+    }
+    if(d.cerrar) cerrarCapas();
+  });
+  document.addEventListener('click',function(e){
+    var t=e.target.closest&&e.target.closest('.rk-accion,[data-det],.rk-fila,.seg-grupo,.seg-oficina,.nav-tab,.recomendar,.of-tour-sig,.of-tour-saltar');
+    if(t) avisar('toco',{cls:String(t.className), tab:t.dataset&&t.dataset.tab||'', det:t.dataset&&t.dataset.det||''});
+  },true);
+  var st=document.createElement('style');
+  st.textContent='.sitio-senala{outline:3px solid #FFC83D!important;outline-offset:3px;box-shadow:0 0 0 8px rgba(255,200,61,.35)!important;transition:outline-color .2s}';
+  document.head.appendChild(st);
+})();
+</script>

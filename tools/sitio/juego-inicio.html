@@ -1,0 +1,20 @@
+<script>
+/* Sitio HUMAIA: almacenamiento propio por ventana. Las demos (#demo-…) usan memoria
+   para no mezclarse con la partida real; si el navegador bloquea el almacenamiento, también. */
+(function(){
+  function Mem(){ var d={}; return {
+    getItem:function(k){ k=String(k); return Object.prototype.hasOwnProperty.call(d,k)?d[k]:null; },
+    setItem:function(k,v){ d[String(k)]=String(v); }, removeItem:function(k){ delete d[String(k)]; },
+    clear:function(){ d={}; }, key:function(i){ return Object.keys(d)[i]||null; },
+    get length(){ return Object.keys(d).length; } }; }
+  var demo=/^#demo-/.test(location.hash);
+  ['localStorage','sessionStorage'].forEach(function(n){
+    var ok=false;
+    if(!demo){ try{ var s=window[n]; s.setItem('__t','1'); s.removeItem('__t'); ok=true; }catch(e){} }
+    if(!ok){ var m=Mem(); try{ Object.defineProperty(window,n,{configurable:true,get:function(){return m;}}); }catch(e){} }
+  });
+  /* En las demos no se habla con el servidor: así una visita a la página no crea jugadores ni toca la liga real. */
+  if(demo && window.fetch){ var f0=window.fetch.bind(window); window.fetch=function(u,o){ var s=String(u&&u.url||u); if(/\/api\//.test(s)) return Promise.reject(new TypeError('demo sin servidor')); return f0(u,o); }; }
+  try{ var L=new URLSearchParams(location.search).get('lang'); if(L) localStorage.setItem('human.lang',JSON.stringify(L)); else if(!localStorage.getItem('human.lang')) localStorage.setItem('human.lang',JSON.stringify('es')); }catch(e){}
+})();
+</script>

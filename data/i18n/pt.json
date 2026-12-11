@@ -986,5 +986,16 @@
  "h.accCabeza.dorados": "Óculos de aro dourado",
  "h.accCuerpo.panuelo": "Lenço de bolso",
  "req.madrugador": "Conquista Madrugador",
- "req.horasExtra": "Conquista Horas extras"
+ "req.horasExtra": "Conquista Horas extras",
+ "pz.desbloqueaste": "O QUE VOCÊ DESBLOQUEOU",
+ "pz.probar": "Experimentar",
+ "pz.ahoraNo": "Agora não",
+ "pz.pista": "1 dica grátis",
+ "pz.tipo.animo": "Rosto",
+ "pz.tipo.ropa": "Roupa",
+ "pz.tipo.accCabeza": "Acessório",
+ "pz.tipo.accCuerpo": "Acessório",
+ "pz.tipo.fondo": "Fundo",
+ "pz.tipo.pista": "Dica",
+ "pz.tipo.titulo": "Título"
 }

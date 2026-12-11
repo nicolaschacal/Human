@@ -986,5 +986,16 @@
  "h.accCabeza.dorados": "Brille mit Goldrand",
  "h.accCuerpo.panuelo": "Einstecktuch",
  "req.madrugador": "Erfolg Frühaufsteher",
- "req.horasExtra": "Erfolg Überstunden"
+ "req.horasExtra": "Erfolg Überstunden",
+ "pz.desbloqueaste": "DAS HAST DU FREIGESCHALTET",
+ "pz.probar": "Anprobieren",
+ "pz.ahoraNo": "Nicht jetzt",
+ "pz.pista": "1 Gratis-Tipp",
+ "pz.tipo.animo": "Gesicht",
+ "pz.tipo.ropa": "Outfit",
+ "pz.tipo.accCabeza": "Accessoire",
+ "pz.tipo.accCuerpo": "Accessoire",
+ "pz.tipo.fondo": "Hintergrund",
+ "pz.tipo.pista": "Tipp",
+ "pz.tipo.titulo": "Titel"
 }

@@ -986,5 +986,16 @@
  "h.accCabeza.dorados": "Occhiali con montatura dorata",
  "h.accCuerpo.panuelo": "Pochette",
  "req.madrugador": "Obiettivo Mattiniero",
- "req.horasExtra": "Obiettivo Straordinari"
+ "req.horasExtra": "Obiettivo Straordinari",
+ "pz.desbloqueaste": "COSA HAI SBLOCCATO",
+ "pz.probar": "Provalo",
+ "pz.ahoraNo": "Non ora",
+ "pz.pista": "1 aiuto gratis",
+ "pz.tipo.animo": "Viso",
+ "pz.tipo.ropa": "Abito",
+ "pz.tipo.accCabeza": "Accessorio",
+ "pz.tipo.accCuerpo": "Accessorio",
+ "pz.tipo.fondo": "Sfondo",
+ "pz.tipo.pista": "Aiuto",
+ "pz.tipo.titulo": "Titolo"
 }

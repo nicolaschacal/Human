@@ -986,5 +986,16 @@
  "h.accCabeza.dorados": "Lunettes à monture dorée",
  "h.accCuerpo.panuelo": "Pochette",
  "req.madrugador": "Succès Lève-tôt",
- "req.horasExtra": "Succès Heures sup"
+ "req.horasExtra": "Succès Heures sup",
+ "pz.desbloqueaste": "CE QUE TU AS DÉBLOQUÉ",
+ "pz.probar": "L'essayer",
+ "pz.ahoraNo": "Pas maintenant",
+ "pz.pista": "1 indice gratuit",
+ "pz.tipo.animo": "Visage",
+ "pz.tipo.ropa": "Tenue",
+ "pz.tipo.accCabeza": "Accessoire",
+ "pz.tipo.accCuerpo": "Accessoire",
+ "pz.tipo.fondo": "Fond",
+ "pz.tipo.pista": "Indice",
+ "pz.tipo.titulo": "Titre"
 }

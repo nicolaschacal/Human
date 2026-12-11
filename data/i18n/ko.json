@@ -986,5 +986,16 @@
  "h.accCabeza.dorados": "금테 안경",
  "h.accCuerpo.panuelo": "행커치프",
  "req.madrugador": "업적 '일찍 일어난 새'",
- "req.horasExtra": "업적 '야근'"
+ "req.horasExtra": "업적 '야근'",
+ "pz.desbloqueaste": "잠금 해제한 것",
+ "pz.probar": "착용해 보기",
+ "pz.ahoraNo": "나중에",
+ "pz.pista": "무료 힌트 1회",
+ "pz.tipo.animo": "표정",
+ "pz.tipo.ropa": "옷",
+ "pz.tipo.accCabeza": "액세서리",
+ "pz.tipo.accCuerpo": "액세서리",
+ "pz.tipo.fondo": "배경",
+ "pz.tipo.pista": "힌트",
+ "pz.tipo.titulo": "칭호"
 }

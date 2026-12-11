@@ -986,5 +986,16 @@
  "h.accCabeza.dorados": "金縁メガネ",
  "h.accCuerpo.panuelo": "ポケットチーフ",
  "req.madrugador": "実績「早起き」",
- "req.horasExtra": "実績「残業」"
+ "req.horasExtra": "実績「残業」",
+ "pz.desbloqueaste": "解放したもの",
+ "pz.probar": "試着する",
+ "pz.ahoraNo": "あとで",
+ "pz.pista": "ヒント1回無料",
+ "pz.tipo.animo": "表情",
+ "pz.tipo.ropa": "服装",
+ "pz.tipo.accCabeza": "アクセサリー",
+ "pz.tipo.accCuerpo": "アクセサリー",
+ "pz.tipo.fondo": "背景",
+ "pz.tipo.pista": "ヒント",
+ "pz.tipo.titulo": "称号"
 }

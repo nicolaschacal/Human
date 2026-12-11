@@ -35,7 +35,7 @@ const edad = {
   sexualContentOrNudity: NINGUNO, horrorOrFearThemes: NINGUNO, matureOrSuggestiveThemes: NINGUNO,
   violenceCartoonOrFantasy: NINGUNO, violenceRealistic: NINGUNO, violenceRealisticProlongedGraphicOrSadistic: NINGUNO,
   gambling: false, unrestrictedWebAccess: false, lootBox: false, healthOrWellnessTopics: false, messagingAndChat: false,
-  parentalControls: false, ageAssurance: false, userGeneratedContent: true, advertising: true
+  parentalControls: false, ageAssurance: false, userGeneratedContent: true, advertising: true, socialMedia: false
 };
 if (ar?.data) {
   const ok = await asc('PATCH', `/v1/ageRatingDeclarations/${ar.data.id}`, { data: { type: 'ageRatingDeclarations', id: ar.data.id, attributes: edad } });

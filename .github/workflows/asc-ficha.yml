@@ -54,3 +54,19 @@ jobs:
         run: |
           N=$(printf '%s' "$MSG" | grep -oE 'build=[0-9]+' | head -1 | cut -d= -f2)
           node tools/asc-build.mjs ${N:+--build $N}
+
+  paises:
+    if: contains(github.event.head_commit.message, '[asc-paises]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm ci
+      - name: Set availability
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: node tools/asc-paises.mjs

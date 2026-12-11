@@ -26,7 +26,7 @@ for (const [loc, conf] of Object.entries(ficha.idiomas)) {
   const dir = new URL(`capturas/${conf.capturas}/`, base);
   const l = locs.find(x => x.attributes.locale === loc);
   if (!l || !existsSync(dir)) { console.log(`${loc}: sin ${l ? 'carpeta de capturas' : 'idioma en la versión'}, salteado`); continue; }
-  const archivos = readdirSync(dir).filter(f => /\.(jpe?g|png)$/i.test(f)).sort();
+  const archivos = readdirSync(dir).filter(f => /\.(jpe?g|png)$/i.test(f)).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
   const sets = (await asc('GET', `/v1/appStoreVersionLocalizations/${l.id}/appScreenshotSets?include=appScreenshots`))?.data || [];
   let set = sets.find(s => s.attributes.screenshotDisplayType === TIPO);
   if (set) for (const s of set.relationships?.appScreenshots?.data || []) await asc('DELETE', `/v1/appScreenshots/${s.id}`);

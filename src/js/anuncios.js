@@ -10,22 +10,13 @@ import { t } from './i18n.js';
 const DURACION = 3000;
 
 // Android: IDs reales de la app "HUMAIA Inc." en AdMob (cuenta Chaccal Games). iOS: IDs reales de la app iOS "HUMAIA Inc." en AdMob.
-// testing:true = anuncios de prueba en todos lados (por ahora). Pasar a false en el build que se manda a revisión. Con false, siete toques en la versión (Ajustes) dejan anuncios de prueba en un teléfono.
+// testing:true = anuncios de prueba en todos lados (por ahora). Pasar a false en el build que se manda a revisión.
+// Para no tocar anuncios reales en tus teléfonos, registralos como dispositivos de prueba en AdMob (Configuración › Dispositivos de prueba).
 export const ADMOB = {
   android: { app: 'ca-app-pub-5234060487291612~6330201981', rewarded: 'ca-app-pub-5234060487291612/9593438385', interstitial: 'ca-app-pub-5234060487291612/7942666550' },
   ios: { app: 'ca-app-pub-5234060487291612~7505953796', rewarded: 'ca-app-pub-5234060487291612/6001300434', interstitial: 'ca-app-pub-5234060487291612/9711259397' },
   testing: true
 };
-// Anuncios de prueba en un solo teléfono (el del desarrollador): siete toques en la versión, en Ajustes.
-// Así la app publicada (y la que ve Apple en la revisión) muestra anuncios reales, y en tus teléfonos no tocás
-// anuncios reales (AdMob suspende cuentas por clics propios). Rige desde el próximo arranque.
-const CLAVE_PRUEBA = 'human.anunciosPrueba.v1';
-export function anunciosDePrueba() { try { return ADMOB.testing || localStorage.getItem(CLAVE_PRUEBA) === '1'; } catch (e) { return ADMOB.testing; } }
-export function alternarAnunciosDePrueba() {
-  const v = !anunciosDePrueba();
-  try { if (v) localStorage.setItem(CLAVE_PRUEBA, '1'); else localStorage.removeItem(CLAVE_PRUEBA); } catch (e) { /* nada */ }
-  return v;
-}
 const nativo = () => !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const plugin = () => (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.AdMob) || null;
 const plataforma = () => (window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'ios' ? 'ios' : 'android');
@@ -48,7 +39,7 @@ export function iniciarAnuncios() {
     try { const c = await A.requestConsentInfo(); if (c && c.isConsentFormAvailable && c.status === 'REQUIRED') await A.showConsentForm(); } catch (e) { console.warn('UMP', e); }
     // ATT: iOS solo muestra el cartel con la app activa y en primer plano; si se pide antes, no aparece (Apple 5.1.2).
     if (plataforma() === 'ios') try { await appActiva(); const s = await A.trackingAuthorizationStatus(); if (s && s.status === 'notDetermined') await A.requestTrackingAuthorization(); } catch (e) { /* nada */ }
-    try { await A.initialize({ initializeForTesting: anunciosDePrueba(), testingDevices: [] }); } catch (e) { console.warn('AdMob init', e); return false; }
+    try { await A.initialize({ initializeForTesting: ADMOB.testing, testingDevices: [] }); } catch (e) { console.warn('AdMob init', e); return false; }
     precargar('video'); precargar('inter'); // el próximo anuncio siempre listo
     return true;
   })();
@@ -70,8 +61,8 @@ function precargar(tipo) {
   clearTimeout(c.reintento);
   c.p = (async () => {
     try {
-      if (tipo === 'video') await A.prepareRewardVideoAd({ adId: ADMOB[plataforma()].rewarded, isTesting: anunciosDePrueba() });
-      else await A.prepareInterstitial({ adId: ADMOB[plataforma()].interstitial, isTesting: anunciosDePrueba() });
+      if (tipo === 'video') await A.prepareRewardVideoAd({ adId: ADMOB[plataforma()].rewarded, isTesting: ADMOB.testing });
+      else await A.prepareInterstitial({ adId: ADMOB[plataforma()].interstitial, isTesting: ADMOB.testing });
       c.ok = true; c.t = Date.now(); c.espera = 0;
       return true;
     } catch (e) {

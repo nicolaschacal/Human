@@ -76,8 +76,47 @@ export function registrarPartida({ pistas = 0, fecha = new Date() } = {}) {
   if (!pistas) e.marcas.sinPistas = true;
   if (h < 9) e.marcas.madrugador = true;
   if (h >= 22) e.marcas.horasExtra = true;
+  if (fecha.getMonth() === 11) e.marcas.diciembre = true; // el suéter navideño queda para siempre
   guardar();
 }
 
 export function logrosVistos() { return cargar().logrosVistos; }
 export function marcarLogrosVistos(ids) { cargar().logrosVistos = ids.slice(); guardar(); }
+
+// ---------- Premios ----------
+// Piso más alto al que llegó tu oficina (desbloquea los fondos de pisos para siempre).
+export function notarPiso(nivel) {
+  const e = cargar();
+  if (Number.isInteger(nivel) && nivel > (e.pisoMax || 0)) { e.pisoMax = nivel; guardar(); }
+  return e.pisoMax || 0;
+}
+// Consumibles: pistas gratis y «borrar marca» gratis. Se usan antes que la publicidad.
+export const consumibles = () => ({ pistas: cargar().pistasGratis || 0, vidas: cargar().vidasGratis || 0 });
+export function sumarConsumible(tipo, n = 1) {
+  const e = cargar(), k = tipo === 'vida' ? 'vidasGratis' : 'pistasGratis';
+  e[k] = Math.max(0, (e[k] || 0) + n); guardar(); return e[k];
+}
+export function gastarConsumible(tipo) {
+  const e = cargar(), k = tipo === 'vida' ? 'vidasGratis' : 'pistasGratis';
+  if (!(e[k] > 0)) return false;
+  e[k]--; guardar(); return true;
+}
+// Una vez por clave (ascenso de una semana, bono de un escalón): true la primera vez.
+export function cobrarUnaVez(clave) {
+  const e = cargar();
+  e.cobrados = e.cobrados || [];
+  if (e.cobrados.includes(clave)) return false;
+  e.cobrados.push(clave); if (e.cobrados.length > 120) e.cobrados = e.cobrados.slice(-120);
+  guardar(); return true;
+}
+// Premios de la foto ya anunciados (para avisar solo lo nuevo). null = todavía sin línea base.
+export const premiosVistos = () => cargar().premiosVistos || null;
+export function marcarPremiosVistos(ids) { const e = cargar(); e.premiosVistos = Array.from(new Set([...(e.premiosVistos || []), ...ids])); guardar(); }
+// Título elegido para mostrar en la Liga y el Legajo ('l:<logro>' o 'c:<cargo>'), o null.
+export function fijarTitulo(id) { const e = cargar(); e.titulo = id || null; guardar(); }
+// Historial laboral: cargos que tuviste en tu oficina (lo manda el servidor). Son títulos que podés mostrar.
+export function guardarCargos(lista) {
+  if (!Array.isArray(lista)) return;
+  const e = cargar(), l = lista.filter(x => typeof x === 'string').slice(0, 20);
+  if (JSON.stringify(l) !== JSON.stringify(e.misCargos || [])) { e.misCargos = l; guardar(); }
+}

@@ -209,7 +209,7 @@ function asegurarJugador(estricto = false) {
   enCurso = (async () => {
     const d = leer();
     const yo = perfil();
-    let cred = { nombre: yo.nombre, avatar: yo.avatar, marco: yo.marco };
+    let cred = { nombre: yo.nombre, avatar: yo.avatar, marco: yo.marco, titulo: yo.titulo || null };
     let firma = JSON.stringify(cred);
     if (d.token && d.sync === firma) return d;
     if (!d.id) d.id = uuid();
@@ -254,9 +254,9 @@ function notarNombreServidor(d, liga) {
   const vos = liga && Array.isArray(liga.jugadores) && liga.jugadores.find(j => j.esVos);
   const yo = perfil();
   if (!vos || vos.nombre !== NOMBRE_DEFECTO || yo.nombre === NOMBRE_DEFECTO) return;
-  if (d.sync !== JSON.stringify({ nombre: yo.nombre, avatar: yo.avatar, marco: yo.marco })) return;
+  if (d.sync !== JSON.stringify({ nombre: yo.nombre, avatar: yo.avatar, marco: yo.marco, titulo: yo.titulo || null })) return;
   guardarCredencial({ nombre: NOMBRE_DEFECTO });
-  d.sync = JSON.stringify({ nombre: NOMBRE_DEFECTO, avatar: yo.avatar, marco: yo.marco });
+  d.sync = JSON.stringify({ nombre: NOMBRE_DEFECTO, avatar: yo.avatar, marco: yo.marco, titulo: yo.titulo || null });
 }
 
 // Partidas pendientes (sin red): se reenvían en orden antes de cualquier otro pedido.

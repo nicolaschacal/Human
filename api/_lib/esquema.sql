@@ -133,3 +133,6 @@ CREATE TABLE IF NOT EXISTS push_tokens (
   actualizado timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS push_tokens_jugador ON push_tokens (jugador_id);
+
+-- Títulos (dic 2026): el elegido para la Liga y el historial de cargos que tuviste en tu oficina
+ALTER TABLE jugadores ADD COLUMN IF NOT EXISTS titulo text, ADD COLUMN IF NOT EXISTS cargos text[] NOT NULL DEFAULT '{}';

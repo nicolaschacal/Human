@@ -26,7 +26,7 @@ const T = '#1FB59A', V = '#8B6CF6', Y = '#FFC83D', P = '#FF8A5B';
 
 // Resumen del progreso que usan los logros (mundos = D.niveles.mundos)
 function resumen(mundos) {
-  let sellos = 0, hechas = 0, tres = 0, jefes = 0, mejorPiso = [0, 30], mejorSemana = [0, 5];
+  let sellos = 0, hechas = 0, tres = 0, jefes = 0, jefes3 = 0, mejorPiso = [0, 30], mejorSemana = [0, 5];
   mundos.forEach(m => {
     const cols = m.cols || 7;
     let enPiso = 0;
@@ -35,7 +35,7 @@ function resumen(mundos) {
       sellos += e;
       if (e) { hechas++; enPiso++; }
       if (e === 3) tres++;
-      if (e && (nv.evento === 'evaluacion' || nv.evento === 'jefe')) jefes++;
+      if (e && (nv.evento === 'evaluacion' || nv.evento === 'jefe')) { jefes++; if (e === 3) jefes3++; }
     });
     if (enPiso / m.niveles.length > mejorPiso[0] / mejorPiso[1]) mejorPiso = [enPiso, m.niveles.length];
     for (let i = 0; i < m.niveles.length; i += cols) {
@@ -45,7 +45,7 @@ function resumen(mundos) {
     }
   });
   const pf = perfil();
-  return { sellos, hechas, tres, jefes, mejorPiso, mejorSemana, racha: mejorRacha(), dias: diasPresentes(), div: pf.divisionMax || 0, marcas: pf.marcas || {} };
+  return { sellos, hechas, tres, jefes, jefes3, mejorPiso, mejorSemana, racha: mejorRacha(), dias: diasPresentes(), div: pf.divisionMax || 0, marcas: pf.marcas || {} };
 }
 
 // Cada logro: progreso → [actual, meta]
@@ -82,4 +82,24 @@ export function revisarLogros(mundos) {
   const nuevos = ok.filter(l => !vistos.includes(l.id));
   if (nuevos.length) marcarLogrosVistos([...vistos, ...nuevos.map(l => l.id)]);
   return nuevos;
+}
+
+// ---------- Requisitos de los premios especiales de la foto de legajo (CAT_H, req en texto) ----------
+// Se cumplen con el mismo progreso que usan los logros. Una vez cumplido queda para siempre (progreso guardado).
+export function requisitoCumplido(req, mundos) {
+  const r = resumen(mundos);
+  switch (req) {
+    case 'Racha 7 días': return r.racha >= 7;
+    case 'Racha 14 días': return r.racha >= 14;
+    case 'Racha 30 días': return r.racha >= 30;
+    case 'Evaluación 3 sellos': return r.jefes3 >= 1;
+    case 'Empleado del mes': return r.dias >= 30;
+    case '10 agendas sin error': return r.tres >= 10;
+    case 'Madrugador': return !!r.marcas.madrugador;
+    case 'Horas extra': return !!r.marcas.horasExtra;
+    case 'Subir de liga': return r.div >= 1;
+    case 'Piso completo': return r.mejorPiso[1] > 0 && r.mejorPiso[0] >= r.mejorPiso[1];
+    case 'Evento de diciembre': return !!r.marcas.diciembre || new Date().getMonth() === 11;
+    default: return false;
+  }
 }

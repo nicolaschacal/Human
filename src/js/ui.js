@@ -17,9 +17,9 @@ import { AVATARES, MARCOS, avatarHTML, marcoPorId, nombreAvatar, nombreMarco } f
 import { esHumano, decodificarHumano, codificarHumano, humanoArte, fondoSVG, HUMANO_BASE, CAT_H, COLORES_H, DIVS_H } from './humanos.js';
 import { claveJugador, estaBloqueado, alternarBloqueo, yaDenunciado, denunciarNombre } from './moderacion.js';
 import { nombreInapropiado } from './filtro-nombres.js';
-import { perfil, numeroLegajo, guardarCredencial, notarDivision, registrarPartida, nombreMostrado, nombreLegajo, NOMBRE_DEFECTO, NOMBRE_MAX } from './perfil.js';
+import { perfil, numeroLegajo, guardarCredencial, notarDivision, registrarPartida, nombreMostrado, nombreLegajo, NOMBRE_DEFECTO, NOMBRE_MAX, notarPiso, consumibles, sumarConsumible, gastarConsumible, cobrarUnaVez, premiosVistos, marcarPremiosVistos, fijarTitulo } from './perfil.js';
 import { t, tx, tn, ta, lang, LANGS, setLang, fmtNum, diaCorto, horaTxt } from './i18n.js';
-import { estadoLogros, revisarLogros, iconoLogro, LOGROS } from './logros.js';
+import { estadoLogros, revisarLogros, iconoLogro, LOGROS, requisitoCumplido } from './logros.js';
 import { cafeEnviadoHoy, mandarCafe, cafesNuevos, marcarCafesVistos } from './cafe.js';
 import { estaObservado, alternarObservado, cambiosObservados, MAX_OBSERVADOS } from './observacion.js';
 import { demoActivo, subirPisoDemo } from './demo.js';
@@ -408,6 +408,36 @@ function metaOficinaHTML(of) {
 
 // Cargo en la oficina (chip debajo del nombre en la Liga): 'gerente' o un id de CARGOS
 const chipCargo = c => !c ? '' : c === 'gerente' ? `<small class="rk-gerente">${t('ficha.gerente')}</small>` : `<small class="rk-puesto-rol">${esc(t('rol.' + c))}</small>`;
+// Títulos: 'l:<logro>' o 'c:<cargo>' del historial laboral. Se eligen en el Legajo y se ven en la Liga.
+const nombreTitulo = id => !id ? '' : id.startsWith('l:') ? t('titulo.' + id.slice(2)) : id === 'c:gerente' ? t('ficha.gerente') : t('rol.' + id.slice(2));
+const chipTitulo = id => `<small class="rk-puesto-rol rk-titulo">${esc(nombreTitulo(id))}</small>`;
+const chipLiga = (titulo, cargo) => titulo ? chipTitulo(titulo) : chipCargo(cargo);
+function titulosGanados() {
+  const l = estadoLogros(mundos()).filter(x => x.ok).map(x => ({ id: 'l:' + x.id, nombre: t('titulo.' + x.id) }));
+  (perfil().misCargos || []).forEach(c => l.push({ id: 'c:' + c, nombre: nombreTitulo('c:' + c) }));
+  return l;
+}
+function abrirTitulos(alElegir) {
+  const lista = titulosGanados(), actual = perfil().titulo || null;
+  const m = abrirModal(`
+    <div class="logros-hoja">
+      <div class="logros-hoja-cab"><div><h2>${t('tit.titulo')}</h2><span>${t('tit.sub')}</span></div>
+        <button class="boton-cerrar" aria-label="${t('cerrar')}">${ICONO.cerrar}</button></div>
+      <ul class="tit-lista">
+        <li><button class="tit-op ${!actual ? 'sel' : ''}" data-id="">${t('tit.ninguno')}</button></li>
+        ${lista.map(x => `<li><button class="tit-op ${x.id === actual ? 'sel' : ''}" data-id="${esc(x.id)}">${esc(x.nombre)}<small>${t(x.id.startsWith('l:') ? 'tit.deLogro' : 'tit.deCargo')}</small></button></li>`).join('')}
+      </ul>
+      ${lista.length ? '' : `<p class="texto">${t('tit.vacio')}</p>`}
+    </div>`, 'modal-logros', { hoja: true });
+  m.capa.querySelector('.boton-cerrar').addEventListener('click', () => { sonar('tap'); m.cerrar(); });
+  m.capa.querySelectorAll('.tit-op').forEach(b => b.addEventListener('click', () => {
+    sonar('tap'); vibrar('tap');
+    fijarTitulo(b.dataset.id || null);
+    sincronizarCredencial();
+    m.cerrar();
+    if (alElegir) alElegir();
+  }));
+}
 function miCargo() {
   const d = oficinaCache(), of = d && d.oficina;
   if (!of || !of.miembros) return null;
@@ -727,6 +757,7 @@ function pantallaOficina() {
     el.querySelector('.of-cab-txt').textContent = t('oficina.cab', { n: tn('oficina.personas', of.miembros.length).toUpperCase() });
     el.querySelector('.of-nivel').textContent = nombreNivelOficina(of.nivel);
     el.querySelector('.of-panel').innerHTML = panelOficinaHTML(of);
+    cobrarBonos(of);
     actualizarInsignias();
     miembros = of.miembros;
     pintarMiembros();
@@ -796,7 +827,22 @@ function pantallaOficina() {
 
 // ---------- Panel de Mi oficina: meta a lo ancho y tres tarjetas chicas (asistencia, bonos, cierre) ----------
 const ICO_BONO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="8" width="17" height="4.5" rx="1"/><path d="M5.5 12.5V20h13v-7.5M12 8v12M12 8S10.5 3.6 8 4.6 9 8 12 8zM12 8s1.5-4.4 4-3.4S15 8 12 8z"/></svg>';
-const bonosDe = of => (of && of.bonos && Array.isArray(of.bonos.lista) && of.bonos.lista.length ? of.bonos : null);
+// Bonos de productividad: 5 escalones de la meta semanal. Los 4 primeros dan consumibles; el último es el ascenso.
+const BONOS = [{ id: 'taza', pct: 0.2, tipo: 'pista', n: 1 }, { id: 'silla', pct: 0.4, tipo: 'vida', n: 1 }, { id: 'muro', pct: 0.6, tipo: 'pista', n: 1 },
+  { id: 'casual', pct: 0.8, tipo: 'pista', n: 2 }, { id: 'ascenso', pct: 1 }];
+const premioBono = b => b.tipo ? tn(b.tipo === 'vida' ? 'bono.vidas' : 'bono.pistas', b.n) : t('bono.subir');
+function bonosDe(of) {
+  if (!of || of.activos < 2 || esUltimoNivel(of.nivel) || !of.meta) return null;
+  return { lista: BONOS.map(b => ({ ...b, nombre: t('bono.' + b.id), puntos: Math.round(of.meta * b.pct), ok: of.total >= Math.round(of.meta * b.pct), premio: premioBono(b) })) };
+}
+// Cobra (una vez por semana y escalón) los bonos alcanzados, si fichaste esta semana. Avisa lo que sumó.
+function cobrarBonos(of) {
+  const b = bonosDe(of), yo = of && of.miembros && of.miembros.find(m => m.esVos);
+  if (!b || !yo || !(yo.puntos > 0)) return;
+  const nuevos = b.lista.filter(x => x.ok && x.tipo && cobrarUnaVez(`bono:${of.id}:${of.cierre}:${x.id}`));
+  nuevos.forEach(x => sumarConsumible(x.tipo, x.n));
+  if (nuevos.length) aviso(t('bono.cobrado', { b: nuevos.map(x => x.nombre).join(' · '), p: nuevos.map(x => x.premio).join(' · ') }));
+}
 function cierreCorto(ms) {
   const h = Math.max(0, Math.floor(ms / 36e5)), d = Math.floor(h / 24);
   return d ? `${d}<small>${t('ofp.d')}</small> ${h % 24}<small>${t('ofp.h')}</small>` : `${h}<small>${t('ofp.h')}</small>`;
@@ -836,7 +882,8 @@ function detalleOficina(det, of) {
     if (!b) return;
     cuerpo = `<p class="etiqueta">${t('ofp.bonosCab')}</p><h2>${t('ofp.bonosTit')}</h2>
       <ol class="of-bonos">${b.lista.map(x => `<li class="${x.ok ? 'gano' : ''}"><span class="of-bono-ico">${x.ok ? ICONO.check : ICO_BONO}</span>
-        <span class="of-bono-txt">${esc(x.nombre)}</span><b>${fmtNum(x.puntos)}</b></li>`).join('')}</ol>`;
+        <span class="of-bono-txt">${esc(x.nombre)}<small>${esc(x.premio)}</small></span><b>${fmtNum(x.puntos)}</b></li>`).join('')}</ol>
+      <p class="texto">${t('bono.nota')}</p>`;
   } else {
     cuerpo = `<p class="etiqueta">${t('ofp.cierreCab')}</p><h2>${esc(t('oficina.cierre', { t: formatoCierre(of.cierre - Date.now()) }))}</h2>
       <p class="texto">${t('ofp.cierreTxt')}</p>`;
@@ -2210,6 +2257,17 @@ function pantallaJuego(mi, ni) {
     const b = el.querySelector('.juego-botones .pista');
     b.classList.toggle('respuesta', !!pistaPaso);
     b.querySelector('span:not(.insignia-video)').textContent = pistaPaso ? t('juego.respuesta') : t('juego.pista');
+    pintarGratis();
+  }
+  // Pistas y «borrar marca» gratis (premios): la insignia muestra cuántas quedan en vez del video
+  function pintarGratis() {
+    const c = consumibles();
+    [['.juego-botones .pista', c.pistas], ['.juego-botones .vida', c.vidas]].forEach(([s, n]) => {
+      const i = el.querySelector(s + ' .insignia-video');
+      if (!i) return;
+      i.classList.toggle('gratis', n > 0);
+      i.innerHTML = n > 0 ? `<b>${n}</b>` : ICONO.play;
+    });
   }
   function soltarPista() { pistaPaso = null; if (tab) tab.limpiarZona(); pintarBotonPista(); }
   function mostrarDonde() { mostrarCard(pistaPaso.donde, t('juego.siNoLoVes')); }
@@ -2348,7 +2406,8 @@ function pantallaJuego(mi, ni) {
     if (pistaPaso && esFija(p, pistaPaso.r, pistaPaso.c)) soltarPista(); // ya la resolviste vos
     bloqueado = true;
     const reanudar = pausarPendientes();
-    const visto = await mostrarAnuncio({ titulo: t('pista.video'), subtitulo: azar(D.frases.pista), frase: azar(D.frases.pausaPublicitaria), recompensa: pistaPaso ? t('pista.recRespuesta') : t('pista.rec1') });
+    const visto = gastarConsumible('pista') || await mostrarAnuncio({ titulo: t('pista.video'), subtitulo: azar(D.frases.pista), frase: azar(D.frases.pausaPublicitaria), recompensa: pistaPaso ? t('pista.recRespuesta') : t('pista.rec1') });
+    pintarGratis();
     bloqueado = false;
     clearTimeout(timerError);
     if (!visto) { reanudar(); return; } // cerró el video antes de tiempo: sin pista
@@ -2393,17 +2452,19 @@ function pantallaJuego(mi, ni) {
     botonVida.setAttribute('aria-label', limpio ? t('juego.sinMarcas') : t('juego.vidaAria'));
   };
   pintarVida(info());
+  pintarGratis();
   limpiezas.push(suscribirLegajo(pintarVida));
   async function masVida() {
     if (bloqueado || info().marcas <= 0) return;
     bloqueado = true;
     const reanudar = pausarPendientes();
-    const visto = await mostrarAnuncio({
+    const visto = gastarConsumible('vida') || await mostrarAnuncio({
       titulo: t('vida.titulo'),
       subtitulo: t('vida.sub'),
       frase: azar(D.frases.pausaPublicitaria),
       recompensa: t('vida.rec')
     });
+    pintarGratis();
     bloqueado = false;
     if (!visto) { reanudar(); return; } // cerró el video antes de tiempo: sin recompensa
     borrarMarca();
@@ -2699,7 +2760,11 @@ function modalResultadoLiga(res) {
           : `<button class="boton boton-primario ok">${t('entendido')}</button>`}
       </div>`);
     marcarResultadoVisto();
-    if (res.tipo === 'ascenso') { sonar('ascenso'); vibrar('exito'); }
+    if (res.tipo === 'ascenso') {
+      sonar('ascenso'); vibrar('exito');
+      if (cobrarUnaVez(`asc:${res.semana || ''}:${res.de}:${res.a}`)) sumarConsumible('pista', 1); // pista gratis por ascender
+      marcarPremiosVistos(premios.filter(x => x.valor).map(x => x.campo + ':' + x.valor));
+    }
     md.capa.querySelector('.ok').addEventListener('click', () => { md.cerrar(); resolver(); });
     const pb = md.capa.querySelector('.probar');
     if (pb) pb.addEventListener('click', () => { sonar('tap'); md.cerrar(); setTimeout(() => { abrirEditarCredencial(); resolver(); }, 260); });
@@ -2766,7 +2831,7 @@ function pantallaRanking({ registro = null, ganados = 0, mi = 0, premios = [], o
       ${j.esVos ? '<i class="rk-sombra" aria-hidden="true"></i>' : ''}
       <span class="rk-puesto">${puesto}</span>
       ${j.esVos ? avatarHTML(yo.avatar, 34, { marco: yo.marco, clase: 'rk-av' }) : bloq ? avatarHTML('maia', 34, { clase: 'rk-av' }) : avatarRival(j, 34)}
-      <span class="rk-nombre of-nombre"><span class="of-n1"><span class="of-n1-txt">${esc(j.esVos ? nombreMostrado(yo.nombre) : bloq ? t('mod.bloqueadoNombre') : nombreRival(j))}</span>${j.esVos ? `<small class="rk-vos">${t('liga.vos')}</small>` : ''}${!j.esVos && !bloq && estaObservado(claveJugador(j)) ? `<i class="rk-obs" title="${t('obs.en')}">${ICO_OJO}</i>` : ''}${bloq ? '' : chipCargo(j.esVos ? miCargo() : j.cargo)}</span></span>
+      <span class="rk-nombre of-nombre"><span class="of-n1"><span class="of-n1-txt">${esc(j.esVos ? nombreMostrado(yo.nombre) : bloq ? t('mod.bloqueadoNombre') : nombreRival(j))}</span>${j.esVos ? `<small class="rk-vos">${t('liga.vos')}</small>` : ''}${!j.esVos && !bloq && estaObservado(claveJugador(j)) ? `<i class="rk-obs" title="${t('obs.en')}">${ICO_OJO}</i>` : ''}${bloq ? '' : j.esVos ? chipLiga(perfil().titulo, miCargo()) : chipLiga(j.titulo, j.cargo)}</span></span>
       <span class="rk-puntos">${fmt(j.puntos)}</span>
     </li>`;
   };
@@ -3271,7 +3336,7 @@ function pantallaPremioOficina({ registro, ofAntes, alSeguir, fin }) {
     }
     linea.textContent = azar(ta('po.maia').length ? ta('po.maia') : [t('po.titulo')]);
     reiniciarClase(el.querySelector('.po-maia .rk-reaccion-maia'), 'rebota');
-    obtenerOficina(); // actualiza la copia local con lo que dice el servidor
+    obtenerOficina().then(d => { if (d && d.oficina) cobrarBonos(d.oficina); }); // copia local al día + bonos alcanzados
   })();
 }
 
@@ -3429,8 +3494,6 @@ function codigoBarras(num) {
 }
 
 // ---------- Premios que se desbloquean: foto de legajo, pistas y títulos ----------
-// PLAN: lo que todavía no está programado (pistas gratis, premios de logros, títulos) solo se muestra en la vista previa.
-const premiosPlan = () => !!window.__PREVIEW;
 const REQ_LOGRO = { 'racha-7': 'Racha 7 días', 'empleado-del-mes': 'Empleado del mes', ascenso: 'Subir de liga', 'piso-completo': 'Piso completo', madrugador: 'Madrugador', 'horas-extra': 'Horas extra' };
 function premiosDe(req) {
   const out = [];
@@ -3441,12 +3504,12 @@ function premiosDe(req) {
 }
 function premiosDivision(nivel) {
   const l = premiosDe(nivel);
-  if (premiosPlan()) l.push({ campo: 'pista', nombre: t('pz.pista') });
+  l.push({ campo: 'pista', nombre: t('pz.pista') });
   return l;
 }
 function premiosLogro(id) {
   const l = REQ_LOGRO[id] ? premiosDe(REQ_LOGRO[id]) : [];
-  if (premiosPlan()) l.push({ campo: 'titulo', nombre: t('titulo.' + id) });
+  l.push({ campo: 'titulo', tituloId: 'l:' + id, nombre: t('titulo.' + id) });
   return l;
 }
 function premioHTML(p, k = 0) {
@@ -3478,10 +3541,58 @@ function modalPremioLogro(l) {
           : `<button class="boton boton-primario ok">${t('entendido')}</button>`}
       </div>`);
     sonar('ascenso'); vibrar('exito');
+    marcarPremiosVistos(premios.map(idPremio));
     md.capa.querySelector('.ok').addEventListener('click', () => { md.cerrar(); resolver(); });
     const pb = md.capa.querySelector('.probar');
     if (pb) pb.addEventListener('click', () => { sonar('tap'); md.cerrar(); setTimeout(() => { abrirEditarCredencial(); resolver(); }, 260); });
   });
+}
+// Id estable de un premio para recordar cuáles ya se anunciaron
+const idPremio = p => p.campo === 'titulo' ? 't:' + p.tituloId : p.campo + ':' + p.valor;
+// Todo lo que ya ganaste y que no se anunció: premios especiales, fondos de pisos y títulos.
+function premiosGanados() {
+  const ms = mundos(), out = [];
+  const pisoMax = Math.max(perfil().pisoMax || 0, (oficinaCache() && oficinaCache().oficina && oficinaCache().oficina.nivel) || 0);
+  ['animo', 'ropa', 'accCabeza', 'accCuerpo', 'fondo'].forEach(campo => CAT_H[campo].forEach(([k, n, r]) => {
+    const piso = campo === 'fondo' ? PISOS_FONDO.indexOf(k) : -1;
+    const gana = piso > 0 ? piso <= pisoMax : typeof r === 'string' && requisitoCumplido(r, ms);
+    if (gana) out.push({ campo, valor: k, nombre: nombreOpcion(campo, k, n) });
+  }));
+  titulosGanados().forEach(x => out.push({ campo: 'titulo', tituloId: x.id, nombre: x.nombre }));
+  return out;
+}
+// «Nuevo en tu legajo»: una hoja con lo ganado que todavía no viste (la primera vez, todo lo que ya tenías).
+function avisarPremiosNuevos() {
+  if (modalesAbiertos.length || document.querySelector('.capa, .of-tour')) return;
+  const vistos = new Set(premiosVistos() || []);
+  const nuevos = premiosGanados().filter(p => !vistos.has(idPremio(p)));
+  if (!nuevos.length) return;
+  const muestra = nuevos.slice(0, 9);
+  const probar = nuevos.some(x => x.campo !== 'titulo');
+  const md = abrirModal(`
+    <div class="hoja-centro liga-resultado pz-logro">
+      <div class="liga-resultado-arte">${maia('feliz', '', 88)}</div>
+      <p class="etiqueta">${t('pz.nuevoCab')}</p>
+      <h2 class="liga-resultado-titulo">${t('pz.nuevoTit')}</h2>
+      <div class="pz-grilla">${muestra.map(premioHTML).join('')}</div>
+      ${nuevos.length > muestra.length ? `<p class="memo-texto">${t('pz.yMas', { n: nuevos.length - muestra.length })}</p>` : ''}
+      ${probar ? `<div class="botones"><button class="boton boton-primario probar">${t('pz.probar')}</button><button class="boton boton-fantasma ok">${t('pz.ahoraNo')}</button></div>`
+        : `<button class="boton boton-primario ok">${t('entendido')}</button>`}
+    </div>`);
+  sonar('ascenso'); vibrar('exito');
+  marcarPremiosVistos(nuevos.map(idPremio));
+  md.capa.querySelector('.ok').addEventListener('click', () => md.cerrar());
+  const pb = md.capa.querySelector('.probar');
+  if (pb) pb.addEventListener('click', () => { sonar('tap'); md.cerrar(); setTimeout(abrirEditarCredencial, 260); });
+}
+// Después de los avisos de logro: la hoja de premio de cada logro nuevo y, al final, lo demás que se ganó.
+let logrosConPremio = [];
+async function premiosTrasLogros() {
+  while (logrosConPremio.length) {
+    if (modalesAbiertos.length) { setTimeout(premiosTrasLogros, 1500); return; }
+    await modalPremioLogro(logrosConPremio.shift());
+  }
+  setTimeout(avisarPremiosNuevos, 300);
 }
 // Vista previa: botones para ver las pantallas de premios sin jugar (no existe en las apps)
 if (typeof window !== 'undefined' && window.__PREVIEW) {
@@ -3507,13 +3618,14 @@ let colaLogros = [], mostrandoLogro = false, logroActual = null;
 const ESTADA_LOGRO = 1150, SOLAPE_LOGRO = 620;
 function festejarLogros() {
   const nuevos = revisarLogros(mundos());
-  if (!nuevos.length) return;
+  if (!nuevos.length) { if (!mostrandoLogro) setTimeout(avisarPremiosNuevos, 600); return; }
+  logrosConPremio.push(...nuevos);
   colaLogros.push(...nuevos);
   if (!mostrandoLogro) siguienteLogro();
 }
 function siguienteLogro() {
   const l = colaLogros.shift();
-  if (!l) { mostrandoLogro = false; return; }
+  if (!l) { mostrandoLogro = false; setTimeout(premiosTrasLogros, 500); return; }
   mostrandoLogro = true;
   const quieto = movimientoReducido();
   if (logroActual) logroActual.atras();
@@ -3595,6 +3707,7 @@ function pantallaPerfil() {
         <div class="cred-datos">
           <span class="cred-num">${t('perfil.legajoN', { n: numeroLegajo() })}</span>
           <div class="cred-nombre"><b>${esc(nombreMostrado(yo.nombre))}</b><button class="cred-editar" aria-label="${t('perfil.editar')}">${ICONO.lapiz}</button></div>
+          <button class="cred-titulo ${yo.titulo ? '' : 'vacio'}">${yo.titulo ? esc(nombreTitulo(yo.titulo)) : t('tit.elegir')}</button>
           <span class="cred-liga">${t('perfil.liga', { div: '…' })}</span>
           <span class="cred-ingreso">${t('perfil.ingreso', { f: fechaIngreso() })}</span>
         </div>
@@ -3623,6 +3736,10 @@ function pantallaPerfil() {
   el.querySelector('.cred-editar').addEventListener('click', abrirEditarCredencial);
   el.querySelector('.cred-foto').addEventListener('click', abrirEditarCredencial);
   el.querySelector('.ver-todos').addEventListener('click', abrirLogros);
+  el.querySelector('.cred-titulo').addEventListener('click', () => { sonar('tap'); abrirTitulos(() => {
+    const b = el.querySelector('.cred-titulo'), id = perfil().titulo;
+    b.classList.toggle('vacio', !id); b.textContent = id ? nombreTitulo(id) : t('tit.elegir');
+  }); });
   if (politicaFotoPendiente()) setTimeout(() => { if (vivo && !modalesAbiertos.length) abrirPoliticaFoto(); }, 500);
   obtenerOficina().then(datos => {
     if (!vivo || !datos) return;
@@ -3731,7 +3848,14 @@ function abrirEditarCredencial() {
   const input = c.querySelector('input');
   const divMax = perfil().divisionMax || 0;
   // req: número = división mínima; texto = logro especial (racha, evento) todavía no ganado
-  const bloqueo = req => typeof req === 'string' ? tx('req.' + REQ_KEYS[req], req) : (req > divMax ? nombreDivision(DIVISIONES[req].id) : '');
+  // número = división mínima de la Liga · 'piso:N' = piso de la oficina · texto = requisito especial (rachas, logros, evento)
+  const pisoMax = Math.max(perfil().pisoMax || 0, (oficinaCache() && oficinaCache().oficina && oficinaCache().oficina.nivel) || 0);
+  const fondoPuesto = esHumano(yo.avatar) ? decodificarHumano(yo.avatar).fondo : null;
+  const bloqueo = req => {
+    if (typeof req === 'string' && req.startsWith('piso:')) { const n = +req.slice(5); return n > pisoMax ? t('req.piso', { p: nombreNivelOficina(n) }) : ''; }
+    if (typeof req === 'string') return requisitoCumplido(req, mundos()) ? '' : tx('req.' + REQ_KEYS[req], req);
+    return req > divMax ? nombreDivision(DIVISIONES[req].id) : '';
+  };
   const pintarVista = () => {
     c.querySelector('.edh-fondo').innerHTML = fondoSVG(cfg.fondo);
     c.querySelector('.edh-arte').innerHTML = humanoArte(cfg, 150);
@@ -3746,7 +3870,9 @@ function abrirEditarCredencial() {
   const opsArte = (campo, lista) => lista.map(([k, n, req]) => op(campo, k, mini({ [campo]: k }), req, nombreOpcion(campo, k, n)));
   const opsColor = (campo, cols) => cols.map((col, i) => op(campo, i, `<span class="edh-color" style="background:${col}"></span>`, 0, t('fl.color', { n: i + 1 })));
   const cargoYo = miCargo(), fondoCargo = cargoYo === 'gerente' ? 'gerencia' : (cargoPorId(cargoYo) || {}).fondo;
-  const opsFondo = lista => lista.map(([k, n, req]) => op('fondo', k, `<span class="edh-mini">${fondoSVG(k)}</span>${k === fondoCargo ? `<span class="edh-sello">${t('fl.tuCargo')}</span>` : ''}`, k === fondoCargo ? 0 : req, nombreOpcion('fondo', k, n)));
+  // Fondos de pisos: se ganan con el piso más alto de tu oficina (el que ya tenías puesto no se pierde)
+  const reqFondo = (k, req) => k === fondoCargo || k === fondoPuesto ? 0 : PISOS_FONDO.includes(k) ? 'piso:' + PISOS_FONDO.indexOf(k) : req;
+  const opsFondo = lista => lista.map(([k, n, req]) => op('fondo', k, `<span class="edh-mini">${fondoSVG(k)}</span>${k === fondoCargo ? `<span class="edh-sello">${t('fl.tuCargo')}</span>` : ''}`, reqFondo(k, req), nombreOpcion('fondo', k, n)));
   const pintarPanel = () => {
     const P = pestana, s = [];
     const S = (k, nota, items) => seccion(t('fl.sec.' + k), t('fl.nota.' + nota), items);
@@ -3756,7 +3882,7 @@ function abrirEditarCredencial() {
     if (P === 'vello') s.push(S('vello', 'libre', opsArte('vello', CAT_H.vello)));
     if (P === 'ropa') { s.push(S('ropa', 'liga', opsArte('ropa', CAT_H.ropa))); if (cfg.ropa === 'estandar') s.push(S('colorCamisa', 'libre', opsColor('colorCamisa', COLORES_H.camisa))); }
     if (P === 'acc') { s.push(S('cabeza', 'rachas', opsArte('accCabeza', CAT_H.accCabeza))); s.push(S('cuerpo', 'rachas', opsArte('accCuerpo', CAT_H.accCuerpo))); }
-    if (P === 'fondo') { s.push(S('lisos', 'libres', opsFondo(CAT_H.fondo.slice(0, 6)))); s.push(S('pisos', 'division', opsFondo(CAT_H.fondo.slice(6, 13)))); s.push(S('especiales', 'especiales', opsFondo(CAT_H.fondo.slice(13)))); }
+    if (P === 'fondo') { s.push(S('lisos', 'libres', opsFondo(CAT_H.fondo.slice(0, 6)))); s.push(S('pisos', 'oficina', opsFondo(CAT_H.fondo.slice(6, 13)))); s.push(S('especiales', 'especiales', opsFondo(CAT_H.fondo.slice(13)))); }
     const panel = c.querySelector('.edh-panel');
     panel.innerHTML = s.join('');
     panel.scrollTop = 0;

@@ -79,17 +79,21 @@ export async function oficinaDe(yo, ahora = Date.now()) {
   of = await evaluarOficina(of, ahora);
   const s = semanaDe(ahora);
   const hoy = diaMvd(0, ahora);
-  const filas = await sql()`SELECT j.id, j.nombre, j.legajo, j.avatar, j.marco, j.puesto, j.ficha, j.division, j.creado, coalesce(i.puntos, 0)::int AS puntos,
+  const filas = await sql()`SELECT j.id, j.nombre, j.legajo, j.avatar, j.marco, j.puesto, j.titulo, j.ficha, j.division, j.creado, coalesce(i.puntos, 0)::int AS puntos,
       EXISTS (SELECT 1 FROM asistencia a WHERE a.jugador_id = j.id AND a.dia = ${hoy}::date) AS hoy FROM jugadores j
     LEFT JOIN inscripciones i ON i.jugador_id = j.id AND i.semana = ${s.id}
     WHERE j.oficina_id = ${of.id} ORDER BY puntos DESC, j.legajo`;
   const miembros = filas.map(f => ({ id: f.id, legajo: f.legajo, nombre: nombreDe(f), propio: nombrePublico(f.nombre) !== 'Empleado', avatar: f.avatar, marco: f.marco,
-    puntos: f.puntos, esVos: f.id === yo.id, hoy: f.hoy, puesto: f.puesto || null, ficha: fichaPublica(f.ficha, f.division, f.hoy) }));
+    puntos: f.puntos, esVos: f.id === yo.id, hoy: f.hoy, puesto: f.puesto || null, titulo: f.titulo || null, ficha: fichaPublica(f.ficha, f.division, f.hoy) }));
   // Gerente: quien creó la oficina; si ya no está (o es una oficina vieja), el miembro más antiguo.
   if (!miembros.some(m => m.id === of.gerente) && filas.length) {
     const g = filas.slice().sort((a, b) => new Date(a.creado) - new Date(b.creado))[0].id;
     await sql()`UPDATE oficinas SET gerente = ${g} WHERE id = ${of.id}`;
     of = { ...of, gerente: g };
+  }
+  if (of.gerente === yo.id && !(yo.cargos || []).includes('gerente')) {
+    await sql()`UPDATE jugadores SET cargos = array_append(cargos, 'gerente') WHERE id = ${yo.id} AND NOT ('gerente' = ANY(cargos))`;
+    yo.cargos = [...(yo.cargos || []), 'gerente'];
   }
   of = await evaluarAsistencia(of, miembros, ahora);
   const cafes = (await sql()`SELECT c.id, c.de, j.nombre, j.legajo, j.avatar, j.marco FROM cafes c JOIN jugadores j ON j.id = c.de
@@ -189,7 +193,10 @@ export default endpoint(['GET', 'POST'], async (req, { cuerpo }) => {
       if (accion === 'puesto') {
         const puesto = cuerpo.puesto == null ? null : String(cuerpo.puesto);
         if (puesto !== null && !PUESTOS.includes(puesto)) throw new ErrorHttp(422, 'puesto-invalido');
-        await sql()`UPDATE jugadores SET puesto = ${puesto} WHERE id = ${otro.id}`;
+        // Cada cargo que tuviste queda en tu historial laboral (títulos que podés mostrar en la Liga)
+        await sql()`UPDATE jugadores SET puesto = ${puesto},
+          cargos = CASE WHEN ${puesto}::text IS NULL OR ${puesto}::text = ANY(cargos) THEN cargos ELSE array_append(cargos, ${puesto}::text) END
+          WHERE id = ${otro.id}`;
       } else {
         if (otro.id === yo.id) throw new ErrorHttp(422, 'no-a-vos');
         await sql()`UPDATE jugadores SET oficina_id = NULL, puesto = NULL WHERE id = ${otro.id} AND oficina_id = ${yo.oficina_id}`;
@@ -197,5 +204,6 @@ export default endpoint(['GET', 'POST'], async (req, { cuerpo }) => {
     } else throw new ErrorHttp(422, 'accion-invalida');
     [yo] = await sql()`SELECT * FROM jugadores WHERE id = ${yo.id}`;
   }
-  return { codigo: yo.legajo, oficina: await oficinaDe(yo), ...(referente ? { referente } : {}), ...cafePruebaDe(yo) };
+  const oficina = await oficinaDe(yo);
+  return { codigo: yo.legajo, oficina, misCargos: yo.cargos || [], ...(referente ? { referente } : {}), ...cafePruebaDe(yo) };
 });

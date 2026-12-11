@@ -2,6 +2,7 @@
 // Se guarda una copia local para pintar al instante; la opción solo aparece en la Liga cuando la oficina tiene 2+ personas.
 import { pedirConToken, NIVELES_OFICINA } from './ranking.js';
 import { fijarCafePrueba } from './cafe.js';
+import { notarPiso, guardarCargos } from './perfil.js';
 
 const CLAVE = 'human.oficina.v1';      // { datos: respuesta del GET, vistos: [ids de miembros ya conocidos] }
 const CLAVE_REF = 'human.referido.v1'; // código de referido pendiente de aplicar (Install Referrer o enlace)
@@ -16,6 +17,8 @@ export const esUltimoNivel = nivel => nivel >= NIVELES_OFICINA - 1;
 
 function guardar(datos) {
   if (datos && typeof datos === 'object') fijarCafePrueba(datos.cafePrueba);
+  if (datos && datos.oficina && Number.isInteger(datos.oficina.nivel)) notarPiso(datos.oficina.nivel); // fondos de pisos
+  if (datos && datos.misCargos) guardarCargos(datos.misCargos); // historial laboral (títulos)
   const d = leer();
   d.datos = datos;
   escribir(d);

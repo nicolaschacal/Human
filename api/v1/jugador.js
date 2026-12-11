@@ -55,6 +55,15 @@ export async function denunciar(yo, ref) {
   return { ok: true };
 }
 
+
+// Título elegido para la Liga: 'l:<logro>' (los logros se calculan en el teléfono) o 'c:<cargo>' de tu historial laboral.
+const LOGRO_IDS = ['primer-fichaje', 'cero-errores', 'semana-completa', 'ascenso', 'jefe-vencido', 'empleado-del-mes', 'racha-7', 'sellos-100', 'piso-completo', 'sin-pistas', 'madrugador', 'horas-extra'];
+function tituloValido(t, cargos) {
+  if (typeof t !== 'string') return false;
+  if (t.startsWith('l:')) return LOGRO_IDS.includes(t.slice(2));
+  if (t.startsWith('c:')) return (cargos || []).includes(t.slice(2));
+  return false;
+}
 import { revocarApple } from '../_lib/apple.js';
 
 // POST { accion: 'push', token, plataforma: 'ios'|'android', idioma, zona } (Bearer) — guarda el token de notificaciones
@@ -109,7 +118,8 @@ export default endpoint(['POST', 'DELETE'], async (req, { cuerpo }) => {
     await limitar(`jugador|${yo.id}`, 20);
     await validarNombre(nombre, yo.id, yo.nombre_vetado);
     const marco = marcoValido(cuerpo.marco, yo.division_max) ? cuerpo.marco : 'ninguno';
-    await sql()`UPDATE jugadores SET nombre = ${nombre}, avatar = ${avatar}, marco = ${marco}, actualizado = now() WHERE id = ${yo.id}`;
+    const titulo = tituloValido(cuerpo.titulo, yo.cargos) ? cuerpo.titulo : null;
+    await sql()`UPDATE jugadores SET nombre = ${nombre}, avatar = ${avatar}, marco = ${marco}, titulo = ${titulo}, actualizado = now() WHERE id = ${yo.id}`;
     if (nombre !== yo.nombre) await sql()`DELETE FROM denuncias WHERE denunciado = ${yo.id}`;
     return { legajo: yo.legajo, division: yo.division };
   }

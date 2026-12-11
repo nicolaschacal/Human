@@ -160,7 +160,7 @@ async function cerrarGrupo(g) {
 // todavía no inscripto que se muestra con 0 puntos (vista previa antes de su primera partida).
 async function tablaGrupo(g, frac, yoId, extra = null) {
   const reales = g.id ? await sql()`
-    SELECT j.id, j.legajo, j.nombre, j.avatar, j.marco, j.ficha, j.division, i.puntos, i.orden,
+    SELECT j.id, j.legajo, j.nombre, j.avatar, j.marco, j.titulo, j.ficha, j.division, i.puntos, i.orden,
       EXISTS (SELECT 1 FROM asistencia a WHERE a.jugador_id = j.id AND a.dia = ${diaMvd()}::date) AS hoy
     FROM inscripciones i JOIN jugadores j ON j.id = i.jugador_id WHERE i.grupo_id = ${g.id}` : [];
   const filas = reales.map(r => ({ ...fila(r, r.puntos, Number(r.orden), r.id === yoId), legajo: r.legajo, ficha: r.id === yoId ? null : fichaPublica(r.ficha, r.division, r.hoy) }));
@@ -178,7 +178,7 @@ function fila(j0, puntos, orden, esVos) {
   return {
     id: `j${j.legajo}`, _uuid: j.id, nombre: j.nombre, iniciales: esVos ? 'VOS' : iniciales(j.nombre === 'Empleado' ? nombreJugadorPorDefecto(j.legajo) : j.nombre),
     color: esVos ? '#FFC83D' : ['#1FB59A', '#8B6CF6', '#FF8A5B', '#1E2140', '#F0AE1F', '#4A4F6E'][j.legajo % 6],
-    avatar: j.avatar, foto: true, marco: j.marco, puntos, esVos, bot: false, orden
+    avatar: j.avatar, foto: true, marco: j.marco, titulo: j.titulo || null, puntos, esVos, bot: false, orden
   };
 }
 

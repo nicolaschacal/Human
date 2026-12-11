@@ -20,7 +20,9 @@ jobs:
       - run: npm run build
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-cjk
       - run: npm i --no-save playwright@1.49.1 && npx playwright install --with-deps chromium
-      - run: node tools/capturas-tienda.mjs --idiomas pt,fr,de,it,ja,ko $(grep -q "capturas-explorar" <<< "$MSG" && echo --explorar)
+      - run: |
+          if grep -q "solo-oficina" <<< "$MSG"; then EXTRA="--solo-oficina --idiomas en,es,pt,fr,de,it,ja,ko"; else EXTRA="--idiomas pt,fr,de,it,ja,ko"; fi
+          node tools/capturas-tienda.mjs $EXTRA $(grep -q "capturas-explorar" <<< "$MSG" && echo --explorar)
         env:
           MSG: ${{ github.event.head_commit.message }}
       - name: Guardar en la rama capturas-borrador

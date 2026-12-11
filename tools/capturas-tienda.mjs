@@ -13,6 +13,7 @@ const DIST = join(RAIZ, 'dist');
 const SALIDA = join(RAIZ, 'salida-capturas');
 const args = process.argv.slice(2);
 const EXPLORAR = args.includes('--explorar');
+const SOLO_OFICINA = args.includes('--solo-oficina'); // solo las pantallas 9 y 10 (oficina y café)
 const i = args.indexOf('--idiomas');
 const IDIOMAS = i >= 0 ? args[i + 1].split(',') : ['en', 'es', 'pt', 'fr', 'de', 'it', 'ja', 'ko'];
 
@@ -63,14 +64,14 @@ function semilla(lang) {
 
 // Titulares, en el mismo orden que las de Google Play (impares: fondo amarillo; pares: azul tinta).
 const TITULOS = {
-  en: ['Your agenda. Approved by MAIA.', 'Never two the same.', 'Stuck? Ask MAIA.', 'Approved. Suspiciously perfect.', 'Climb the productivity table.', 'Your very own HR file.', 'Achievements. Management applauds.', 'Big boards. Same smile.'],
-  es: ['Tu agenda. Aprobada por MAIA.', 'Nunca dos iguales.', '¿Trabado? Preguntale a MAIA.', 'Aprobada. Sospechosamente perfecta.', 'Escalá la tabla de productividad.', 'Tu propio legajo de RR.HH.', 'Logros. La gerencia aplaude.', 'Agendas grandes. La misma sonrisa.'],
-  pt: ['Sua agenda. Aprovada pela MAIA.', 'Nunca duas iguais.', 'Travou? Pergunte à MAIA.', 'Aprovada. Suspeitamente perfeita.', 'Suba na tabela de produtividade.', 'Sua própria ficha de RH.', 'Conquistas. A diretoria aplaude.', 'Agendas grandes. O mesmo sorriso.'],
-  fr: ['Ton planning. Approuvé par MAIA.', 'Jamais deux pareils.', 'Bloqué ? Demande à MAIA.', 'Approuvé. Étrangement parfait.', 'Grimpe au tableau de productivité.', 'Ton propre dossier RH.', 'Succès. La direction applaudit.', 'Grands plannings. Même sourire.'],
-  de: ['Dein Plan. Von MAIA genehmigt.', 'Nie zwei gleiche.', 'Festgefahren? Frag MAIA.', 'Genehmigt. Verdächtig perfekt.', 'Klettere in der Produktivitätstabelle.', 'Deine ganz eigene Personalakte.', 'Erfolge. Die Chefetage applaudiert.', 'Große Pläne. Gleiches Lächeln.'],
-  it: ['La tua agenda. Approvata da MAIA.', 'Mai due uguali.', 'Bloccato? Chiedi a MAIA.', 'Approvata. Sospettosamente perfetta.', 'Scala la tabella di produttività.', 'La tua scheda del personale.', 'Traguardi. La direzione applaude.', 'Agende grandi. Stesso sorriso.'],
-  ja: ['あなたの予定。\nMAIAが承認。', '同じものは並べない。', '迷ったら、\nMAIAに相談。', '承認。\n怪しいほど完璧。', '生産性ランキングを\n駆け上がれ。', 'あなた専用の\n人事ファイル。', '実績。\n経営陣も拍手。', '大きな予定表。\n笑顔はそのまま。'],
-  ko: ['당신의 일정.\nMAIA가 승인.', '같은 건 연달아 두지 않기.', '막혔나요?\nMAIA에게 물어보세요.', '승인. 수상할 만큼 완벽.', '생산성 순위표를 올라가세요.', '나만의 인사 기록.', '업적. 경영진이 박수칩니다.', '큰 일정표. 미소는 그대로.']
+  en: ['Your agenda. Approved by MAIA.', 'Never two the same.', 'Stuck? Ask MAIA.', 'Approved. Suspiciously perfect.', 'Climb the productivity table.', 'Your very own HR file.', 'Achievements. Management applauds.', 'Big boards. Same smile.', 'Build an office with friends.\nClimb floors together.', 'Didn\'t clock in?\nSend a coffee.'],
+  es: ['Tu agenda. Aprobada por MAIA.', 'Nunca dos iguales.', '¿Trabado? Preguntale a MAIA.', 'Aprobada. Sospechosamente perfecta.', 'Escalá la tabla de productividad.', 'Tu propio legajo de RR.HH.', 'Logros. La gerencia aplaude.', 'Agendas grandes. La misma sonrisa.', 'Armá tu oficina con amigos.\nSuban de piso juntos.', '¿No fichó?\nMandale un café.'],
+  pt: ['Sua agenda. Aprovada pela MAIA.', 'Nunca duas iguais.', 'Travou? Pergunte à MAIA.', 'Aprovada. Suspeitamente perfeita.', 'Suba na tabela de produtividade.', 'Sua própria ficha de RH.', 'Conquistas. A diretoria aplaude.', 'Agendas grandes. O mesmo sorriso.', 'Monte um escritório com amigos.\nSubam de andar juntos.', 'Não bateu o ponto?\nMande um café.'],
+  fr: ['Ton planning. Approuvé par MAIA.', 'Jamais deux pareils.', 'Bloqué ? Demande à MAIA.', 'Approuvé. Étrangement parfait.', 'Grimpe au tableau de productivité.', 'Ton propre dossier RH.', 'Succès. La direction applaudit.', 'Grands plannings. Même sourire.', 'Monte un bureau entre amis.\nMontez d\'étage ensemble.', 'Pas encore pointé ?\nEnvoie-lui un café.'],
+  de: ['Dein Plan. Von MAIA genehmigt.', 'Nie zwei gleiche.', 'Festgefahren? Frag MAIA.', 'Genehmigt. Verdächtig perfekt.', 'Klettere in der Produktivitätstabelle.', 'Deine ganz eigene Personalakte.', 'Erfolge. Die Chefetage applaudiert.', 'Große Pläne. Gleiches Lächeln.', 'Gründet ein Büro mit Freunden.\nSteigt gemeinsam auf.', 'Nicht eingestempelt?\nSchick einen Kaffee.'],
+  it: ['La tua agenda. Approvata da MAIA.', 'Mai due uguali.', 'Bloccato? Chiedi a MAIA.', 'Approvata. Sospettosamente perfetta.', 'Scala la tabella di produttività.', 'La tua scheda del personale.', 'Traguardi. La direzione applaude.', 'Agende grandi. Stesso sorriso.', 'Crea un ufficio con gli amici.\nSalite di piano insieme.', 'Non ha timbrato?\nMandagli un caffè.'],
+  ja: ['あなたの予定。\nMAIAが承認。', '同じものは並べない。', '迷ったら、\nMAIAに相談。', '承認。\n怪しいほど完璧。', '生産性ランキングを\n駆け上がれ。', 'あなた専用の\n人事ファイル。', '実績。\n経営陣も拍手。', '大きな予定表。\n笑顔はそのまま。', '仲間とオフィスを作って、\nみんなでフロアを上がろう。', '出勤していない人に\nコーヒーを送ろう。'],
+  ko: ['당신의 일정.\nMAIA가 승인.', '같은 건 연달아 두지 않기.', '막혔나요?\nMAIA에게 물어보세요.', '승인. 수상할 만큼 완벽.', '생산성 순위표를 올라가세요.', '나만의 인사 기록.', '업적. 경영진이 박수칩니다.', '큰 일정표. 미소는 그대로.', '친구들과 사무실을 만들고\n함께 층을 올라가요.', '출근 안 한 동료에게\n커피를 보내세요.']
 };
 
 async function cerrarAvisos(page) {
@@ -120,6 +121,7 @@ for (const lang of IDIOMAS) {
   const foto = async n => { await espera(400); await page.screenshot({ path: join(dir, n + '.png') }); if (ver) await volcar(page, `${lang}/${n}`); };
   const nav = async k => { await cerrarAvisos(page); await page.locator('.nav-tab').nth(k).click(); await espera(1800); await cerrarAvisos(page); };
   try {
+    if (SOLO_OFICINA) throw new Error('saltar');
     await page.goto(BASE, { waitUntil: 'networkidle' }); await espera(2500); await cerrarAvisos(page);
     await foto('1');
     await page.locator('button.cal-dia.actual').click(); await espera(1500); await cerrarAvisos(page);
@@ -136,8 +138,26 @@ for (const lang of IDIOMAS) {
     await page.goto(BASE + '#demo-intro', { waitUntil: 'networkidle' }); await page.reload({ waitUntil: 'networkidle' }); await espera(3000); await cerrarAvisos(page);
     await jugarParte(page, 0.6); await espera(1500);
     await foto('8');
-  } catch (e) { anotar(`${lang}: falló (${e.message.split('\n')[0]})`); await foto('error'); }
+  } catch (e) { if (e.message !== 'saltar') { anotar(`${lang}: falló (${e.message.split('\n')[0]})`); await foto('error'); } }
   await ctx.close();
+  // 9 y 10: la oficina de ejemplo de #demo-oficina (datos locales, sin servidor): el café que te mandó un compañero
+  // (lo que ve quien lo recibe al entrar) y la oficina con la meta compartida y quién fichó hoy.
+  const ctxO = await browser.newContext({ viewport: { width: 412, height: 945 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, locale: lang, timezoneId: zonaDeTarde(), reducedMotion: 'reduce' });
+  await ctxO.addInitScript(l => { sessionStorage.setItem('human.politicaFoto.v1', '1'); localStorage.setItem('human.lang', JSON.stringify(l)); localStorage.setItem('human.ajustes.v1', JSON.stringify({ musica: false, sonidos: false, vibracion: false, avisos: false })); }, lang);
+  const po = await ctxO.newPage();
+  po.on('pageerror', e => anotar('  ERROR página (oficina): ' + e.message));
+  const fotoO = async n => { await espera(400); await po.screenshot({ path: join(dir, n + '.png') }); if (ver) await volcar(po, `${lang}/${n}`); };
+  try {
+    await po.goto(BASE + '#demo-oficina', { waitUntil: 'networkidle' }); await espera(4500);
+    if (ver) await volcar(po, `${lang}/oficina-inicio`);
+    await po.locator('.cafe-recibido').waitFor({ timeout: 8000 }); await espera(1200);
+    await fotoO('10');
+    await po.locator('.cafe-recibido .ok').click(); await espera(900); await cerrarAvisos(po);
+    await po.locator('.nav-tab').nth(2).click(); await espera(2200); await cerrarAvisos(po); await espera(600);
+    await fotoO('9');
+    if (ver) { await po.mouse.wheel(0, 600); await espera(800); await fotoO('9b'); }
+  } catch (e) { anotar(`${lang} oficina: falló (${e.message.split('\n')[0]})`); await fotoO('error-oficina'); }
+  await ctxO.close();
 }
 
 // Enmarcado: 440×956 a 3× = 1320×2868.
@@ -146,7 +166,7 @@ const pm = await marco.newPage();
 for (const lang of IDIOMAS) {
   const dir = join(SALIDA, 'crudas', lang), out = join(SALIDA, 'enmarcadas', lang);
   mkdirSync(out, { recursive: true });
-  for (let n = 1; n <= 8; n++) {
+  for (let n = 1; n <= 10; n++) {
     const f = join(dir, n + '.png'); if (!existsSync(f)) continue;
     const azul = n % 2 === 0;
     const img = 'data:image/png;base64,' + readFileSync(f).toString('base64');

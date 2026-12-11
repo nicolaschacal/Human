@@ -42,3 +42,11 @@ const rs = await asc(`/v1/reviewSubmissions?filter[app]=${APP_ID}&limit=5`); out
 const pr = await asc(`/v1/apps/${APP_ID}/appPriceSchedule`); out('Precio', pr.error ? pr.error : 'cargado');
 const av = await asc(`/v1/apps/${APP_ID}/appAvailabilityV2`); out('Disponibilidad', av.error ? av.error : limpiar(av.data?.attributes));
 const g = await asc(`/v1/betaGroups?filter[app]=${APP_ID}`); out('Grupos TestFlight', g.error || (g.data || []).map(x => ({ nombre: x.attributes.name, interno: x.attributes.isInternalGroup })));
+for (const x of g.data || []) {
+  const gb = await asc(`/v1/betaGroups/${x.id}/builds?limit=10&include=preReleaseVersion`);
+  out(`Builds en ${x.attributes.name}`, gb.error || (gb.data || []).map(b => ({ build: b.attributes.version, version: (gb.included || []).find(p => p.id === b.relationships?.preReleaseVersion?.data?.id)?.attributes?.version, subido: b.attributes.uploadedDate, vence: b.attributes.expirationDate, cifrado: b.attributes.usesNonExemptEncryption })));
+}
+for (const b of bs.data || []) {
+  const d = await asc(`/v1/builds/${b.id}/buildBetaDetail`);
+  out(`Build ${b.attributes.version}: estado en TestFlight`, d.error || { interno: d.data?.attributes?.internalBuildState, externo: d.data?.attributes?.externalBuildState });
+}

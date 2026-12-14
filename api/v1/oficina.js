@@ -21,7 +21,7 @@
 import { endpoint, sql, ErrorHttp, autenticar, limitar, entero, nombrePublico } from '../_lib/comun.js';
 import { semanaDe, nombreJugadorPorDefecto, NIVELES_OFICINA, TAM_OFICINA, metaOficina, PUESTOS } from '../../src/js/ranking.js';
 import { fichaPublica, diaMvd } from '../_lib/ficha.js';
-import { avisar, textoCafe } from '../_lib/push.js';
+import { avisar, textoCafe, textoCierre } from '../_lib/push.js';
 
 const nombreDe = j => (nombrePublico(j.nombre) === 'Empleado' ? nombreJugadorPorDefecto(j.legajo) : j.nombre);
 const semanaAnterior = (ahora = Date.now()) => semanaDe(semanaDe(ahora).inicio - 1).id;
@@ -98,7 +98,7 @@ export async function evaluarOficina(of, ahora = Date.now()) {
     const res = { ...r0, ...c, gerente: c.gerente, gerenteAntes: of.gerente || null };
     const [nuevo] = await sql()`UPDATE oficinas SET ultimo_resultado = ${JSON.stringify(res)}::jsonb, gerente = ${c.gerente}
       WHERE id = ${of.id} AND ultima_eval = ${previa} AND NOT (ultimo_resultado ? 'podio') RETURNING *`;
-    if (nuevo && c.gerente) await sumarCargoGerente(c.gerente);
+    if (nuevo && c.gerente) { await sumarCargoGerente(c.gerente); if (c.podio.length) await avisarCierre(of, c.gerente, of.gerente || null); }
     return nuevo || (await sql()`SELECT * FROM oficinas WHERE id = ${of.id}`)[0];
   }
   const { total, activos, miembros } = await totalesDe(of.id, previa);
@@ -113,10 +113,26 @@ export async function evaluarOficina(of, ahora = Date.now()) {
   const resultado = { semana: previa, tipo, de: of.nivel, a, total, meta, ...c, gerenteAntes: of.gerente || null };
   const [nuevo] = await sql()`UPDATE oficinas SET nivel = ${a}, ultima_eval = ${previa}, ultimo_resultado = ${JSON.stringify(resultado)}::jsonb,
     gerente = ${c.gerente} WHERE id = ${of.id} AND (ultima_eval IS NULL OR ultima_eval < ${previa}) RETURNING *`;
-  if (nuevo) { if (c.gerente) await sumarCargoGerente(c.gerente); return nuevo; }
+  if (nuevo) {
+    if (c.gerente) await sumarCargoGerente(c.gerente);
+    if (c.podio.length) await avisarCierre(of, c.gerente, of.gerente || null);
+    return nuevo;
+  }
   const [actual] = await sql()`SELECT * FROM oficinas WHERE id = ${of.id}`; // otro pedido la evaluó primero
   return actual;
 }
+// Aviso del cierre a cada integrante: quién queda de gerente (solo si alguien jugó la semana; una vez por cierre).
+async function avisarCierre(of, gerente, gerenteAntes) {
+  if (!gerente) return;
+  try {
+    const filas = await sql()`SELECT id, nombre, legajo FROM jugadores WHERE oficina_id = ${of.id}`;
+    const g = filas.find(f => f.id === gerente);
+    if (!g) return;
+    const sigue = gerente === gerenteAntes;
+    for (const f of filas) await avisar(f.id, idioma => ({ ...textoCierre(idioma, nombreDe(g), { vos: f.id === gerente, sigue }), datos: { tipo: 'oficina' }, tag: 'oficina' }));
+  } catch (e) { console.error('aviso cierre', e.message); } // sin aviso el cierre igual queda hecho
+}
+
 // El gerente queda en el historial laboral (título que se puede mostrar en la Liga)
 const sumarCargoGerente = id => sql()`UPDATE jugadores SET cargos = array_append(cargos, 'gerente') WHERE id = ${id} AND NOT ('gerente' = ANY(cargos))`;
 

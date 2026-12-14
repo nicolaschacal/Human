@@ -72,9 +72,14 @@ export const CARGOS = [
 ];
 export const PUESTOS = CARGOS.map(c => c.id);
 export const cargoPorId = id => CARGOS.find(c => c.id === id) || null;
-// Puntos por persona que juega esa semana; la meta crece con el nivel. Con menos de 2 personas activas no hay meta.
-export const metaPorPersona = nivel => 2000 + 500 * Math.max(0, nivel);
-export const metaOficina = (nivel, activos) => metaPorPersona(nivel) * Math.max(2, activos);
+// Meta semanal de la oficina: queda fija desde el lunes (no depende de cuántos jugaron hasta ahora).
+// Es lo más alto entre: puntos por persona de la oficina (crece con el piso) y el 90 % de lo que hizo la oficina la
+// semana anterior. Así no se cumple el primer día y se adapta sola: si una semana no llegan, la siguiente baja.
+// Con menos de 2 personas activas en la semana no hay meta (no se puede subir de piso).
+export const metaPorPersona = nivel => 3000 + 1000 * Math.max(0, nivel);
+export const FACTOR_SEMANA_ANTERIOR = 0.9;
+export const metaOficina = (nivel, miembros, totalAnterior = 0) =>
+  Math.ceil(Math.max(metaPorPersona(nivel) * Math.max(2, miembros), FACTOR_SEMANA_ANTERIOR * (totalAnterior || 0)) / 500) * 500;
 
 // ---------- Semana laboral: lunes 00:00 America/Montevideo (UTC−3 fijo, sin horario de verano) ----------
 const OFFSET = 3 * 36e5;

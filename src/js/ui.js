@@ -464,12 +464,13 @@ function mostrarCierreDemo(espera = 0) {
 }
 // ---------- Cierre de semana de la oficina (equipo) ----------
 // Secuencia por pasos: 1 meta cumplida y sube de piso · 2 podio y nuevo gerente · 3 premios del equipo · 4 cargos nuevos.
-// La arma el servidor al cerrar la semana (of.cierreSemana); en la demo web se arma con los datos locales.
+// La arma el servidor al cerrar la semana (of.cierreSemana → datosCierreServidor); en la demo web se arma con los datos locales.
+// Si no se llegó a la meta, el paso 1 lo dice; sin meta (menos de 2 jugando) o sin cargos nuevos, esos pasos no aparecen.
 function datosCierreDemo(of) {
   const otros = of.miembros.filter(m => !m.esVos).sort((a, b) => b.puntos - a.puntos);
   const vos = of.miembros.find(m => m.esVos);
   const podio = [{ ...vos, puntos: 9120 }, otros[0], otros[1]];
-  return { de: of.nivel, a: Math.min(NIVELES_OFICINA - 1, of.nivel + 1), total: 19663, meta: 12000, podio,
+  return { tipo: 'ascenso', de: of.nivel, a: Math.min(NIVELES_OFICINA - 1, of.nivel + 1), total: 19663, meta: 12000, podio,
     premios: [
       { id: 'madrugador', tit: t('ce.p.madrugador.t'), txt: t('ce.p.madrugador.x', { n: 5 }), m: otros[2], ico: 'sol' },
       { id: 'cafe', tit: t('ce.p.cafe.t'), txt: t('ce.p.cafe.x', { n: 14 }), m: otros[1], ico: 'taza' },
@@ -484,45 +485,69 @@ const ICO_PREMIO = {
   rejas: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="9" width="16" height="12" rx="3" fill="#6B7090"/><path d="M8 9V6a4 4 0 0 1 8 0v3" fill="none" stroke="#6B7090" stroke-width="2.4"/></svg>',
   racha: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#1FB59A"/><path d="M7 12.5l3.5 3.5L17 8.5" fill="none" stroke="#FFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 };
+// Arma los datos de la ceremonia con el cierre que mandó el servidor (of.cierreSemana).
+// { tipo: ascenso|sin-cambio|sin-meta, de, a, total, meta, podio: [miembros con puntos], premios: [{ id, n, t?, m? }], gerente, gerenteAntes }
+const ICO_DE_PREMIO = { madrugador: 'sol', cafe: 'taza', calabozo: 'rejas', racha: 'racha' };
+function datosCierreServidor(cs) {
+  const premios = (cs.premios || []).filter(p => ICO_DE_PREMIO[p.id]).map(p => ({ id: p.id, m: p.m || null, n: p.n, ico: ICO_DE_PREMIO[p.id],
+    tit: t('ce.p.' + p.id + '.t'), txt: t('ce.p.' + p.id + (p.n === 1 ? '.x1' : '.x'), { n: fmtNum(p.n), t: p.t }) }));
+  return { ...cs, premios };
+}
 function abrirCierreEquipo(res) {
   const yo = perfil();
-  const av = (m, tam) => avatarHTML(m.esVos ? yo.avatar : m.avatar, tam);
-  const nom = m => esc(m.esVos ? nombreMostrado(yo.nombre) : m.nombre);
-  const nuevos = CARGOS.filter(c => c.nivel === res.a);
+  const bloq = m => !m.esVos && estaBloqueado(claveJugador(m));
+  const av = (m, tam) => avatarHTML(m.esVos ? yo.avatar : bloq(m) ? 'maia' : m.avatar, tam);
+  const nom = m => esc(m.esVos ? nombreMostrado(yo.nombre) : bloq(m) ? t('mod.bloqueadoNombre') : m.nombre);
+  const tipo = res.tipo || 'ascenso';
+  const subio = tipo === 'ascenso';
+  const nuevos = subio ? CARGOS.filter(c => c.nivel === res.a) : [];
   const pisoFondo = ['subsuelo', 'piso', 'openspace', 'ventana', 'gerencia', 'directorio', 'penthouse'];
-  const [p1, p2, p3] = res.podio;
-  const columna = (m, lugar, alto, del) => `<div class="podio-col pop" style="--del:${del}ms">
+  const podio = (res.podio || []).filter(Boolean);
+  const [p1, p2, p3] = podio;
+  const sigue = p1 && res.gerenteAntes && res.gerenteAntes === p1.id; // el 1° ya era gerente
+  const columna = (m, lugar, alto, del) => !m ? '' : `<div class="podio-col l${lugar} pop" style="--del:${del}ms">
       <span class="podio-av">${av(m, lugar === 1 ? 72 : 58)}</span>
       ${lugar === 1 ? `<small class="rk-gerente podio-ger">${t('ficha.gerente')}</small>` : ''}<b class="podio-nom">${nom(m)}</b><span class="podio-pts">${t('ce.pts', { n: fmtNum(m.puntos) })}</span>
       <span class="podio-bloque" style="height:${alto}px">${lugar}</span></div>`;
-  const pasos = [
-    `<div class="ce-paso hoja-centro">
+  const pct = res.meta ? Math.min(100, Math.round(100 * (res.total || 0) / res.meta)) : 100;
+  const pasos = [];
+  if (subio) pasos.push(`<div class="ce-paso hoja-centro">
        <div class="ce-pisos pop"><span class="ce-piso viejo">${fondoSVG(pisoFondo[res.de])}</span><span class="ce-flecha">${ICONO.flecha}</span><span class="ce-piso nuevo">${fondoSVG(pisoFondo[res.a])}</span></div>
        <p class="etiqueta">${t('ce.cab1')}</p>
        <h2>${esc(t('ce.sube', { p: nombreNivelOficina(res.a) }))}</h2>
        <div class="ce-meta"><div class="ce-meta-num"><b>${fmtNum(res.total)}</b><span>/ ${fmtNum(res.meta)}</span></div><div class="ce-barra"><i></i></div></div>
        <p class="ce-txt">${t('ce.txt1')}</p>
-     </div>`,
-    `<div class="ce-paso hoja-centro">
+     </div>`);
+  else if (tipo === 'sin-cambio' && res.meta) pasos.push(`<div class="ce-paso hoja-centro">
+       <div class="ce-pisos pop"><span class="ce-piso nuevo">${fondoSVG(pisoFondo[res.a])}</span></div>
+       <p class="etiqueta">${t('ce.cab1No')}</p>
+       <h2>${esc(t('ce.queda', { p: nombreNivelOficina(res.a) }))}</h2>
+       <div class="ce-meta"><div class="ce-meta-num"><b>${fmtNum(res.total)}</b><span>/ ${fmtNum(res.meta)}</span></div><div class="ce-barra corta"><i style="--pct:${pct}%"></i></div></div>
+       <p class="ce-txt">${t('ce.txt1No')}</p>
+     </div>`);
+  const titPodio = !p1 ? '' : p1.esVos ? t(sigue ? 'ce.vosSigue' : 'ce.vosGerente') : t(sigue ? 'ce.otroSigue' : 'ce.otroGerente', { n: nom(p1) });
+  if (p1) pasos.push(`<div class="ce-paso hoja-centro">
        <p class="etiqueta">${t('ce.podio')}</p>
-       <h2>${p1.esVos ? t('ce.vosGerente') : t('ce.otroGerente', { n: nom(p1) })}</h2>
+       <h2>${titPodio}</h2>
        <div class="podio">${columna(p2, 2, 62, 120)}${columna(p1, 1, 92, 0)}${columna(p3, 3, 44, 240)}</div>
        <p class="ce-txt">${t('ce.txt2')}</p>
-     </div>`,
-    `<div class="ce-paso">
+     </div>`);
+  if (res.premios && res.premios.length) pasos.push(`<div class="ce-paso">
        <p class="etiqueta ce-centro">${t('ce.premios')}</p>
        <h2 class="ce-centro">${t('ce.semana')}</h2>
        <div class="ce-premios">${res.premios.map((p, k) => `<div class="ce-premio ${p.id} pop" style="--del:${k * 90}ms">
           <span class="ce-premio-arte">${p.m ? av(p.m, 52) : `<span class="ce-premio-n">${p.n}</span>`}${p.id === 'calabozo' ? REJAS : ''}</span>
           <span class="ce-premio-txt"><span class="ce-premio-tit">${ICO_PREMIO[p.ico]}${p.tit}</span><b>${p.m ? nom(p.m) : t('ce.todos')}</b><small>${p.txt}</small></span></div>`).join('')}</div>
-     </div>`,
-    `<div class="ce-paso hoja-centro">
+     </div>`);
+  const conCargos = nuevos.length > 0;
+  if (conCargos) pasos.push(`<div class="ce-paso hoja-centro">
        <p class="etiqueta">${esc(t('ce.nuevoEn', { p: nombreNivelOficina(res.a).toUpperCase() }))}</p>
        <h2>${t('ce.cargosN', { n: nuevos.length })}</h2>
        <div class="ce-cargos">${nuevos.map((c, k) => `<div class="ce-cargo pop" style="--del:${k * 120}ms"><span class="ce-cargo-fondo">${fondoSVG(c.fondo)}</span><b>${esc(t('rol.' + c.id))}</b><small>${t('ce.conFondo')}</small></div>`).join('')}</div>
-       <p class="ce-txt">${t(p1.esVos ? 'ce.txtVos' : 'ce.txtOtro')}</p>
-     </div>`
-  ];
+       <p class="ce-txt">${t(p1 && p1.esVos ? 'ce.txtVos' : 'ce.txtOtro')}</p>
+     </div>`);
+  if (!pasos.length) return Promise.resolve();
+  const asignar = conCargos && p1 && p1.esVos; // el gerente nuevo va directo a asignar los cargos
   return new Promise(resolver => {
     const md = abrirModal(`<div class="cierre-equipo"><div class="ce-puntos">${pasos.map((_, k) => `<i data-k="${k}"></i>`).join('')}</div><div class="ce-cuerpo"></div>
       <button class="boton boton-primario ce-siguiente">${t('ce.siguiente')}</button></div>`, 'modal-cierre');
@@ -532,13 +557,14 @@ function abrirCierreEquipo(res) {
       k++;
       if (k >= pasos.length) {
         md.cerrar(); resolver();
-        if (p1.esVos) setTimeout(irAOficina, 320);
+        if (asignar) setTimeout(irAOficina, 320);
         return;
       }
       cuerpo.innerHTML = pasos[k];
       md.capa.querySelectorAll('.ce-puntos i').forEach((x, j) => x.classList.toggle('on', j <= k));
-      boton.textContent = k === pasos.length - 1 ? t(p1.esVos ? 'ce.asignar' : 'ce.volver') : t('ce.siguiente');
-      if (k === 0 || k === 1) { confeti(md.capa.querySelector('.modal')); sonar(k === 0 ? 'ascenso' : 'sello'); vibrar('exito'); } else sonar('colocar', 'R');
+      boton.textContent = k === pasos.length - 1 ? t(asignar ? 'ce.asignar' : 'ce.volver') : t('ce.siguiente');
+      const fiesta = (subio && k === 0) || pasos[k].includes('class="podio"');
+      if (fiesta) { confeti(md.capa.querySelector('.modal')); sonar(subio && k === 0 ? 'ascenso' : 'sello'); vibrar('exito'); } else sonar('colocar', 'R');
     };
     boton.addEventListener('click', ir);
     ir();
@@ -702,6 +728,7 @@ function pantallaOficinaTab() {
 function avisoOficina(datos) {
   if (!tieneEquipo(datos)) return false;
   const of = datos.oficina;
+  if (of.cierreSemana) return true; // cierre de semana sin ver
   if (cafesNuevos(of).length) return true;
   if (of.completa == null) return false;
   return presenteHoy() && of.miembros.some(m => !m.esVos && !(m.hoy || (m.ficha && m.ficha.hoy)) && !estaBloqueado(claveJugador(m)));
@@ -875,7 +902,8 @@ function detalleOficina(det, of) {
       <h2>${sinMeta ? t('ofp.metaTit0') : t('ofp.metaTit', { n: fmtNum(of.meta) })}</h2>
       ${sinMeta ? `<p class="texto">${t(of.activos < 2 ? 'oficina.metaSola' : 'oficina.metaMax')}</p>` : `
       <div class="of-det-meta"><span class="of-barra-meta"><i style="width:${pct}%"></i></span><b>${fmtNum(of.total)} / ${fmtNum(of.meta)}</b></div>
-      <p class="texto">${esc(t('oficina.metaSub', { nivel: nombreNivelOficina(of.nivel + 1) }))}</p>`}`;
+      <p class="texto">${esc(t('oficina.metaSub', { nivel: nombreNivelOficina(of.nivel + 1) }))}</p>
+      <p class="texto">${t('ofp.metaComo')}</p>`}`;
   } else if (det === 'asistencia') {
     cuerpo = `<p class="etiqueta">${t('aof.cab')}</p>${resumenAsistenciaHTML(of)}`;
   } else if (det === 'bonos') {
@@ -1102,7 +1130,15 @@ async function revisarOficina(datos) {
   if (!of) return;
   const nuevos = miembrosNuevos(of);
   if (nuevos.length) aviso(t('oficina.nuevo', { n: nuevos.map(m => m.nombre).join(', ') }));
-  if (of.resultado && of.resultado.tipo === 'ascenso' && !document.querySelector('.capa')) await modalAscensoOficina(of.resultado);
+  if (document.querySelector('.capa')) return;
+  // Cierre de semana completo (servidor nuevo): sube o no de piso, podio con el gerente nuevo y premios del equipo
+  const cs = of.cierreSemana;
+  if (cs && cs.semana && Array.isArray(cs.podio) && cs.podio.length) {
+    marcarOficinaVista(cs.semana, true);
+    await abrirCierreEquipo(datosCierreServidor(cs));
+    return;
+  }
+  if (of.resultado && of.resultado.tipo === 'ascenso') await modalAscensoOficina(of.resultado);
 }
 
 function modalAscensoOficina(res) {

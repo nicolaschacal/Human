@@ -41,10 +41,11 @@ export async function unirseOficina(codigo, { cambiar = false } = {}) {
 export async function salirOficina() {
   try { return { ok: true, datos: guardar(await pedirConToken('/oficina', { metodo: 'POST', cuerpo: { accion: 'salir' } })) }; } catch (e) { return { ok: false }; }
 }
-export async function marcarOficinaVista(semana) {
+// completo: vio el cierre de semana entero (podio, gerente y premios), no solo el aviso de ascenso
+export async function marcarOficinaVista(semana, completo = false) {
   const d = leer();
-  if (d.datos && d.datos.oficina) { d.datos.oficina.resultado = null; escribir(d); }
-  try { await pedirConToken('/oficina', { metodo: 'POST', cuerpo: { accion: 'visto', semana } }); } catch (e) { /* se reintenta la próxima vez */ }
+  if (d.datos && d.datos.oficina) { d.datos.oficina.resultado = null; if (completo) d.datos.oficina.cierreSemana = null; escribir(d); }
+  try { await pedirConToken('/oficina', { metodo: 'POST', cuerpo: { accion: 'visto', semana: completo ? semana + 'c' : semana } }); } catch (e) { /* se reintenta la próxima vez */ }
 }
 
 // Miembros nuevos desde la última vez (para avisar "X se sumó a tu oficina"); los marca como vistos.

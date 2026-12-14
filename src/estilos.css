@@ -1232,12 +1232,13 @@ button:focus-visible { outline: 3px solid var(--R); outline-offset: 2px; }
 .ce-piso { position: relative; width: 96px; height: 96px; border-radius: 26px; overflow: hidden; }
 .ce-piso.viejo { width: 70px; height: 70px; border-radius: 20px; filter: grayscale(.8) opacity(.6); }
 .ce-piso.nuevo { box-shadow: 0 0 0 4px #FFF, 0 0 0 7px var(--maia); }
+.ce-barra.corta i { background: var(--R); }
 .ce-flecha { color: var(--gris); display: flex; } .ce-flecha svg { width: 26px; height: 26px; }
 .ce-meta { width: 100%; max-width: 320px; }
 .ce-meta-num { display: flex; align-items: baseline; justify-content: center; gap: 6px; }
 .ce-meta-num b { font-size: 32px; font-weight: 900; } .ce-meta-num span { font-size: 16px; font-weight: 800; color: var(--gris); }
 .ce-barra { height: 14px; border-radius: 7px; background: var(--linea); overflow: hidden; margin-top: 6px; }
-.ce-barra i { display: block; height: 100%; width: 100%; border-radius: 7px; background: var(--T); animation: ce-llena 1.1s .3s var(--sale) both; }
+.ce-barra i { display: block; height: 100%; width: var(--pct, 100%); border-radius: 7px; background: var(--T); animation: ce-llena 1.1s .3s var(--sale) both; }
 @keyframes ce-llena { from { width: 0; } }
 .podio { display: flex; align-items: flex-end; justify-content: center; gap: 8px; width: 100%; margin: 18px 0 4px; }
 .podio-col { flex: 1; max-width: 112px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
@@ -1245,8 +1246,8 @@ button:focus-visible { outline: 3px solid var(--R); outline-offset: 2px; }
 .podio-nom { font-size: 14px; font-weight: 900; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .podio-pts { font-size: 12px; font-weight: 800; color: var(--gris); margin-bottom: 6px; }
 .podio-bloque { width: 100%; border-radius: 14px 14px 6px 6px; background: var(--R); color: #FFF; font-size: 26px; font-weight: 900; display: flex; align-items: flex-start; justify-content: center; padding-top: 8px; box-sizing: border-box; box-shadow: inset 0 -5px 0 var(--R-osc); }
-.podio-col:nth-child(2) .podio-bloque { background: var(--maia); color: var(--tinta); box-shadow: inset 0 -5px 0 var(--maia-osc); }
-.podio-col:nth-child(3) .podio-bloque { background: var(--P); box-shadow: inset 0 -5px 0 var(--P-osc); }
+.podio-col.l1 .podio-bloque { background: var(--maia); color: var(--tinta); box-shadow: inset 0 -5px 0 var(--maia-osc); }
+.podio-col.l3 .podio-bloque { background: var(--P); box-shadow: inset 0 -5px 0 var(--P-osc); }
 .ce-premios { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
 .ce-premio { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 20px; background: var(--niebla); }
 .ce-premio-arte { position: relative; flex: none; width: 52px; height: 52px; display: flex; align-items: center; justify-content: center; }

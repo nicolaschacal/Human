@@ -517,7 +517,21 @@ const MUNDOS = [
   { id: 10, nombre: 'Evaluación anual', sub: 'Cumpliste las expectativas. Las de otro.', tam: [6, 7], cols: 7, total: 31, adv: true },
   { id: 11, nombre: 'Planificación del año próximo', sub: 'Lo mismo, con más entusiasmo.', tam: [6, 7], cols: 7, total: 30, adv: true },
   { id: 12, nombre: 'Fiesta de fin de año obligatoria', sub: 'Brindis a las 18. Presentismo a las 18:01.', tam: [6, 7], cols: 7, total: 31, adv: true },
+  // Año 2 (contrato efectivo): mismos tamaños que los meses avanzados, más los días con plazo de entrega (ver plazosDe).
+  { id: 13, nombre: 'Renovación de contrato', sub: 'Mismo puesto. Más controles.', tam: [6, 7], cols: 7, total: 31, adv: true },
+  { id: 14, nombre: 'Política de entregas', sub: 'Lo que no se entrega, no existió.', tam: [6, 7], cols: 7, total: 28, adv: true },
+  { id: 15, nombre: 'Onboarding de los nuevos', sub: 'Ahora el ejemplo sos vos.', tam: [6, 7], cols: 7, total: 31, adv: true },
+  { id: 16, nombre: 'Reunión para planificar reuniones', sub: 'La agenda de la agenda.', tam: [6, 7], cols: 7, total: 30, adv: true },
+  { id: 17, nombre: 'Clima laboral', sub: 'Soleado, con chances de reestructuración.', tam: [6, 7], cols: 7, total: 31, adv: true },
+  { id: 18, nombre: 'Semestre de la productividad', sub: 'Medimos todo. Hasta esto.', tam: [6, 7], cols: 7, total: 30, adv: true },
+  { id: 19, nombre: 'Vacaciones de invierno (opcionales)', sub: 'Opcionales para el algoritmo.', tam: [6, 7], cols: 7, total: 31, adv: true },
+  { id: 20, nombre: 'Bonos anuales (decorativos)', sub: 'Se ven muy bien en el escritorio.', tam: [6, 7], cols: 7, total: 31, adv: true },
+  { id: 21, nombre: 'Transformación digital', sub: 'Ahora el error está en la nube.', tam: [6, 7], cols: 7, total: 30, adv: true },
+  { id: 22, nombre: 'Encuesta de satisfacción', sub: 'Es anónima. Más o menos.', tam: [6, 7], cols: 7, total: 31, adv: true },
+  { id: 23, nombre: 'Plan estratégico', sub: 'Lo mismo, pero con diapositivas.', tam: [6, 7], cols: 7, total: 30, adv: true },
+  { id: 24, nombre: 'Segundo brindis obligatorio', sub: 'Mismo brindis. Un año más.', tam: [6, 7], cols: 7, total: 31, adv: true },
 ];
+const ANO2 = 13; // primer mes del año 2: desde acá hay días con plazo de entrega
 const SUB_RELLENO = ['Otro piso. Mismo sueldo.', 'El ascensor no para acá. Subí por la escalera.', 'Piso nuevo, políticas nuevas, vos igual.'];
 function configMundo(id) {
   const fila = MUNDOS.find((m) => m.id === id);
@@ -570,6 +584,7 @@ function planNivel(cfg, k) {
   const { id, cols, total } = cfg;
   const [lo, hi] = cfg.tam;
   if (id === 1 && k < 2) return { N: Math.max(TAM_MIN, lo), q: 0, evento: 'tutorial', conCupo: k === 1 };
+  if (id === ANO2 && k === 2) return { N: 6, q: 0, evento: '' }; // primera entrega con plazo: 6x6 suave
   const semanas = Math.ceil(total / cols);
   const w = Math.floor(k / cols), d = k % cols;
   const t = d / (cols - 1), fw = semanas > 1 ? w / (semanas - 1) : 0;
@@ -676,6 +691,50 @@ function generarMundo(cfg, usadas) {
   };
 }
 
+// ---------- Días con plazo de entrega (año 2) ----------
+// Función pura de (mes, día, nivel). No cambia la solución: solo agrega { eje: 'f'|'c', i, s } (fila o columna, segundos).
+// Mes 1 del año 2: una agenda por semana (la primera, el día 3); desde el mes 2, dos por semana; desde el 7, tres.
+// Columnas (horas) desde el mes 4; dos plazos en la misma agenda desde el mes 4 (a veces) y el 7 (siempre).
+// Los días cambian de semana a semana para que no queden todos en la misma columna del calendario.
+const PATRON_DIAS = [[2], [1], [3], [4], [1]];                       // mes 1: mié, mar, jue, vie, mar
+const PATRON_2 = [[1, 3], [2, 4], [0, 3], [1, 4], [2, 5]];
+const PATRON_3 = [[0, 2, 4], [1, 3, 5], [0, 3, 5], [1, 2, 4], [0, 2, 5]];
+// Días de la semana w con plazo: los del patrón; si ese día es la evaluación o un 8x8, se corre al más cercano que sirva.
+function diasPlazo(cfg, w) {
+  const idx = cfg.id - ANO2 + 1;
+  const tabla = idx === 1 ? PATRON_DIAS : idx < 7 ? PATRON_2 : PATRON_3;
+  const desfase = idx === 1 ? 0 : idx % tabla.length;
+  const sirve = (d) => { const k = w * cfg.cols + d; if (d < 0 || d >= cfg.cols || k >= cfg.total) return false; const pl = planNivel(cfg, k); return pl.evento !== 'evaluacion' && pl.N < 8; };
+  const out = [];
+  for (const d0 of tabla[(w + desfase) % tabla.length]) {
+    const d = [0, 1, -1, 2, -2, 3, -3].map((x) => d0 + x).find((x) => sirve(x) && !out.includes(x));
+    if (d !== undefined) out.push(d);
+  }
+  return out;
+}
+function plazosDe(cfg, k, nv) {
+  if (cfg.id < ANO2 || nv.evento === 'evaluacion' || nv.tamano >= 8) return null;
+  const idx = cfg.id - ANO2 + 1, w = Math.floor(k / cfg.cols), d = k % cfg.cols;
+  if (!diasPlazo(cfg, w).includes(d)) return null;
+  const rng = mulberry32(semilla(`plazo-${cfg.id}-${k}`));
+  const N = nv.tamano, dadas = new Set(nv.dadas.map(([r, c]) => r * N + c));
+  const vacias = (eje, i) => Array.from({ length: N }, (_, j) => (eje === 'f' ? i * N + j : j * N + i)).filter((x) => !dadas.has(x)).length;
+  const cant = idx >= 7 ? 2 : idx >= 4 && rng() < 0.5 ? 2 : 1;
+  const factor = idx === 1 ? 1.4 : idx < 4 ? 1.2 : idx < 7 ? 1 : 0.85;
+  const out = [];
+  for (let n = 0; n < cant; n++) {
+    const eje = idx >= 4 && (n === 1 || rng() < 0.4) ? 'c' : 'f';
+    // Líneas con más casillas para completar (sin repetir), elegidas con la semilla
+    const opciones = Array.from({ length: N }, (_, i) => ({ i, v: vacias(eje, i) }))
+      .filter((o) => o.v >= N - 2 && !out.some((p) => p.eje === eje && p.i === o.i));
+    if (!opciones.length) continue;
+    const o = opciones[Math.floor(rng() * opciones.length)];
+    const s = Math.round((N * N * 2.5 * factor * (n ? 1.7 : 1)) / 5) * 5;
+    out.push({ eje, i: o.i, s });
+  }
+  return out.length ? out : null;
+}
+
 function aSalida(cfg, r, k, dif) {
     const { nv, plan } = r;
     const N = plan.N;
@@ -691,6 +750,8 @@ function aSalida(cfg, r, k, dif) {
       cupoFilas: nv.cf, cupoCols: nv.cc,
       pasos: nv.tr.pasos.map((p) => ({ r: p.i, c: p.j, v: p.v, tipo: p.tipo === 'vecinas' ? 'trivial' : p.tipo === 'cadena' ? 'cadena' : 'cupo', porque: p.porque })),
     });
+    const plazos = plazosDe(cfg, k, o);
+    if (plazos) o.plazos = plazos;
     return o;
 }
 
@@ -784,6 +845,29 @@ if (process.argv.includes('--replan')) {
     });
   }
   writeFileSync(ARCHIVO, JSON.stringify(datos, null, 1) + '\n');
+} else if (process.argv.includes('--plazos')) {
+  // --plazos: recalcula solo los días con plazo (no toca soluciones ni dadas).
+  const datos = JSON.parse(readFileSync(ARCHIVO));
+  for (const m of datos.mundos) {
+    const cfg = configMundo(m.id);
+    m.niveles.forEach((nv, k) => { delete nv.plazos; const pl = plazosDe(cfg, k, nv); if (pl) nv.plazos = pl; });
+  }
+  writeFileSync(ARCHIVO, JSON.stringify(datos, null, 1) + '\n');
+  for (const m of datos.mundos) { const c = m.niveles.filter((nv) => nv.plazos); if (c.length) console.log(`  mes ${m.id}: ${c.map((nv) => nv.n + (nv.plazos.length > 1 ? '×2' : '')).join(' ')}`); }
+} else if (process.argv.includes('--agregar')) {
+  // --agregar N: deja intactos los meses que ya existen y genera los que faltan hasta el mes N (p. ej. el año 2).
+  const hasta = +process.argv[process.argv.indexOf('--agregar') + 1] || MUNDOS.length;
+  const datos = JSON.parse(readFileSync(ARCHIVO));
+  const usadas = new Set();
+  for (const m of datos.mundos) for (const nv of m.niveles) usadas.add(nv.tamano + nv.solucion.join(''));
+  const desde = parseInt(process.argv.find((a) => /^--desde=/.test(a))?.split('=')[1] || datos.mundos.length + 1, 10);
+  for (let id = desde; id <= hasta; id++) {
+    const mundo = generarMundo(configMundo(id), usadas);
+    datos.mundos[id - 1] = mundo;
+    writeFileSync(ARCHIVO, JSON.stringify(datos, null, 1) + '\n'); // se guarda mes a mes
+  }
+  console.log(`meses ${desde}-${hasta} agregados en ${((Date.now() - t0) / 1000).toFixed(1)}s`);
+  tablaTamanos(datos);
 } else if (process.argv.includes('--reparar')) {
   const datos = JSON.parse(readFileSync(ARCHIVO));
   const usadas = new Set();

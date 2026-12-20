@@ -1,5 +1,5 @@
 // Tablero (la agenda): render y actualización de casillas, cupos y la MAIA de la esquina.
-import { iconoAct, maiaMini } from './arte.js';
+import { iconoAct, maiaMini, ICONO } from './arte.js';
 import { conteoReuniones, NOMBRE } from './juego.js';
 import { t, diaCorto, horaTxt } from './i18n.js';
 
@@ -164,6 +164,52 @@ export function crearTablero(envoltura, p, mundo, onToque) {
 
   function ganar() { el.classList.add('ganado'); maiaBase('feliz'); }
 
+  // ---- Días con plazo de entrega (año 2) ----
+  // eje 'f' = un día (fila), 'c' = una hora (columna). El cupo de esa línea lleva un aro amarillo que se vacía
+  // (--p de 100 a 0) y un relojito; las casillas vacías de la línea, un borde amarillo suave.
+  const lineaDe = (eje, i) => Array.from({ length: n }, (_, k) => (eje === 'f' ? celdas[i][k] : celdas[k][i]));
+  const cupoDe = (eje, i) => (eje === 'f' ? cuposF[i] : cuposC[i]);
+  function plazo(eje, i, estado, pct = 100) {
+    const cu = cupoDe(eje, i), cab = cu.parentElement;
+    if (!cu.querySelector('.cupo-marca')) cu.insertAdjacentHTML('beforeend', '<span class="cupo-marca" aria-hidden="true"></span>');
+    const marca = cu.querySelector('.cupo-marca');
+    const activo = estado === 'activo';
+    cu.classList.toggle('plazo', activo);
+    cab.classList.toggle('con-plazo', activo);
+    cab.classList.toggle('urge', activo && pct <= 15);
+    if (activo) cu.style.setProperty('--p', Math.max(0, Math.min(100, pct)).toFixed(1));
+    const tipo = activo ? 'reloj' : estado === 'entregado' ? 'candado' : '';
+    if (marca.dataset.tipo !== tipo) {
+      marca.dataset.tipo = tipo;
+      marca.className = 'cupo-marca' + (tipo ? ' ' + tipo : '');
+      marca.innerHTML = tipo ? ICONO[tipo] : '';
+    }
+    lineaDe(eje, i).forEach(b => b.classList.toggle('en-plazo', activo));
+  }
+  // Se venció: las fichas puestas a mano se desarman en cascada. Devuelve cuánto dura (ms).
+  function desarmar(lista) {
+    lista.forEach(([r, c], k) => {
+      const b = celdas[r][c];
+      b.style.setProperty('--sd', k * 70 + 'ms');
+      b.classList.remove('desarma'); void b.offsetWidth; b.classList.add('desarma');
+    });
+    const ms = 420 + lista.length * 70;
+    setTimeout(() => lista.forEach(([r, c]) => celdas[r][c].classList.remove('desarma')), ms + 40);
+    return ms;
+  }
+  // Sello derecho sobre la línea (ENTREGADO), que se va solo
+  function sellar(eje, i, texto) {
+    const linea = lineaDe(eje, i), a = linea[0], z = linea[n - 1];
+    const s = document.createElement('div');
+    s.className = 'sello-linea';
+    s.textContent = texto;
+    s.setAttribute('aria-hidden', 'true');
+    el.appendChild(s);
+    if (eje === 'f') { s.style.left = ((a.offsetLeft + z.offsetLeft + z.offsetWidth) / 2 - s.offsetWidth / 2) + 'px'; s.style.top = (a.offsetTop + a.offsetHeight / 2 - s.offsetHeight / 2) + 'px'; }
+    else { s.style.left = (a.offsetLeft + a.offsetWidth / 2 - s.offsetWidth / 2) + 'px'; s.style.top = ((a.offsetTop + z.offsetTop + z.offsetHeight) / 2 - s.offsetHeight / 2) + 'px'; }
+    setTimeout(() => s.remove(), 2200);
+  }
+
   // Tamaño de casilla: todo el ancho disponible, sin pasarse del alto libre
   function ajustar() {
     const W = envoltura.clientWidth;
@@ -182,6 +228,6 @@ export function crearTablero(envoltura, p, mundo, onToque) {
   actualizarTodo();
   return {
     el, celdas, actualizarCelda, actualizarCupos, actualizarTodo, titilar, apagar, efecto, ajustar,
-    pintarError, resaltarZona, limpiarZona, ganar, maiaReacciona, maiaBase, mirar, barrido
+    pintarError, resaltarZona, limpiarZona, ganar, maiaReacciona, maiaBase, mirar, barrido, plazo, desarmar, sellar
   };
 }

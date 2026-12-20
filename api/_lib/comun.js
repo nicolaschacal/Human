@@ -15,13 +15,16 @@ export const _usarSqlDePrueba = f => { _sql = f; }; // solo para pruebas locales
 
 // ---------- Niveles (para validar id y tamaño de cada agenda) ----------
 let NIVELES = null;
+// Evaluación de desempeño (evento del día 28 de cada mes): puntos ×2. El servidor lo deriva del nivel, nunca de un dato del cliente.
+// (Declarados antes de leer los niveles: si no, el primer día 28 cortaba la lectura y se validaba solo el formato.)
+const EVALUACIONES = new Set();
+const PLAZOS = new Map(); // días con plazo por agenda (año 2): tope del bono de puntualidad
 try {
   const datos = createRequire(import.meta.url)('../../data/niveles.json');
   NIVELES = new Map();
-  for (const m of datos.mundos) for (const n of m.niveles) { NIVELES.set(n.id, n.tamano); if (n.evento === 'evaluacion') EVALUACIONES.add(n.id); }
+  for (const m of datos.mundos) for (const n of m.niveles) { NIVELES.set(n.id, n.tamano); if (n.evento === 'evaluacion') EVALUACIONES.add(n.id); if (n.plazos) PLAZOS.set(n.id, n.plazos.length); }
 } catch (e) { NIVELES = null; /* sin datos: se valida solo el formato */ }
-// Evaluación de desempeño (evento del día 28 de cada mes): puntos ×2. El servidor lo deriva del nivel, nunca de un dato del cliente.
-const EVALUACIONES = new Set();
+export const plazosDeNivel = id => (NIVELES ? PLAZOS.get(id) || 0 : 0);
 export const multiplicadorDeNivel = id => (NIVELES ? (EVALUACIONES.has(id) ? 2 : 1) : (/^\d+-28$/.test(id) ? 2 : 1));
 export const tamanoDeNivel = id => (NIVELES ? NIVELES.get(id) ?? null : undefined);
 

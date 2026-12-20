@@ -56,11 +56,13 @@ export async function denunciar(yo, ref) {
 }
 
 
-// Título elegido para la Liga: 'l:<logro>' (los logros se calculan en el teléfono) o 'c:<cargo>' de tu historial laboral.
+// Título elegido para la Liga: 'l:<logro>' (los logros se calculan en el teléfono), 'h:<hito>' del contrato o 'c:<cargo>' de tu historial laboral.
 const LOGRO_IDS = ['primer-fichaje', 'cero-errores', 'semana-completa', 'ascenso', 'jefe-vencido', 'empleado-del-mes', 'racha-7', 'sellos-100', 'piso-completo', 'sin-pistas', 'madrugador', 'horas-extra'];
+const HITO_IDS = ['prueba', 'efectivo'];
 function tituloValido(t, cargos) {
   if (typeof t !== 'string') return false;
   if (t.startsWith('l:')) return LOGRO_IDS.includes(t.slice(2));
+  if (t.startsWith('h:')) return HITO_IDS.includes(t.slice(2)); // hitos del contrato (se calculan en el teléfono)
   if (t.startsWith('c:')) return (cargos || []).includes(t.slice(2));
   return false;
 }

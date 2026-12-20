@@ -288,3 +288,21 @@ En la app (Capacitor) se enchufan `SignInWithApple` (`@capacitor-community/apple
 - Moderación de nombres (hoy solo se limpian), `DELETE /cuenta` y `/cuenta/vincular` (§13).
 - El número de legajo que muestra la credencial es el local; el servidor respeta el sugerido salvo choque (en ese caso asigna otro ≥ 10000 que hoy la app no muestra).
 
+
+## 15. Año 2 y días con plazo de entrega (dic 2026)
+
+**Meses 13 a 24** (`data/niveles.json`, ids `13-1`…`24-31`): mismos tamaños y dificultad que los meses avanzados. En el mapa se ven como «AÑO 2 · MES n»; los puntos del mapa siguen siendo 12 y pasan a ser los meses del año que se está mirando. Se generan con `node tools/generar-niveles.mjs --agregar 24` (no toca los meses que ya existen). Nombres y memo del mes 13 en `data/i18n/*.json` (`mundo.13.nombre`…, `frases.memoMundo.13`).
+
+**Días con plazo** (`plazos: [{ eje: 'f'|'c', i, s }]` en el nivel: fila o columna y segundos). No cambian la solución ni las pistas.
+- En el calendario, la agenda con plazo lleva un relojito amarillo (mientras no está hecha). Los días cambian de semana a semana para no caer siempre en la misma columna. Mes 1 del año 2: una por semana, la primera el día 3; desde el mes 2, dos por semana; desde el mes 4, también horas (columnas) y a veces dos plazos por agenda; desde el mes 7, tres por semana con dos plazos. Para recalcularlos sin tocar los tableros: `node tools/generar-niveles.mjs --plazos`.
+- En el juego: el cupo de esa línea tiene un aro amarillo que se vacía (rojo los últimos 15 %) y un relojito; las casillas vacías de la línea, un borde amarillo. El reloj arranca con el primer toque y se pausa con anuncios, modales o la app en segundo plano.
+- Completar la línea antes de que se vacíe: sello «ENTREGADO», candado en el cupo y +50 de productividad (`BONO_PLAZO`, el servidor lo topea con los plazos del nivel).
+- Si se vence: las fichas puestas a mano en esa línea se desarman (las dadas quedan), **no suma marcas**, MAIA tira una frase de «sesión expirada / borrador descartado» (rotan) y el reloj vuelve a correr (puede repetirse). Entregarla después ya no da el bono.
+- Victoria: la tercera tarjeta pasa a «PLAZOS ok/total».
+- **Política de entregas**: la primera vez que se entra a una agenda con plazo (día 3 del año 2) se explica en 3 pasos con el formato del tutorial. Es obligatoria en el año 2; el año 1 sigue sin plazos.
+
+**Hitos del contrato** (hoja al volver al mapa; también la reciben quienes ya habían terminado esos meses):
+- Mes 3 completo — «Pasaste el período de prueba»: título «Personal contratado», 1 día de franco, 1 pista.
+- Mes 12 completo — «Contrato efectivo»: licencia anual (7 días de franco), aguinaldo (3 pistas), título «Personal efectivo».
+- Los títulos son `h:prueba` / `h:efectivo` (Legajo → Título; el servidor los acepta).
+- **Días de franco**: cubren días sin fichar para que la racha no se corte. Se usan solos al abrir el mapa o al fichar, solo para días pasados y solo si alcanzan para todo el hueco. En Asistencia, el día cubierto se ve como «franco».

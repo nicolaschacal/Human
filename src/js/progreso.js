@@ -119,11 +119,50 @@ function diaAnterior(fecha) { const f = new Date(fecha); f.setDate(f.getDate() -
 
 export function presenteHoy() { return (estado.dias || []).includes(claveDia()); }
 
+// ---------- Días de franco (beneficio del contrato) ----------
+// Cada franco cubre un día sin fichar: la racha no se corta. Se usan solos, solo para días ya pasados
+// (nunca hoy) y solo si alcanzan para cubrir todo el hueco desde el último día presente.
+export function francos() { return Math.max(0, estado.francos | 0); }
+export function sumarFrancos(n) { estado.francos = francos() + Math.max(0, n | 0); guardar(); return estado.francos; }
+// Devuelve cuántos francos se usaron ahora (0 si ninguno).
+export function aplicarFrancos() {
+  const dias = estado.dias || [];
+  if (!dias.length || !francos()) return 0;
+  const cubiertos = new Set([...dias, ...(estado.diasFranco || [])]);
+  const ayer = diaAnterior(new Date());
+  const hueco = [];
+  let f = ayer;
+  while (!cubiertos.has(claveDia(f)) && hueco.length <= francos()) { hueco.push(claveDia(f)); f = diaAnterior(f); }
+  if (!hueco.length || hueco.length > francos() || claveDia(f) < dias.slice().sort()[0]) return 0;
+  estado.diasFranco = [...(estado.diasFranco || []), ...hueco].slice(-60);
+  estado.francos = francos() - hueco.length;
+  guardar();
+  return hueco.length;
+}
+export function esFranco(clave) { return (estado.diasFranco || []).includes(clave); }
+
+// ---------- Hitos del contrato: período de prueba (mes 3) y contrato efectivo (mes 12) ----------
+// pendientes: se ganaron pero todavía no se mostró la hoja. ganados: para siempre (títulos del legajo).
+export function hitosGanados() { return estado.hitos || []; }
+export function hitoPendiente() { return (estado.hitosPendientes || [])[0] || null; }
+export function ganarHito(id) {
+  if ((estado.hitos || []).includes(id)) return false;
+  estado.hitos = [...(estado.hitos || []), id];
+  estado.hitosPendientes = [...(estado.hitosPendientes || []), id];
+  guardar();
+  return true;
+}
+export function hitoVisto(id) { estado.hitosPendientes = (estado.hitosPendientes || []).filter(x => x !== id); guardar(); }
+// Política de entregas (días con plazo, año 2): se explica una sola vez.
+export function plazosVistos() { return !!estado.plazosVistos; }
+export function marcarPlazosVistos() { estado.plazosVistos = true; guardar(); }
+
 // Marca hoy como presente. Devuelve true si es el primer registro del día.
 export function registrarDia() {
   if (!Array.isArray(estado.dias)) estado.dias = [];
   const hoy = claveDia();
   if (estado.dias.includes(hoy)) return false;
+  aplicarFrancos();
   estado.dias.push(hoy);
   if (estado.dias.length > 400) estado.dias = estado.dias.slice(-400);
   estado.mejorRacha = Math.max(estado.mejorRacha || 0, rachaDias());
@@ -133,7 +172,7 @@ export function registrarDia() {
 
 // Días seguidos con presente, contando desde hoy (o desde ayer si hoy todavía no jugó)
 export function rachaDias() {
-  const set = new Set(estado.dias || []);
+  const set = new Set([...(estado.dias || []), ...(estado.diasFranco || [])]);
   let f = new Date();
   if (!set.has(claveDia(f))) f = diaAnterior(f);
   let n = 0;
@@ -165,6 +204,7 @@ export function calendarioAsistencia() {
     let estadoDia;
     if (f > hoy && !esHoy) estadoDia = 'futuro';
     else if (set.has(k)) estadoDia = esHoy ? 'hoy' : 'presente';
+    else if (esFranco(k)) estadoDia = 'franco';
     else if (esHoy) estadoDia = 'pendiente';
     else estadoDia = k < primero ? 'sinregistro' : 'ausente';
     celdas.push({ dia: f.getDate(), estado: estadoDia });

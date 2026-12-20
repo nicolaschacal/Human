@@ -38,7 +38,9 @@ const COLORES = ['#1FB59A', '#8B6CF6', '#FF8A5B', '#1E2140', '#F0AE1F', '#4A4F6E
 // ---------- Puntos de una partida (pura; el servidor la recalcula) ----------
 const BASE = { 5: 100, 6: 150, 7: 220, 8: 300, 9: 400, 10: 500 };
 let ultimoDesglose = null; // lo último que calculó la UI: registrarPuntos lo manda al servidor
-export function calcularPuntos({ tamano, sellos, seg, fallos = 0, pistas = 0, mult = 1 }) {
+// plazos: días u horas con plazo entregados a tiempo (año 2). +50 cada uno; el servidor lo topea con los del nivel.
+export const BONO_PLAZO = 50;
+export function calcularPuntos({ tamano, sellos, seg, fallos = 0, pistas = 0, mult = 1, plazos = 0 }) {
   const base = BASE[tamano] || 100 + (tamano - 5) * 100;
   const objetivo = tamano * tamano * 3; // segundos "esperados"
   const lineas = [];
@@ -48,10 +50,11 @@ export function calcularPuntos({ tamano, sellos, seg, fallos = 0, pistas = 0, mu
   lineas.push({ clave: 'tiempo', texto: `Tiempo ${Math.floor(seg / 60)}:${String(seg % 60).padStart(2, '0')}`, valor: Math.round(base * 0.5 * vel) });
   lineas.push({ clave: 'errores', texto: `Errores ×${fallos}`, valor: -Math.round(base * 0.1) * fallos });
   lineas.push({ clave: 'pistas', texto: `Pistas ×${pistas}`, valor: -Math.round(base * 0.2) * pistas });
+  if (plazos > 0) lineas.push({ clave: 'plazos', texto: `Plazos ×${plazos}`, valor: BONO_PLAZO * plazos });
   const suma = lineas.reduce((s, l) => s + l.valor, 0);
   const m = mult === 2 ? 2 : 1; // ×2 solo en la evaluación de desempeño (el servidor lo decide por el nivel)
   const total = Math.max(Math.round(base * 0.1), suma) * m;
-  ultimoDesglose = { tamano, sellos, seg, fallos, pistas, total };
+  ultimoDesglose = { tamano, sellos, seg, fallos, pistas, plazos, total };
   return { lineas, total, mult: m };
 }
 
@@ -322,7 +325,7 @@ export async function obtenerLiga() {
 export async function registrarPuntos(nivelId, puntos, desglose, ficha = null) {
   const dz = desglose || (ultimoDesglose && ultimoDesglose.total === puntos ? ultimoDesglose : null);
   const s = semanaDe();
-  const partida = { nivelId, semana: s.id, ...(ficha ? { ficha } : {}), ...(dz ? { tamano: dz.tamano, sellos: dz.sellos, seg: dz.seg, fallos: dz.fallos, pistas: dz.pistas } : {}) };
+  const partida = { nivelId, semana: s.id, ...(ficha ? { ficha } : {}), ...(dz ? { tamano: dz.tamano, sellos: dz.sellos, seg: dz.seg, fallos: dz.fallos, pistas: dz.pistas, plazos: dz.plazos || 0 } : {}) };
   // Mejor puntaje por agenda en la semana (igual que el servidor): sirve para la tabla sin red.
   const d0 = leer();
   if (!d0.mejores || d0.mejores.semana !== s.id) d0.mejores = { semana: s.id, niveles: {} };

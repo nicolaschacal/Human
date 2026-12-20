@@ -38,6 +38,12 @@ export function restaurarPartida(id, p) {
   for (let r = 0; r < p.n; r++) {
     if (!Array.isArray(g.celdas[r]) || g.celdas[r].length !== p.n) return null;
   }
+  // Si el nivel se regeneró (misma id, otra solución), la partida guardada ya no sirve: se empieza de cero.
+  const sol = p.nivel && p.nivel.solucion;
+  if (sol) for (let r = 0; r < p.n; r++) for (let c = 0; c < p.n; c++) {
+    const v = g.celdas[r][c];
+    if ((v === 'T' || v === 'R' || v === 'P') && v !== sol[r][c]) return null;
+  }
   for (let r = 0; r < p.n; r++) for (let c = 0; c < p.n; c++) {
     const v = g.celdas[r][c];
     if (p.celdas[r][c].estado === 'dada') continue;

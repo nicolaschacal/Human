@@ -744,6 +744,46 @@ if (process.argv.includes('--replan')) {
   writeFileSync(ARCHIVO, JSON.stringify(datos, null, 1) + '\n');
   console.log(`${n} niveles regenerados, ${renombrados} renombrados, en ${((Date.now() - t0) / 1000).toFixed(1)}s`);
   tablaTamanos(datos);
+} else if (process.argv.includes('--solo')) {
+  // --solo 6-19,10-26: regenera SOLO esos niveles (mismo tamaño y evento), exigiendo una apertura lógica:
+  // las primeras 5 pistas tienen que salir mirando vecinas o un cupo, nunca un "si fuera…". El resto queda igual.
+  const { crearAyuda } = await import('../src/js/pistas.js');
+  const ids = (process.argv[process.argv.indexOf('--solo') + 1] || '').split(',').filter(Boolean);
+  const SIMPLE = new Set(['sandwich', 'lleno', 'justo']);
+  const recorrido = (nv, dias, horas) => {
+    const n = nv.solucion.length, G = Array.from({ length: n }, () => Array(n).fill(''));
+    for (const [r, c, v] of nv.dadas) G[r][c] = v;
+    const A = crearAyuda(nv, dias, horas), tipos = [];
+    for (let s = 0; s < n * n; s++) { const h = A.buscar(G); if (!h) break; tipos.push(h.tipo); G[h.r][h.c] = h.v; }
+    return { abre: tipos.slice(0, 5).every((x) => SIMPLE.has(x)), duros: tipos.filter((x) => !SIMPLE.has(x)).length };
+  };
+  const datos = JSON.parse(readFileSync(ARCHIVO));
+  const usadas = new Set();
+  for (const m of datos.mundos) for (const nv of m.niveles) usadas.add(nv.tamano + nv.solucion.join(''));
+  for (const m of datos.mundos) {
+    const cfg = configMundo(m.id);
+    m.niveles = m.niveles.map((viejo, k) => {
+      if (!ids.includes(viejo.id)) return viejo;
+      const antes = recorrido(viejo, viejo.dias || m.dias, viejo.horas || m.horas);
+      let mejor = null;
+      for (let intento = 100; intento < 400; intento++) {
+        let r; try { r = generarNivel(cfg, k, intento); } catch (e) { continue; }
+        if (!r || r.plan.N !== viejo.tamano || usadas.has(r.plan.N + r.nv.sol.join(''))) continue;
+        const nuevo = aSalida(cfg, r, k, viejo.dificultad);
+        if ((nuevo.evento || '') !== (viejo.evento || '')) continue;
+        const ev = recorrido(nuevo, nuevo.dias || m.dias, nuevo.horas || m.horas);
+        if (!ev.abre || ev.duros < 1) continue; // apertura lógica, pero que siga teniendo su parte difícil
+        const d = Math.abs(ev.duros - antes.duros);
+        if (!mejor || d < mejor.d) mejor = { d, nuevo, ev, r };
+        if (d === 0) break;
+      }
+      if (!mejor) throw new Error(`${viejo.id}: no se encontró reemplazo con buena apertura`);
+      usadas.add(mejor.r.plan.N + mejor.r.nv.sol.join(''));
+      console.log(`  ${viejo.id}: ${viejo.tamano}x${viejo.tamano} reemplazado (difíciles: ${antes.duros} -> ${mejor.ev.duros}, apertura lógica)`);
+      return mejor.nuevo;
+    });
+  }
+  writeFileSync(ARCHIVO, JSON.stringify(datos, null, 1) + '\n');
 } else if (process.argv.includes('--reparar')) {
   const datos = JSON.parse(readFileSync(ARCHIVO));
   const usadas = new Set();

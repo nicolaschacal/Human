@@ -54160,111 +54160,226 @@
       [
        0,
        5,
-       "T"
+       "P"
       ],
       [
        0,
        7,
+       "P"
+      ],
+      [
+       1,
+       5,
        "T"
       ],
       [
+       3,
+       5,
+       "T"
+      ],
+      [
+       4,
+       4,
+       "R"
+      ],
+      [
+       4,
+       7,
+       "P"
+      ],
+      [
+       5,
+       0,
+       "P"
+      ],
+      [
+       5,
        2,
-       1,
-       "P"
-      ],
-      [
-       3,
-       6,
-       "P"
-      ],
-      [
-       4,
-       1,
-       "P"
-      ],
-      [
-       4,
-       5,
-       "P"
-      ],
-      [
-       5,
-       1,
-       "T"
-      ],
-      [
-       5,
-       3,
-       "T"
+       "R"
       ],
       [
        7,
-       1,
-       "T"
+       0,
+       "P"
+      ],
+      [
+       7,
+       4,
+       "R"
+      ],
+      [
+       7,
+       5,
+       "P"
       ]
      ],
      "solucion": [
-      "TRTPRTRT",
-      "PTPTPRTP",
-      "TPRPRPRT",
-      "PTPTPTPR",
-      "RPRPRPTP",
-      "PTPTPRPR",
-      "TRTRTPTP",
-      "RTRTPRPT"
+      "RPTRTPRP",
+      "TRPTPTPR",
+      "PTRPTRTP",
+      "RPTRPTPR",
+      "TRPTRPRP",
+      "PTRPTRTR",
+      "RPTRPTPT",
+      "PTPTRPRP"
      ],
      "cupoFilas": [
       3,
-      1,
-      3,
-      1,
-      3,
-      2,
-      2,
-      3
-     ],
-     "cupoCols": [
       2,
       2,
       3,
-      1,
       3,
       3,
       2,
       2
      ],
+     "cupoCols": [
+      3,
+      2,
+      2,
+      3,
+      2,
+      2,
+      3,
+      3
+     ],
      "pasos": [
       {
-       "r": 1,
-       "c": 7,
+       "r": 3,
+       "c": 4,
        "v": "P",
-       "tipo": "cadena",
-       "porque": "Si acá fuera Reunión, la de las 10h tendría que ser Trabajo, eso arrastra otras 3 y la de las 12h se quedaría sin opción. Trabajo no, porque tiene Trabajo al lado. Queda Pausa."
+       "tipo": "trivial",
+       "porque": "Al lado tiene Trabajo y Reunión, y no se puede repetir: queda Pausa."
+      },
+      {
+       "r": 4,
+       "c": 5,
+       "v": "P",
+       "tipo": "trivial",
+       "porque": "Al lado tiene Trabajo y Reunión, y no se puede repetir: queda Pausa."
+      },
+      {
+       "r": 5,
+       "c": 1,
+       "v": "T",
+       "tipo": "trivial",
+       "porque": "Al lado tiene Reunión y Pausa, y no se puede repetir: queda Trabajo."
+      },
+      {
+       "r": 0,
+       "c": 4,
+       "v": "T",
+       "tipo": "cupo",
+       "porque": "Las 13h ya completaron su cupo de 2 Reuniones: no va otra. Y al lado tiene Pausa: queda Trabajo."
       },
       {
        "r": 1,
-       "c": 6,
-       "v": "T",
-       "tipo": "cadena",
-       "porque": "Si acá fuera Reunión, la de las 10h tendría que ser Trabajo, eso arrastra otras 3 y la de las 12h se quedaría sin opción. Pausa no, porque tiene Pausa al lado. Queda Trabajo."
+       "c": 4,
+       "v": "P",
+       "tipo": "cupo",
+       "porque": "Las 13h ya completaron su cupo de 2 Reuniones: no va otra. Y al lado tiene Trabajo: queda Pausa."
       },
       {
        "r": 2,
+       "c": 4,
+       "v": "T",
+       "tipo": "cupo",
+       "porque": "Las 13h ya completaron su cupo de 2 Reuniones: no va otra. Y al lado tiene Pausa: queda Trabajo."
+      },
+      {
+       "r": 4,
        "c": 6,
        "v": "R",
-       "tipo": "trivial",
-       "porque": "Al lado tiene Trabajo y Pausa, y no se puede repetir: queda Reunión."
+       "tipo": "cadena",
+       "porque": "Si acá fuera Trabajo, la de las 9h tendría que ser Reunión, la de las 10h Reunión y quedarían dos Reuniones pegadas. Pausa no, porque tiene Pausa al lado. Queda Reunión."
       },
       {
-       "r": 2,
-       "c": 7,
+       "r": 3,
+       "c": 6,
+       "v": "P",
+       "tipo": "trivial",
+       "porque": "Al lado tiene Trabajo y Reunión, y no se puede repetir: queda Pausa."
+      },
+      {
+       "r": 5,
+       "c": 5,
+       "v": "R",
+       "tipo": "cupo",
+       "porque": "El sábado necesita 3 Reuniones y ya tiene 1. Faltan 2. Descartamos 3 casillas: o están pegadas a una Reunión o su cupo está completo. Quedan justo 2 lugares: este es uno."
+      },
+      {
+       "r": 6,
+       "c": 5,
+       "v": "T",
+       "tipo": "trivial",
+       "porque": "Al lado tiene Reunión y Pausa, y no se puede repetir: queda Trabajo."
+      },
+      {
+       "r": 6,
+       "c": 4,
+       "v": "P",
+       "tipo": "trivial",
+       "porque": "Al lado tiene Trabajo y Reunión, y no se puede repetir: queda Pausa."
+      },
+      {
+       "r": 5,
+       "c": 4,
+       "v": "T",
+       "tipo": "trivial",
+       "porque": "Al lado tiene Reunión y Pausa, y no se puede repetir: queda Trabajo."
+      },
+      {
+       "r": 5,
+       "c": 3,
+       "v": "P",
+       "tipo": "trivial",
+       "porque": "Al lado tiene Trabajo y Reunión, y no se puede repetir: queda Pausa."
+      },
+      {
+       "r": 4,
+       "c": 3,
        "v": "T",
        "tipo": "trivial",
        "porque": "Al lado tiene Reunión y Pausa, y no se puede repetir: queda Trabajo."
       },
       {
        "r": 3,
-       "c": 7,
+       "c": 3,
+       "v": "R",
+       "tipo": "trivial",
+       "porque": "Al lado tiene Trabajo y Pausa, y no se puede repetir: queda Reunión."
+      },
+      {
+       "r": 2,
+       "c": 3,
+       "v": "P",
+       "tipo": "trivial",
+       "porque": "Al lado tiene Trabajo y Reunión, y no se puede repetir: queda Pausa."
+      },
+      {
+       "r": 4,
+       "c": 2,
+       "v": "P",
+       "tipo": "trivial",
+       "porque": "Al lado tiene Trabajo y Reunión, y no se puede repetir: queda Pausa."
+      },
+      {
+       "r": 3,
+       "c": 2,
+       "v": "T",
+       "tipo": "trivial",
+       "porque": "Al lado tiene Reunión y Pausa, y no se puede repetir: queda Trabajo."
+      },
+      {
+       "r": 2,
+       "c": 2,
+       "v": "R",
+       "tipo": "trivial",
+       "porque": "Al lado tiene Trabajo y Pausa, y no se puede repetir: queda Reunión."
+      },
+      {
+       "r": 4,
+       "c": 1,
        "v": "R",
        "tipo": "trivial",
        "porque": "Al lado tiene Trabajo y Pausa, y no se puede repetir: queda Reunión."
@@ -54272,117 +54387,131 @@
       {
        "r": 3,
        "c": 1,
-       "v": "T",
-       "tipo": "cupo",
-       "porque": "El jueves ya completó su cupo de 1 Reunión: no va otra. Y al lado tiene Pausa: queda Trabajo."
-      },
-      {
-       "r": 3,
-       "c": 0,
-       "v": "P",
-       "tipo": "cupo",
-       "porque": "El jueves ya completó su cupo de 1 Reunión: no va otra. Y al lado tiene Trabajo: queda Pausa."
-      },
-      {
-       "r": 3,
-       "c": 2,
-       "v": "P",
-       "tipo": "cupo",
-       "porque": "El jueves ya completó su cupo de 1 Reunión: no va otra. Y al lado tiene Trabajo: queda Pausa."
-      },
-      {
-       "r": 3,
-       "c": 3,
-       "v": "T",
-       "tipo": "cupo",
-       "porque": "El jueves ya completó su cupo de 1 Reunión: no va otra. Y al lado tiene Pausa: queda Trabajo."
-      },
-      {
-       "r": 3,
-       "c": 4,
-       "v": "P",
-       "tipo": "cupo",
-       "porque": "El jueves ya completó su cupo de 1 Reunión: no va otra. Y al lado tiene Trabajo: queda Pausa."
-      },
-      {
-       "r": 3,
-       "c": 5,
-       "v": "T",
-       "tipo": "cupo",
-       "porque": "El jueves ya completó su cupo de 1 Reunión: no va otra. Y al lado tiene Pausa: queda Trabajo."
-      },
-      {
-       "r": 2,
-       "c": 5,
        "v": "P",
        "tipo": "trivial",
        "porque": "Al lado tiene Trabajo y Reunión, y no se puede repetir: queda Pausa."
       },
       {
-       "r": 1,
-       "c": 5,
+       "r": 2,
+       "c": 1,
+       "v": "T",
+       "tipo": "trivial",
+       "porque": "Al lado tiene Reunión y Pausa, y no se puede repetir: queda Trabajo."
+      },
+      {
+       "r": 4,
+       "c": 0,
+       "v": "T",
+       "tipo": "trivial",
+       "porque": "Al lado tiene Reunión y Pausa, y no se puede repetir: queda Trabajo."
+      },
+      {
+       "r": 3,
+       "c": 0,
        "v": "R",
        "tipo": "trivial",
        "porque": "Al lado tiene Trabajo y Pausa, y no se puede repetir: queda Reunión."
       },
       {
-       "r": 1,
-       "c": 1,
-       "v": "T",
-       "tipo": "cupo",
-       "porque": "El martes ya completó su cupo de 1 Reunión: no va otra. Y al lado tiene Pausa: queda Trabajo."
-      },
-      {
-       "r": 1,
+       "r": 2,
        "c": 0,
        "v": "P",
-       "tipo": "cupo",
-       "porque": "El martes ya completó su cupo de 1 Reunión: no va otra. Y al lado tiene Trabajo: queda Pausa."
+       "tipo": "trivial",
+       "porque": "Al lado tiene Trabajo y Reunión, y no se puede repetir: queda Pausa."
       },
       {
-       "r": 1,
-       "c": 2,
+       "r": 2,
+       "c": 5,
+       "v": "R",
+       "tipo": "cupo",
+       "porque": "Las 14h necesitan 2 Reuniones y ya tienen 1. Falta 1. Queda un solo lugar posible: este."
+      },
+      {
+       "r": 2,
+       "c": 6,
+       "v": "T",
+       "tipo": "trivial",
+       "porque": "Al lado tiene Reunión y Pausa, y no se puede repetir: queda Trabajo."
+      },
+      {
+       "r": 2,
+       "c": 7,
        "v": "P",
        "tipo": "cupo",
-       "porque": "El martes ya completó su cupo de 1 Reunión: no va otra. Y al lado tiene Trabajo: queda Pausa."
+       "porque": "El miércoles ya completó su cupo de 2 Reuniones: no va otra. Y al lado tiene Trabajo: queda Pausa."
       },
       {
-       "r": 1,
-       "c": 3,
-       "v": "T",
+       "r": 3,
+       "c": 7,
+       "v": "R",
        "tipo": "cupo",
-       "porque": "El martes ya completó su cupo de 1 Reunión: no va otra. Y al lado tiene Pausa: queda Trabajo."
+       "porque": "El jueves necesita 3 Reuniones y ya tiene 2. Falta 1. Queda un solo lugar posible: este."
+      },
+      {
+       "r": 5,
+       "c": 7,
+       "v": "R",
+       "tipo": "cupo",
+       "porque": "El sábado necesita 3 Reuniones y ya tiene 2. Falta 1. La casilla de las 15h no puede porque está pegada a la Reunión de las 14h. Queda un solo lugar posible: este."
+      },
+      {
+       "r": 0,
+       "c": 6,
+       "v": "R",
+       "tipo": "cadena",
+       "porque": "Si acá fuera Trabajo, la de las 9h tendría que ser Reunión, la de las 10h Reunión y quedarían dos Reuniones pegadas. Pausa no, porque tiene Pausa al lado. Queda Reunión."
       },
       {
        "r": 1,
-       "c": 4,
+       "c": 6,
        "v": "P",
        "tipo": "trivial",
        "porque": "Al lado tiene Trabajo y Reunión, y no se puede repetir: queda Pausa."
       },
       {
        "r": 0,
-       "c": 4,
+       "c": 3,
+       "v": "R",
+       "tipo": "cadena",
+       "porque": "Si acá fuera Pausa, la de las 9h tendría que ser Reunión, la de las 10h Reunión y quedarían dos Reuniones pegadas. Trabajo no, porque tiene Trabajo al lado. Queda Reunión."
+      },
+      {
+       "r": 1,
+       "c": 3,
+       "v": "T",
+       "tipo": "trivial",
+       "porque": "Al lado tiene Reunión y Pausa, y no se puede repetir: queda Trabajo."
+      },
+      {
+       "r": 1,
+       "c": 2,
+       "v": "P",
+       "tipo": "trivial",
+       "porque": "Al lado tiene Trabajo y Reunión, y no se puede repetir: queda Pausa."
+      },
+      {
+       "r": 0,
+       "c": 2,
+       "v": "T",
+       "tipo": "trivial",
+       "porque": "Al lado tiene Reunión y Pausa, y no se puede repetir: queda Trabajo."
+      },
+      {
+       "r": 1,
+       "c": 1,
        "v": "R",
        "tipo": "trivial",
        "porque": "Al lado tiene Trabajo y Pausa, y no se puede repetir: queda Reunión."
       },
       {
        "r": 0,
-       "c": 3,
+       "c": 1,
        "v": "P",
        "tipo": "trivial",
        "porque": "Al lado tiene Trabajo y Reunión, y no se puede repetir: queda Pausa."
       },
       {
-       "r": 0,
-       "c": 1,
-       "v": "R",
-       "tipo": "cupo",
-       "porque": "Las 10h necesitan 2 Reuniones y todavía no tienen ninguna. Quedan justo 2 lugares: este es uno."
-      },
-      {
-       "r": 0,
+       "r": 1,
        "c": 0,
        "v": "T",
        "tipo": "trivial",
@@ -54390,234 +54519,101 @@
       },
       {
        "r": 0,
-       "c": 2,
-       "v": "T",
-       "tipo": "trivial",
-       "porque": "Al lado tiene Reunión y Pausa, y no se puede repetir: queda Trabajo."
-      },
-      {
-       "r": 0,
-       "c": 6,
+       "c": 0,
        "v": "R",
-       "tipo": "cupo",
-       "porque": "El primer lunes necesita 3 Reuniones y ya tiene 2. Falta 1. Queda un solo lugar posible: este."
-      },
-      {
-       "r": 4,
-       "c": 6,
-       "v": "T",
-       "tipo": "cupo",
-       "porque": "Las 15h ya completaron su cupo de 2 Reuniones: no va otra. Y al lado tiene Pausa: queda Trabajo."
-      },
-      {
-       "r": 4,
-       "c": 7,
-       "v": "P",
        "tipo": "trivial",
-       "porque": "Al lado tiene Trabajo y Reunión, y no se puede repetir: queda Pausa."
-      },
-      {
-       "r": 5,
-       "c": 6,
-       "v": "P",
-       "tipo": "cupo",
-       "porque": "Las 15h ya completaron su cupo de 2 Reuniones: no va otra. Y al lado tiene Trabajo: queda Pausa."
-      },
-      {
-       "r": 6,
-       "c": 6,
-       "v": "T",
-       "tipo": "cupo",
-       "porque": "Las 15h ya completaron su cupo de 2 Reuniones: no va otra. Y al lado tiene Pausa: queda Trabajo."
-      },
-      {
-       "r": 7,
-       "c": 6,
-       "v": "P",
-       "tipo": "cupo",
-       "porque": "Las 15h ya completaron su cupo de 2 Reuniones: no va otra. Y al lado tiene Trabajo: queda Pausa."
+       "porque": "Al lado tiene Trabajo y Pausa, y no se puede repetir: queda Reunión."
       },
       {
        "r": 6,
        "c": 1,
-       "v": "R",
+       "v": "P",
        "tipo": "cupo",
-       "porque": "Las 10h necesitan 2 Reuniones y ya tienen 1. Falta 1. Queda un solo lugar posible: este."
+       "porque": "Las 10h ya completaron su cupo de 2 Reuniones: no va otra. Y al lado tiene Trabajo: queda Pausa."
       },
       {
        "r": 6,
-       "c": 5,
-       "v": "P",
-       "tipo": "cadena",
-       "porque": "Si acá fuera Reunión, les sacaría el lugar a sus vecinas y las 14h no tendrían lugar para sus 3 Reuniones. Trabajo no, porque tiene Trabajo al lado. Queda Pausa."
-      },
-      {
-       "r": 5,
-       "c": 5,
-       "v": "R",
-       "tipo": "cupo",
-       "porque": "Las 14h necesitan 3 Reuniones y ya tienen 1. Faltan 2. Quedan justo 2 lugares: este es uno."
-      },
-      {
-       "r": 5,
-       "c": 4,
-       "v": "P",
+       "c": 2,
+       "v": "T",
        "tipo": "trivial",
-       "porque": "Al lado tiene Trabajo y Reunión, y no se puede repetir: queda Pausa."
+       "porque": "Al lado tiene Reunión y Pausa, y no se puede repetir: queda Trabajo."
+      },
+      {
+       "r": 6,
+       "c": 3,
+       "v": "R",
+       "tipo": "trivial",
+       "porque": "Al lado tiene Trabajo y Pausa, y no se puede repetir: queda Reunión."
       },
       {
        "r": 7,
-       "c": 5,
-       "v": "R",
+       "c": 1,
+       "v": "T",
        "tipo": "cupo",
-       "porque": "Las 14h necesitan 3 Reuniones y ya tienen 2. Falta 1. Queda un solo lugar posible: este."
+       "porque": "Las 10h ya completaron su cupo de 2 Reuniones: no va otra. Y al lado tiene Pausa: queda Trabajo."
       },
       {
-       "r": 4,
+       "r": 7,
+       "c": 2,
+       "v": "P",
+       "tipo": "cupo",
+       "porque": "Las 11h ya completaron su cupo de 2 Reuniones: no va otra. Y al lado tiene Trabajo: queda Pausa."
+      },
+      {
+       "r": 7,
        "c": 3,
-       "v": "P",
-       "tipo": "cadena",
-       "porque": "Si acá fuera Reunión, les sacaría el lugar a sus vecinas y el viernes no tendría lugar para sus 3 Reuniones. Trabajo no, porque tiene Trabajo al lado. Queda Pausa."
-      },
-      {
-       "r": 4,
-       "c": 0,
-       "v": "R",
-       "tipo": "cupo",
-       "porque": "El viernes necesita 3 Reuniones y todavía no tiene ninguna. Quedan justo 3 lugares: este es uno."
-      },
-      {
-       "r": 5,
-       "c": 0,
-       "v": "P",
-       "tipo": "trivial",
-       "porque": "Al lado tiene Trabajo y Reunión, y no se puede repetir: queda Pausa."
-      },
-      {
-       "r": 6,
-       "c": 0,
        "v": "T",
        "tipo": "trivial",
        "porque": "Al lado tiene Reunión y Pausa, y no se puede repetir: queda Trabajo."
       },
       {
-       "r": 4,
-       "c": 2,
-       "v": "R",
-       "tipo": "cupo",
-       "porque": "El viernes necesita 3 Reuniones y ya tiene 1. Faltan 2. Quedan justo 2 lugares: este es uno."
-      },
-      {
-       "r": 5,
-       "c": 2,
-       "v": "P",
-       "tipo": "trivial",
-       "porque": "Al lado tiene Trabajo y Reunión, y no se puede repetir: queda Pausa."
-      },
-      {
-       "r": 6,
-       "c": 2,
-       "v": "T",
-       "tipo": "trivial",
-       "porque": "Al lado tiene Reunión y Pausa, y no se puede repetir: queda Trabajo."
-      },
-      {
-       "r": 2,
-       "c": 2,
-       "v": "R",
-       "tipo": "cupo",
-       "porque": "Las 11h necesitan 3 Reuniones y ya tienen 1. Faltan 2. Quedan justo 2 lugares: este es uno."
-      },
-      {
-       "r": 2,
-       "c": 3,
-       "v": "P",
-       "tipo": "trivial",
-       "porque": "Al lado tiene Trabajo y Reunión, y no se puede repetir: queda Pausa."
-      },
-      {
-       "r": 4,
-       "c": 4,
-       "v": "R",
-       "tipo": "cupo",
-       "porque": "El viernes necesita 3 Reuniones y ya tiene 2. Falta 1. Queda un solo lugar posible: este."
-      },
-      {
-       "r": 5,
+       "r": 1,
        "c": 7,
        "v": "R",
        "tipo": "cupo",
-       "porque": "El sábado necesita 2 Reuniones y ya tiene 1. Falta 1. Queda un solo lugar posible: este."
+       "porque": "El martes necesita 2 Reuniones y ya tiene 1. Falta 1. Queda un solo lugar posible: este."
+      },
+      {
+       "r": 6,
+       "c": 0,
+       "v": "R",
+       "tipo": "cupo",
+       "porque": "Las 9h necesitan 3 Reuniones y ya tienen 2. Falta 1. Queda un solo lugar posible: este."
+      },
+      {
+       "r": 6,
+       "c": 6,
+       "v": "P",
+       "tipo": "cupo",
+       "porque": "El domingo ya completó su cupo de 2 Reuniones: no va otra. Y al lado tiene Trabajo: queda Pausa."
+      },
+      {
+       "r": 5,
+       "c": 6,
+       "v": "T",
+       "tipo": "trivial",
+       "porque": "Al lado tiene Reunión y Pausa, y no se puede repetir: queda Trabajo."
       },
       {
        "r": 6,
        "c": 7,
-       "v": "P",
+       "v": "T",
        "tipo": "trivial",
-       "porque": "Al lado tiene Trabajo y Reunión, y no se puede repetir: queda Pausa."
+       "porque": "Al lado tiene Reunión y Pausa, y no se puede repetir: queda Trabajo."
       },
       {
        "r": 7,
        "c": 7,
-       "v": "T",
-       "tipo": "cupo",
-       "porque": "Las 16h ya completaron su cupo de 2 Reuniones: no va otra. Y al lado tiene Pausa: queda Trabajo."
-      },
-      {
-       "r": 7,
-       "c": 2,
-       "v": "R",
-       "tipo": "cupo",
-       "porque": "Las 11h necesitan 3 Reuniones y ya tienen 2. Falta 1. Queda un solo lugar posible: este."
-      },
-      {
-       "r": 6,
-       "c": 3,
-       "v": "R",
-       "tipo": "cupo",
-       "porque": "Las 12h necesitan 1 Reunión y todavía no tienen ninguna. El segundo lunes no puede porque tiene una Reunión a la izquierda. Queda un solo lugar posible: este."
-      },
-      {
-       "r": 6,
-       "c": 4,
-       "v": "T",
-       "tipo": "trivial",
-       "porque": "Al lado tiene Reunión y Pausa, y no se puede repetir: queda Trabajo."
-      },
-      {
-       "r": 7,
-       "c": 4,
        "v": "P",
-       "tipo": "trivial",
-       "porque": "Al lado tiene Trabajo y Reunión, y no se puede repetir: queda Pausa."
+       "tipo": "cupo",
+       "porque": "Las 16h ya completaron su cupo de 3 Reuniones: no va otra. Y al lado tiene Trabajo: queda Pausa."
       },
       {
        "r": 7,
-       "c": 3,
-       "v": "T",
-       "tipo": "trivial",
-       "porque": "Al lado tiene Reunión y Pausa, y no se puede repetir: queda Trabajo."
-      },
-      {
-       "r": 2,
-       "c": 4,
+       "c": 6,
        "v": "R",
        "tipo": "cupo",
-       "porque": "Las 13h necesitan 3 Reuniones y ya tienen 2. Falta 1. Queda un solo lugar posible: este."
-      },
-      {
-       "r": 2,
-       "c": 0,
-       "v": "T",
-       "tipo": "cupo",
-       "porque": "El miércoles ya completó su cupo de 3 Reuniones: no va otra. Y al lado tiene Pausa: queda Trabajo."
-      },
-      {
-       "r": 7,
-       "c": 0,
-       "v": "R",
-       "tipo": "cupo",
-       "porque": "El segundo lunes necesita 3 Reuniones y ya tiene 2. Falta 1. Queda un solo lugar posible: este."
+       "porque": "El segundo lunes necesita 2 Reuniones y ya tiene 1. Falta 1. Queda un solo lugar posible: este."
       }
      ]
     },
@@ -102579,86 +102575,235 @@
      "dadas": [
       [
        0,
+       1,
+       "P"
+      ],
+      [
+       1,
+       4,
+       "T"
+      ],
+      [
+       1,
+       6,
+       "T"
+      ],
+      [
+       3,
+       3,
+       "T"
+      ],
+      [
+       4,
+       0,
+       "P"
+      ],
+      [
+       4,
        4,
        "P"
       ],
       [
+       6,
        0,
-       6,
-       "T"
-      ],
-      [
-       1,
-       1,
-       "T"
-      ],
-      [
-       3,
-       2,
-       "R"
-      ],
-      [
-       4,
-       2,
-       "T"
-      ],
-      [
-       5,
-       6,
-       "T"
-      ],
-      [
-       6,
-       3,
-       "T"
-      ],
-      [
-       6,
-       5,
-       "T"
+       "P"
       ]
      ],
      "solucion": [
-      "TPTRPRT",
-      "RTPTRTR",
-      "TRTPTPT",
-      "PTRTPRP",
-      "TPTPTPR",
-      "PTPRPRT",
-      "TPRTRTR"
+      "TPTRPTP",
+      "RTRPTRT",
+      "TPTRPTR",
+      "RTRTRPT",
+      "PRPRPRP",
+      "RPTPRPT",
+      "PTRTPRP"
      ],
      "cupoFilas": [
+      1,
+      3,
       2,
       3,
-      1,
+      3,
       2,
-      1,
-      2,
-      3
+      2
      ],
      "cupoCols": [
+      3,
       1,
-      1,
-      2,
-      2,
+      3,
+      3,
       2,
       3,
-      3
+      1
      ],
      "pasos": [
       {
-       "r": 0,
-       "c": 5,
+       "r": 3,
+       "c": 4,
+       "v": "R",
+       "tipo": "trivial",
+       "porque": "Al lado tiene Trabajo y Pausa, y no se puede repetir: queda Reunión."
+      },
+      {
+       "r": 2,
+       "c": 4,
+       "v": "P",
+       "tipo": "trivial",
+       "porque": "Al lado tiene Trabajo y Reunión, y no se puede repetir: queda Pausa."
+      },
+      {
+       "r": 2,
+       "c": 3,
        "v": "R",
        "tipo": "trivial",
        "porque": "Al lado tiene Trabajo y Pausa, y no se puede repetir: queda Reunión."
       },
       {
        "r": 1,
+       "c": 3,
+       "v": "P",
+       "tipo": "trivial",
+       "porque": "Al lado tiene Trabajo y Reunión, y no se puede repetir: queda Pausa."
+      },
+      {
+       "r": 4,
+       "c": 3,
+       "v": "R",
+       "tipo": "trivial",
+       "porque": "Al lado tiene Trabajo y Pausa, y no se puede repetir: queda Reunión."
+      },
+      {
+       "r": 1,
+       "c": 1,
+       "v": "T",
+       "tipo": "cadena",
+       "porque": "Si acá fuera Reunión, les sacaría el lugar a sus vecinas y el martes no tendría lugar para sus 3 Reuniones. Pausa no, porque tiene Pausa al lado. Queda Trabajo."
+      },
+      {
+       "r": 1,
        "c": 2,
+       "v": "R",
+       "tipo": "trivial",
+       "porque": "Al lado tiene Trabajo y Pausa, y no se puede repetir: queda Reunión."
+      },
+      {
+       "r": 0,
+       "c": 2,
+       "v": "T",
+       "tipo": "trivial",
+       "porque": "Al lado tiene Reunión y Pausa, y no se puede repetir: queda Trabajo."
+      },
+      {
+       "r": 0,
+       "c": 3,
+       "v": "R",
+       "tipo": "trivial",
+       "porque": "Al lado tiene Trabajo y Pausa, y no se puede repetir: queda Reunión."
+      },
+      {
+       "r": 0,
+       "c": 4,
+       "v": "P",
+       "tipo": "trivial",
+       "porque": "Al lado tiene Trabajo y Reunión, y no se puede repetir: queda Pausa."
+      },
+      {
+       "r": 0,
+       "c": 0,
+       "v": "T",
+       "tipo": "cupo",
+       "porque": "El lunes ya completó su cupo de 1 Reunión: no va otra. Y al lado tiene Pausa: queda Trabajo."
+      },
+      {
+       "r": 0,
+       "c": 5,
+       "v": "T",
+       "tipo": "cupo",
+       "porque": "El lunes ya completó su cupo de 1 Reunión: no va otra. Y al lado tiene Pausa: queda Trabajo."
+      },
+      {
+       "r": 0,
+       "c": 6,
+       "v": "P",
+       "tipo": "cupo",
+       "porque": "El lunes ya completó su cupo de 1 Reunión: no va otra. Y al lado tiene Trabajo: queda Pausa."
+      },
+      {
+       "r": 1,
+       "c": 0,
+       "v": "R",
+       "tipo": "cupo",
+       "porque": "El martes necesita 3 Reuniones y ya tiene 1. Faltan 2. Quedan justo 2 lugares: este es uno."
+      },
+      {
+       "r": 1,
+       "c": 5,
+       "v": "R",
+       "tipo": "cupo",
+       "porque": "El martes necesita 3 Reuniones y ya tiene 2. Falta 1. Queda un solo lugar posible: este."
+      },
+      {
+       "r": 2,
+       "c": 5,
+       "v": "T",
+       "tipo": "trivial",
+       "porque": "Al lado tiene Reunión y Pausa, y no se puede repetir: queda Trabajo."
+      },
+      {
+       "r": 3,
+       "c": 5,
+       "v": "P",
+       "tipo": "trivial",
+       "porque": "Al lado tiene Trabajo y Reunión, y no se puede repetir: queda Pausa."
+      },
+      {
+       "r": 3,
+       "c": 0,
+       "v": "R",
+       "tipo": "cupo",
+       "porque": "Las 9h necesitan 3 Reuniones y ya tienen 1. Faltan 2. El miércoles no puede porque está pegado a la Reunión del martes. Quedan justo 2 lugares: este es uno."
+      },
+      {
+       "r": 5,
+       "c": 0,
+       "v": "R",
+       "tipo": "cupo",
+       "porque": "Las 9h necesitan 3 Reuniones y ya tienen 2. Falta 1. El miércoles no puede porque está pegado a la Reunión del martes. Queda un solo lugar posible: este."
+      },
+      {
+       "r": 5,
+       "c": 1,
        "v": "P",
        "tipo": "cadena",
-       "porque": "Si acá fuera Reunión, la del sábado tendría que ser Pausa, la del domingo Pausa y quedarían dos Pausas pegadas. Trabajo no, porque tiene Trabajo al lado. Queda Pausa."
+       "porque": "Si acá fuera Trabajo, la de arriba tendría que ser Reunión, la de abajo Reunión y las 10h se pasarían de su cupo. Reunión no, porque tiene Reunión al lado. Queda Pausa."
+      },
+      {
+       "r": 4,
+       "c": 5,
+       "v": "R",
+       "tipo": "cadena",
+       "porque": "Si acá fuera Trabajo, la de abajo tendría que ser Reunión, la del domingo Reunión y quedarían dos Reuniones pegadas. Pausa no, porque tiene Pausa al lado. Queda Reunión."
+      },
+      {
+       "r": 4,
+       "c": 1,
+       "v": "R",
+       "tipo": "cupo",
+       "porque": "El viernes necesita 3 Reuniones y ya tiene 2. Falta 1. Descartamos 2 casillas: o están pegadas a una Reunión o su cupo está completo. Queda un solo lugar posible: este."
+      },
+      {
+       "r": 2,
+       "c": 1,
+       "v": "P",
+       "tipo": "cupo",
+       "porque": "Las 10h ya completaron su cupo de 1 Reunión: no va otra. Y al lado tiene Trabajo: queda Pausa."
+      },
+      {
+       "r": 2,
+       "c": 0,
+       "v": "T",
+       "tipo": "trivial",
+       "porque": "Al lado tiene Reunión y Pausa, y no se puede repetir: queda Trabajo."
       },
       {
        "r": 2,
@@ -102668,270 +102813,123 @@
        "porque": "Al lado tiene Reunión y Pausa, y no se puede repetir: queda Trabajo."
       },
       {
-       "r": 0,
-       "c": 2,
-       "v": "T",
-       "tipo": "cadena",
-       "porque": "Si acá fuera Reunión, la del sábado tendría que ser Pausa, la del domingo Pausa y quedarían dos Pausas pegadas. Pausa no, porque tiene Pausa al lado. Queda Trabajo."
-      },
-      {
-       "r": 0,
-       "c": 3,
-       "v": "R",
-       "tipo": "trivial",
-       "porque": "Al lado tiene Trabajo y Pausa, y no se puede repetir: queda Reunión."
-      },
-      {
-       "r": 1,
-       "c": 3,
+       "r": 3,
+       "c": 1,
        "v": "T",
        "tipo": "trivial",
        "porque": "Al lado tiene Reunión y Pausa, y no se puede repetir: queda Trabajo."
       },
       {
-       "r": 1,
-       "c": 4,
-       "v": "R",
-       "tipo": "trivial",
-       "porque": "Al lado tiene Trabajo y Pausa, y no se puede repetir: queda Reunión."
-      },
-      {
-       "r": 0,
+       "r": 6,
        "c": 1,
-       "v": "P",
-       "tipo": "cupo",
-       "porque": "El lunes ya completó su cupo de 2 Reuniones: no va otra. Y al lado tiene Trabajo: queda Pausa."
-      },
-      {
-       "r": 0,
-       "c": 0,
        "v": "T",
        "tipo": "cupo",
-       "porque": "El lunes ya completó su cupo de 2 Reuniones: no va otra. Y al lado tiene Pausa: queda Trabajo."
+       "porque": "Las 10h ya completaron su cupo de 1 Reunión: no va otra. Y al lado tiene Pausa: queda Trabajo."
       },
       {
-       "r": 1,
-       "c": 0,
-       "v": "R",
-       "tipo": "cupo",
-       "porque": "El martes necesita 3 Reuniones y ya tiene 1. Faltan 2. La casilla de las 14h no puede porque está pegada a la Reunión de las 13h. Quedan justo 2 lugares: este es uno."
-      },
-      {
-       "r": 1,
+       "r": 2,
        "c": 6,
        "v": "R",
        "tipo": "cupo",
-       "porque": "El martes necesita 3 Reuniones y ya tiene 2. Falta 1. La casilla de las 14h no puede porque está pegada a la Reunión de las 13h. Queda un solo lugar posible: este."
+       "porque": "El miércoles necesita 2 Reuniones y ya tiene 1. Falta 1. Queda un solo lugar posible: este."
       },
       {
-       "r": 2,
-       "c": 3,
-       "v": "P",
-       "tipo": "cadena",
-       "porque": "Si acá fuera Reunión, la del viernes tendría que ser Pausa, la del sábado Pausa y quedarían dos Pausas pegadas. Trabajo no, porque tiene Trabajo al lado. Queda Pausa."
-      },
-      {
-       "r": 2,
-       "c": 4,
+       "r": 3,
+       "c": 6,
        "v": "T",
        "tipo": "trivial",
        "porque": "Al lado tiene Reunión y Pausa, y no se puede repetir: queda Trabajo."
-      },
-      {
-       "r": 3,
-       "c": 3,
-       "v": "T",
-       "tipo": "trivial",
-       "porque": "Al lado tiene Reunión y Pausa, y no se puede repetir: queda Trabajo."
-      },
-      {
-       "r": 3,
-       "c": 1,
-       "v": "T",
-       "tipo": "cadena",
-       "porque": "Si acá fuera Pausa, la de arriba tendría que ser Reunión, la de abajo Reunión y las 10h se pasarían de su cupo. Reunión no, porque tiene Reunión al lado. Queda Trabajo."
-      },
-      {
-       "r": 3,
-       "c": 0,
-       "v": "P",
-       "tipo": "cupo",
-       "porque": "Las 9h ya completaron su cupo de 1 Reunión: no va otra. Y al lado tiene Trabajo: queda Pausa."
-      },
-      {
-       "r": 2,
-       "c": 0,
-       "v": "T",
-       "tipo": "trivial",
-       "porque": "Al lado tiene Reunión y Pausa, y no se puede repetir: queda Trabajo."
-      },
-      {
-       "r": 4,
-       "c": 0,
-       "v": "T",
-       "tipo": "cupo",
-       "porque": "Las 9h ya completaron su cupo de 1 Reunión: no va otra. Y al lado tiene Pausa: queda Trabajo."
-      },
-      {
-       "r": 5,
-       "c": 0,
-       "v": "P",
-       "tipo": "cupo",
-       "porque": "Las 9h ya completaron su cupo de 1 Reunión: no va otra. Y al lado tiene Trabajo: queda Pausa."
-      },
-      {
-       "r": 6,
-       "c": 0,
-       "v": "T",
-       "tipo": "cupo",
-       "porque": "Las 9h ya completaron su cupo de 1 Reunión: no va otra. Y al lado tiene Pausa: queda Trabajo."
-      },
-      {
-       "r": 6,
-       "c": 4,
-       "v": "R",
-       "tipo": "cadena",
-       "porque": "Si acá fuera Pausa, la de las 10h tendría que ser Reunión, la de las 11h Reunión y quedarían dos Reuniones pegadas. Trabajo no, porque tiene Trabajo al lado. Queda Reunión."
-      },
-      {
-       "r": 3,
-       "c": 4,
-       "v": "P",
-       "tipo": "cupo",
-       "porque": "Las 13h ya completaron su cupo de 2 Reuniones: no va otra. Y al lado tiene Trabajo: queda Pausa."
-      },
-      {
-       "r": 4,
-       "c": 4,
-       "v": "T",
-       "tipo": "cupo",
-       "porque": "Las 13h ya completaron su cupo de 2 Reuniones: no va otra. Y al lado tiene Pausa: queda Trabajo."
-      },
-      {
-       "r": 5,
-       "c": 4,
-       "v": "P",
-       "tipo": "trivial",
-       "porque": "Al lado tiene Trabajo y Reunión, y no se puede repetir: queda Pausa."
-      },
-      {
-       "r": 5,
-       "c": 3,
-       "v": "R",
-       "tipo": "trivial",
-       "porque": "Al lado tiene Trabajo y Pausa, y no se puede repetir: queda Reunión."
-      },
-      {
-       "r": 4,
-       "c": 3,
-       "v": "P",
-       "tipo": "trivial",
-       "porque": "Al lado tiene Trabajo y Reunión, y no se puede repetir: queda Pausa."
-      },
-      {
-       "r": 5,
-       "c": 2,
-       "v": "P",
-       "tipo": "trivial",
-       "porque": "Al lado tiene Trabajo y Reunión, y no se puede repetir: queda Pausa."
-      },
-      {
-       "r": 5,
-       "c": 5,
-       "v": "R",
-       "tipo": "trivial",
-       "porque": "Al lado tiene Trabajo y Pausa, y no se puede repetir: queda Reunión."
-      },
-      {
-       "r": 4,
-       "c": 5,
-       "v": "P",
-       "tipo": "trivial",
-       "porque": "Al lado tiene Trabajo y Reunión, y no se puede repetir: queda Pausa."
       },
       {
        "r": 4,
        "c": 6,
-       "v": "R",
-       "tipo": "trivial",
-       "porque": "Al lado tiene Trabajo y Pausa, y no se puede repetir: queda Reunión."
-      },
-      {
-       "r": 6,
-       "c": 2,
-       "v": "R",
-       "tipo": "trivial",
-       "porque": "Al lado tiene Trabajo y Pausa, y no se puede repetir: queda Reunión."
-      },
-      {
-       "r": 6,
-       "c": 1,
        "v": "P",
        "tipo": "trivial",
        "porque": "Al lado tiene Trabajo y Reunión, y no se puede repetir: queda Pausa."
       },
       {
-       "r": 4,
-       "c": 1,
-       "v": "P",
+       "r": 5,
+       "c": 6,
+       "v": "T",
        "tipo": "cupo",
-       "porque": "El viernes ya completó su cupo de 1 Reunión: no va otra. Y al lado tiene Trabajo: queda Pausa."
+       "porque": "Las 15h ya completaron su cupo de 1 Reunión: no va otra. Y al lado tiene Pausa: queda Trabajo."
       },
       {
        "r": 5,
-       "c": 1,
+       "c": 5,
+       "v": "P",
+       "tipo": "trivial",
+       "porque": "Al lado tiene Trabajo y Reunión, y no se puede repetir: queda Pausa."
+      },
+      {
+       "r": 6,
+       "c": 6,
+       "v": "P",
+       "tipo": "cupo",
+       "porque": "Las 15h ya completaron su cupo de 1 Reunión: no va otra. Y al lado tiene Trabajo: queda Pausa."
+      },
+      {
+       "r": 3,
+       "c": 2,
+       "v": "R",
+       "tipo": "cupo",
+       "porque": "El jueves necesita 3 Reuniones y ya tiene 2. Falta 1. Queda un solo lugar posible: este."
+      },
+      {
+       "r": 6,
+       "c": 5,
+       "v": "R",
+       "tipo": "cupo",
+       "porque": "Las 14h necesitan 3 Reuniones y ya tienen 2. Falta 1. Queda un solo lugar posible: este."
+      },
+      {
+       "r": 5,
+       "c": 4,
+       "v": "R",
+       "tipo": "cupo",
+       "porque": "Las 13h necesitan 2 Reuniones y ya tienen 1. Falta 1. El domingo no puede porque tiene una Reunión a la derecha. Queda un solo lugar posible: este."
+      },
+      {
+       "r": 5,
+       "c": 2,
        "v": "T",
        "tipo": "cupo",
        "porque": "El sábado ya completó su cupo de 2 Reuniones: no va otra. Y al lado tiene Pausa: queda Trabajo."
       },
       {
-       "r": 2,
-       "c": 1,
-       "v": "R",
-       "tipo": "cupo",
-       "porque": "Las 10h necesitan 1 Reunión y todavía no tienen ninguna. Queda un solo lugar posible: este."
-      },
-      {
-       "r": 2,
-       "c": 5,
-       "v": "P",
-       "tipo": "cupo",
-       "porque": "El miércoles ya completó su cupo de 1 Reunión: no va otra. Y al lado tiene Trabajo: queda Pausa."
-      },
-      {
-       "r": 1,
-       "c": 5,
-       "v": "T",
-       "tipo": "trivial",
-       "porque": "Al lado tiene Reunión y Pausa, y no se puede repetir: queda Trabajo."
-      },
-      {
-       "r": 2,
-       "c": 6,
-       "v": "T",
-       "tipo": "trivial",
-       "porque": "Al lado tiene Reunión y Pausa, y no se puede repetir: queda Trabajo."
-      },
-      {
-       "r": 3,
-       "c": 6,
+       "r": 4,
+       "c": 2,
        "v": "P",
        "tipo": "trivial",
        "porque": "Al lado tiene Trabajo y Reunión, y no se puede repetir: queda Pausa."
       },
       {
-       "r": 3,
-       "c": 5,
-       "v": "R",
-       "tipo": "cupo",
-       "porque": "El jueves necesita 2 Reuniones y ya tiene 1. Falta 1. Queda un solo lugar posible: este."
+       "r": 5,
+       "c": 3,
+       "v": "P",
+       "tipo": "trivial",
+       "porque": "Al lado tiene Trabajo y Reunión, y no se puede repetir: queda Pausa."
       },
       {
        "r": 6,
-       "c": 6,
+       "c": 3,
+       "v": "T",
+       "tipo": "cupo",
+       "porque": "Las 12h ya completaron su cupo de 3 Reuniones: no va otra. Y al lado tiene Pausa: queda Trabajo."
+      },
+      {
+       "r": 6,
+       "c": 4,
+       "v": "P",
+       "tipo": "trivial",
+       "porque": "Al lado tiene Trabajo y Reunión, y no se puede repetir: queda Pausa."
+      },
+      {
+       "r": 6,
+       "c": 2,
        "v": "R",
        "tipo": "cupo",
-       "porque": "El domingo necesita 3 Reuniones y ya tiene 2. Falta 1. Queda un solo lugar posible: este."
+       "porque": "El domingo necesita 2 Reuniones y ya tiene 1. Falta 1. Queda un solo lugar posible: este."
       }
      ]
     },

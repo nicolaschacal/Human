@@ -408,6 +408,40 @@ button:focus-visible { outline: 3px solid var(--R); outline-offset: 2px; }
 .celda.destella::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 25%, rgba(255,255,255,.75) 50%, transparent 75%); transform: translate3d(-120%,0,0); animation: barrido .55s ease-out var(--sd, 0ms) both; pointer-events: none; }
 @keyframes barrido { to { transform: translate3d(120%,0,0); } }
 .cupo.salta { animation: pop .45s var(--resorte); }
+/* ---------- Días con plazo de entrega (año 2) ---------- */
+/* Aro amarillo alrededor del cupo que se vacía (--p), relojito arriba a la izquierda; al entregar, candado. */
+.tablero { position: relative; }
+.cupo { position: relative; }
+.cupo.plazo::before { content: ''; position: absolute; inset: -4px; border-radius: 50%; background: conic-gradient(var(--maia) calc(var(--p, 100) * 1%), var(--linea) 0); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px)); mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px)); pointer-events: none; }
+.cab.urge .cupo.plazo::before { background: conic-gradient(var(--error) calc(var(--p, 100) * 1%), var(--linea) 0); }
+.cab.urge .cupo-marca.reloj { animation: tiembla .5s ease-in-out infinite; }
+.cupo-marca { position: absolute; left: -7px; top: -7px; width: 15px; height: 15px; border-radius: 8px; display: none; align-items: center; justify-content: center; }
+.cupo-marca svg { width: 9px; height: 9px; }
+.cupo-marca.reloj { display: flex; background: var(--maia); color: var(--tinta); box-shadow: 0 1.5px 0 var(--maia-osc); animation: pop .35s var(--resorte); }
+.cupo-marca.candado { display: flex; left: auto; top: auto; right: -7px; bottom: -6px; background: var(--tinta); color: #FFF; animation: pop .35s var(--resorte); }
+.cab.con-plazo .cab-txt { color: var(--tinta); }
+.celda.en-plazo:not([data-v]) { box-shadow: inset 0 0 0 2.5px rgba(255,200,61,.75); }
+.celda.desarma { z-index: 2; animation: desarma .42s ease-in var(--sd, 0ms) both; }
+@keyframes desarma { 0% { transform: none; opacity: 1; } 30% { transform: translate3d(0,-4px,0) rotate(-4deg) scale(1.06); } 100% { transform: translate3d(0,18px,0) rotate(10deg) scale(.6); opacity: 0; } }
+.sello-linea { position: absolute; z-index: 5; pointer-events: none; font-weight: 900; font-size: 14px; letter-spacing: .14em; color: var(--T-osc); background: var(--papel); border: 3px solid var(--T-osc); border-radius: 10px; padding: 4px 12px; white-space: nowrap; animation: pop .45s var(--resorte), sello-sale .4s ease-in 1.7s forwards; }
+@keyframes sello-sale { to { opacity: 0; transform: scale(.92); } }
+/* Política de entregas (onboarding del año 2): la columna del día (nombre + cupo con aro) alineada con las fichas */
+.pol-cab { display: flex; flex-direction: column; align-items: center; gap: 6px; flex-shrink: 0; min-width: 40px; }
+.pol-cab b { font-size: 14px; font-weight: 900; color: var(--gris); }
+.pol-cab b.con { color: var(--tinta); }
+.pol-cupo { position: relative; background: var(--vacia); color: var(--tinta); }
+.ejemplo.bien .pol-cupo { background: var(--T); color: #FFF; }
+.pol-cupo.plazo::before { content: ''; position: absolute; inset: -5px; border-radius: 50%; background: conic-gradient(var(--maia) calc(var(--p, 100) * 1%), #DDDCE6 0); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3.5px), #000 calc(100% - 3px)); mask: radial-gradient(farthest-side, transparent calc(100% - 3.5px), #000 calc(100% - 3px)); }
+.pol-cupo .cupo-marca { width: 18px; height: 18px; left: -8px; top: -8px; border-radius: 9px; }
+.pol-cupo .cupo-marca.candado { left: auto; top: auto; right: -8px; bottom: -7px; }
+.pol-cupo .cupo-marca svg { width: 11px; height: 11px; }
+.pol-fila { align-items: center; gap: 8px; }
+.ficha.pol-libre { box-shadow: inset 0 0 0 3px rgba(255,200,61,.8) !important; }
+.pol-cae { opacity: .35; transform: translate3d(0,10px,0) rotate(9deg) scale(.85); animation: none; }
+/* Calendario: agenda con plazo (relojito en la esquina, mientras no está hecha) */
+.cal-reloj { position: absolute; right: -5px; top: -5px; width: 20px; height: 20px; border-radius: 10px; background: var(--maia); color: var(--tinta); display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 0 var(--maia-osc); z-index: 2; pointer-events: none; }
+.cal-reloj svg { width: 12px; height: 12px; }
+
 /* Tablero completo: ola diagonal (salto + brillo) antes de la victoria */
 .tablero.ganado .celda { overflow: hidden; animation: ola .55s var(--resorte) both; animation-delay: calc(var(--d) * 45ms); }
 .tablero.ganado .celda::after { content: ''; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 25%, rgba(255,255,255,.7) 50%, transparent 75%); transform: translate3d(-120%,0,0); animation: barrido .5s ease-out both; animation-delay: calc(var(--d) * 45ms + 120ms); pointer-events: none; }
@@ -485,6 +519,7 @@ button:focus-visible { outline: 3px solid var(--R); outline-offset: 2px; }
 .dia-hoy { background: var(--maia); box-shadow: inset 0 -3px 0 var(--maia-osc); animation: pop .45s cubic-bezier(.3,1.4,.5,1) both, aro 1.6s 1s ease-in-out infinite; }
 .dia-pendiente { background: var(--papel); box-shadow: inset 0 0 0 2px var(--maia); }
 .dia-ausente { background: #DDDCE6; color: var(--gris-2); }
+.dia-franco { background: #E8F8F3; color: var(--T-osc); box-shadow: inset 0 0 0 2px var(--T); } /* día cubierto con un franco */
 .dia-sinregistro { background: transparent; color: #B5B8CC; box-shadow: inset 0 0 0 2px #ECEBF2; }
 .dia-futuro { background: var(--papel); color: #A3A6BD; box-shadow: inset 0 0 0 2px #E4E3EC; }
 .asistencia-ley { display: flex; gap: 14px; justify-content: center; font-size: 12px; font-weight: 800; color: var(--gris); }
@@ -757,6 +792,9 @@ button:focus-visible { outline: 3px solid var(--R); outline-offset: 2px; }
 .boton-google { background: #FFF; color: var(--tinta); box-shadow: inset 0 0 0 2px var(--linea), inset 0 -4px 0 var(--linea); height: 56px; letter-spacing: 0; }
 .boton-apple svg, .boton-google svg { width: 22px; height: 22px; }
 .boton-apple:disabled, .boton-google:disabled { opacity: .6; }
+/* Prueba web terminada: botones de tienda (apagados mientras la app no está publicada) */
+.boton-tienda { width: 100%; background: var(--tinta); color: #FFF; box-shadow: inset 0 -4px 0 #000; height: 56px; letter-spacing: 0; margin-bottom: 10px; gap: 10px; text-decoration: none; }
+.boton-tienda:disabled { opacity: 1; background: #ECEBF3; color: var(--tinta); box-shadow: inset 0 0 0 2px var(--linea); cursor: default; }
 .guardar-eliminar { align-self: center; margin-top: 20px; border: 0; background: none; padding: 4px 8px; font-size: 14px; font-weight: 800; color: #C8353C; text-decoration: underline; text-underline-offset: 3px; transition: transform .38s var(--resorte); }
 .guardar-eliminar:active { transform: scale(.94); transition-duration: .06s; }
 .guardar-nota { margin: 6px 0 0; font-size: 12px; font-weight: 700; color: #A3A6BD; }
@@ -1229,12 +1267,13 @@ button:focus-visible { outline: 3px solid var(--R); outline-offset: 2px; }
 .ce-piso { position: relative; width: 96px; height: 96px; border-radius: 26px; overflow: hidden; }
 .ce-piso.viejo { width: 70px; height: 70px; border-radius: 20px; filter: grayscale(.8) opacity(.6); }
 .ce-piso.nuevo { box-shadow: 0 0 0 4px #FFF, 0 0 0 7px var(--maia); }
+.ce-barra.corta i { background: var(--R); }
 .ce-flecha { color: var(--gris); display: flex; } .ce-flecha svg { width: 26px; height: 26px; }
 .ce-meta { width: 100%; max-width: 320px; }
 .ce-meta-num { display: flex; align-items: baseline; justify-content: center; gap: 6px; }
 .ce-meta-num b { font-size: 32px; font-weight: 900; } .ce-meta-num span { font-size: 16px; font-weight: 800; color: var(--gris); }
 .ce-barra { height: 14px; border-radius: 7px; background: var(--linea); overflow: hidden; margin-top: 6px; }
-.ce-barra i { display: block; height: 100%; width: 100%; border-radius: 7px; background: var(--T); animation: ce-llena 1.1s .3s var(--sale) both; }
+.ce-barra i { display: block; height: 100%; width: var(--pct, 100%); border-radius: 7px; background: var(--T); animation: ce-llena 1.1s .3s var(--sale) both; }
 @keyframes ce-llena { from { width: 0; } }
 .podio { display: flex; align-items: flex-end; justify-content: center; gap: 8px; width: 100%; margin: 18px 0 4px; }
 .podio-col { flex: 1; max-width: 112px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
@@ -1242,8 +1281,8 @@ button:focus-visible { outline: 3px solid var(--R); outline-offset: 2px; }
 .podio-nom { font-size: 14px; font-weight: 900; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .podio-pts { font-size: 12px; font-weight: 800; color: var(--gris); margin-bottom: 6px; }
 .podio-bloque { width: 100%; border-radius: 14px 14px 6px 6px; background: var(--R); color: #FFF; font-size: 26px; font-weight: 900; display: flex; align-items: flex-start; justify-content: center; padding-top: 8px; box-sizing: border-box; box-shadow: inset 0 -5px 0 var(--R-osc); }
-.podio-col:nth-child(2) .podio-bloque { background: var(--maia); color: var(--tinta); box-shadow: inset 0 -5px 0 var(--maia-osc); }
-.podio-col:nth-child(3) .podio-bloque { background: var(--P); box-shadow: inset 0 -5px 0 var(--P-osc); }
+.podio-col.l1 .podio-bloque { background: var(--maia); color: var(--tinta); box-shadow: inset 0 -5px 0 var(--maia-osc); }
+.podio-col.l3 .podio-bloque { background: var(--P); box-shadow: inset 0 -5px 0 var(--P-osc); }
 .ce-premios { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
 .ce-premio { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 20px; background: var(--niebla); }
 .ce-premio-arte { position: relative; flex: none; width: 52px; height: 52px; display: flex; align-items: center; justify-content: center; }

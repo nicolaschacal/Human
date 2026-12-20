@@ -38,7 +38,9 @@ const COLORES = ['#1FB59A', '#8B6CF6', '#FF8A5B', '#1E2140', '#F0AE1F', '#4A4F6E
 // ---------- Puntos de una partida (pura; el servidor la recalcula) ----------
 const BASE = { 5: 100, 6: 150, 7: 220, 8: 300, 9: 400, 10: 500 };
 let ultimoDesglose = null; // lo último que calculó la UI: registrarPuntos lo manda al servidor
-export function calcularPuntos({ tamano, sellos, seg, fallos = 0, pistas = 0, mult = 1 }) {
+// plazos: días u horas con plazo entregados a tiempo (año 2). +50 cada uno; el servidor lo topea con los del nivel.
+export const BONO_PLAZO = 50;
+export function calcularPuntos({ tamano, sellos, seg, fallos = 0, pistas = 0, mult = 1, plazos = 0 }) {
   const base = BASE[tamano] || 100 + (tamano - 5) * 100;
   const objetivo = tamano * tamano * 3; // segundos "esperados"
   const lineas = [];
@@ -48,10 +50,11 @@ export function calcularPuntos({ tamano, sellos, seg, fallos = 0, pistas = 0, mu
   lineas.push({ clave: 'tiempo', texto: `Tiempo ${Math.floor(seg / 60)}:${String(seg % 60).padStart(2, '0')}`, valor: Math.round(base * 0.5 * vel) });
   lineas.push({ clave: 'errores', texto: `Errores ×${fallos}`, valor: -Math.round(base * 0.1) * fallos });
   lineas.push({ clave: 'pistas', texto: `Pistas ×${pistas}`, valor: -Math.round(base * 0.2) * pistas });
+  if (plazos > 0) lineas.push({ clave: 'plazos', texto: `Plazos ×${plazos}`, valor: BONO_PLAZO * plazos });
   const suma = lineas.reduce((s, l) => s + l.valor, 0);
   const m = mult === 2 ? 2 : 1; // ×2 solo en la evaluación de desempeño (el servidor lo decide por el nivel)
   const total = Math.max(Math.round(base * 0.1), suma) * m;
-  ultimoDesglose = { tamano, sellos, seg, fallos, pistas, total };
+  ultimoDesglose = { tamano, sellos, seg, fallos, pistas, plazos, total };
   return { lineas, total, mult: m };
 }
 
@@ -72,9 +75,14 @@ export const CARGOS = [
 ];
 export const PUESTOS = CARGOS.map(c => c.id);
 export const cargoPorId = id => CARGOS.find(c => c.id === id) || null;
-// Puntos por persona que juega esa semana; la meta crece con el nivel. Con menos de 2 personas activas no hay meta.
-export const metaPorPersona = nivel => 2000 + 500 * Math.max(0, nivel);
-export const metaOficina = (nivel, activos) => metaPorPersona(nivel) * Math.max(2, activos);
+// Meta semanal de la oficina: queda fija desde el lunes (no depende de cuántos jugaron hasta ahora).
+// Es lo más alto entre: puntos por persona de la oficina (crece con el piso) y el 90 % de lo que hizo la oficina la
+// semana anterior. Así no se cumple el primer día y se adapta sola: si una semana no llegan, la siguiente baja.
+// Con menos de 2 personas activas en la semana no hay meta (no se puede subir de piso).
+export const metaPorPersona = nivel => 3000 + 1000 * Math.max(0, nivel);
+export const FACTOR_SEMANA_ANTERIOR = 0.9;
+export const metaOficina = (nivel, miembros, totalAnterior = 0) =>
+  Math.ceil(Math.max(metaPorPersona(nivel) * Math.max(2, miembros), FACTOR_SEMANA_ANTERIOR * (totalAnterior || 0)) / 500) * 500;
 
 // ---------- Semana laboral: lunes 00:00 America/Montevideo (UTC−3 fijo, sin horario de verano) ----------
 const OFFSET = 3 * 36e5;
@@ -317,7 +325,7 @@ export async function obtenerLiga() {
 export async function registrarPuntos(nivelId, puntos, desglose, ficha = null) {
   const dz = desglose || (ultimoDesglose && ultimoDesglose.total === puntos ? ultimoDesglose : null);
   const s = semanaDe();
-  const partida = { nivelId, semana: s.id, ...(ficha ? { ficha } : {}), ...(dz ? { tamano: dz.tamano, sellos: dz.sellos, seg: dz.seg, fallos: dz.fallos, pistas: dz.pistas } : {}) };
+  const partida = { nivelId, semana: s.id, ...(ficha ? { ficha } : {}), ...(dz ? { tamano: dz.tamano, sellos: dz.sellos, seg: dz.seg, fallos: dz.fallos, pistas: dz.pistas, plazos: dz.plazos || 0 } : {}) };
   // Mejor puntaje por agenda en la semana (igual que el servidor): sirve para la tabla sin red.
   const d0 = leer();
   if (!d0.mejores || d0.mejores.semana !== s.id) d0.mejores = { semana: s.id, niveles: {} };

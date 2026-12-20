@@ -12,7 +12,8 @@ import { oficinaCache, tieneEquipo, esUltimoNivel, obtenerOficina, unirseOficina
 import {
   estrellasDe, registrarVictoria, tutorialVisto, marcarTutorial, inicioVisto, marcarInicio, memoVisto, marcarMemo,
   mundoDesbloqueado, nivelDesbloqueado, siguientePendiente, sumarKPI, kpiTotal,
-  registrarDia, rachaDias, mejorRacha, calendarioAsistencia, presenteHoy, primerDia, agendasGanadas, diasPresentes, ultimos7 } from './progreso.js';
+  registrarDia, rachaDias, mejorRacha, calendarioAsistencia, presenteHoy, primerDia, agendasGanadas, diasPresentes, ultimos7,
+  mundoCompleto, aplicarFrancos, sumarFrancos, hitosGanados, hitoPendiente, ganarHito, hitoVisto, plazosVistos, marcarPlazosVistos } from './progreso.js';
 import { AVATARES, MARCOS, avatarHTML, marcoPorId, nombreAvatar, nombreMarco } from './avatares.js';
 import { esHumano, decodificarHumano, codificarHumano, humanoArte, fondoSVG, HUMANO_BASE, CAT_H, COLORES_H, DIVS_H } from './humanos.js';
 import { claveJugador, estaBloqueado, alternarBloqueo, yaDenunciado, denunciarNombre } from './moderacion.js';
@@ -30,6 +31,7 @@ import { ajuste, cambiarAjuste } from './ajustes.js';
 import { pedirPermisoAvisos, pedirPermisoSiFalta, cancelarAvisos } from './avisos.js';
 import { activarPush, desactivarPush } from './push.js';
 import { guardarPartida, borrarPartida, restaurarPartida, hayPartida } from './guardada.js';
+import { esPruebaWeb, pruebaTerminada, TIENDAS, ordenTiendas, LIMITE_AGENDAS } from './prueba-web.js';
 import {
   info, suscribirLegajo, sumarLlamado, reeducar, borrarMarca, legajoLleno, formatoCuenta, MAX_OPORTUNIDADES
 } from './legajo.js';
@@ -45,6 +47,9 @@ const nombreDivision = id => nombreDivisionId(id, (DIVISIONES.find(x => x.id ===
 const nombreRival = j => (j.nombre === NOMBRE_DEFECTO && /^j(\d+)$/.test(j.id || '') ? nombreLegajo(+j.id.slice(1)) : nombreBot(j.nombre));
 const nombreBot = n => String(n).replace(/^Legajo (\d+)$/, 'id$1'); // ligas viejas guardadas con "Legajo 0592"
 const nombrePiso = m => tx('mundo.' + m.id + '.nombre', m.nombre);
+const MESES_ANO = 12; // del mes 13 en adelante es el año 2 (contrato efectivo)
+const etiquetaMes = mi => mi < MESES_ANO ? t('mapa.piso', { n: mi + 1 }) : t('mapa.anoMes', { a: Math.floor(mi / MESES_ANO) + 1, n: mi % MESES_ANO + 1 });
+const rellenarTxt = (txt, vars) => String(txt || '').replace(/\{(\w+)\}/g, (x, k) => (vars[k] != null ? vars[k] : x));
 const subPiso = m => tx('mundo.' + m.id + '.sub', m.sub || t('mundo.otro'));
 // Respaldo si data/frases.json no trae 'mapa'
 const FRASES_MAPA = { lunes: ['{dia} {n}. Te toca.'], cierre: ['{dia} {n}. Cerramos la semana y te dejo ir. Mentira.'], finde: ['{dia} {n}. Te toca.'], general: ['{dia} {n}. Te toca.'] };
@@ -409,11 +414,12 @@ function metaOficinaHTML(of) {
 // Cargo en la oficina (chip debajo del nombre en la Liga): 'gerente' o un id de CARGOS
 const chipCargo = c => !c ? '' : c === 'gerente' ? `<small class="rk-gerente">${t('ficha.gerente')}</small>` : `<small class="rk-puesto-rol">${esc(t('rol.' + c))}</small>`;
 // Títulos: 'l:<logro>' o 'c:<cargo>' del historial laboral. Se eligen en el Legajo y se ven en la Liga.
-const nombreTitulo = id => !id ? '' : id.startsWith('l:') ? t('titulo.' + id.slice(2)) : id === 'c:gerente' ? t('ficha.gerente') : t('rol.' + id.slice(2));
+const nombreTitulo = id => !id ? '' : id.startsWith('l:') ? t('titulo.' + id.slice(2)) : id.startsWith('h:') ? t('titulo.h.' + id.slice(2)) : id === 'c:gerente' ? t('ficha.gerente') : t('rol.' + id.slice(2));
 const chipTitulo = id => `<small class="rk-puesto-rol rk-titulo">${esc(nombreTitulo(id))}</small>`;
 const chipLiga = (titulo, cargo) => titulo ? chipTitulo(titulo) : chipCargo(cargo);
 function titulosGanados() {
   const l = estadoLogros(mundos()).filter(x => x.ok).map(x => ({ id: 'l:' + x.id, nombre: t('titulo.' + x.id) }));
+  hitosGanados().forEach(h => l.push({ id: 'h:' + h, nombre: nombreTitulo('h:' + h) })); // contrato: período de prueba y efectivo
   (perfil().misCargos || []).forEach(c => l.push({ id: 'c:' + c, nombre: nombreTitulo('c:' + c) }));
   return l;
 }
@@ -425,7 +431,7 @@ function abrirTitulos(alElegir) {
         <button class="boton-cerrar" aria-label="${t('cerrar')}">${ICONO.cerrar}</button></div>
       <ul class="tit-lista">
         <li><button class="tit-op ${!actual ? 'sel' : ''}" data-id="">${t('tit.ninguno')}</button></li>
-        ${lista.map(x => `<li><button class="tit-op ${x.id === actual ? 'sel' : ''}" data-id="${esc(x.id)}">${esc(x.nombre)}<small>${t(x.id.startsWith('l:') ? 'tit.deLogro' : 'tit.deCargo')}</small></button></li>`).join('')}
+        ${lista.map(x => `<li><button class="tit-op ${x.id === actual ? 'sel' : ''}" data-id="${esc(x.id)}">${esc(x.nombre)}<small>${t(x.id.startsWith('l:') ? 'tit.deLogro' : x.id.startsWith('h:') ? 'tit.deContrato' : 'tit.deCargo')}</small></button></li>`).join('')}
       </ul>
       ${lista.length ? '' : `<p class="texto">${t('tit.vacio')}</p>`}
     </div>`, 'modal-logros', { hoja: true });
@@ -463,12 +469,13 @@ function mostrarCierreDemo(espera = 0) {
 }
 // ---------- Cierre de semana de la oficina (equipo) ----------
 // Secuencia por pasos: 1 meta cumplida y sube de piso · 2 podio y nuevo gerente · 3 premios del equipo · 4 cargos nuevos.
-// La arma el servidor al cerrar la semana (of.cierreSemana); en la demo web se arma con los datos locales.
+// La arma el servidor al cerrar la semana (of.cierreSemana → datosCierreServidor); en la demo web se arma con los datos locales.
+// Si no se llegó a la meta, el paso 1 lo dice; sin meta (menos de 2 jugando) o sin cargos nuevos, esos pasos no aparecen.
 function datosCierreDemo(of) {
   const otros = of.miembros.filter(m => !m.esVos).sort((a, b) => b.puntos - a.puntos);
   const vos = of.miembros.find(m => m.esVos);
   const podio = [{ ...vos, puntos: 9120 }, otros[0], otros[1]];
-  return { de: of.nivel, a: Math.min(NIVELES_OFICINA - 1, of.nivel + 1), total: 19663, meta: 12000, podio,
+  return { tipo: 'ascenso', de: of.nivel, a: Math.min(NIVELES_OFICINA - 1, of.nivel + 1), total: 19663, meta: 12000, podio,
     premios: [
       { id: 'madrugador', tit: t('ce.p.madrugador.t'), txt: t('ce.p.madrugador.x', { n: 5 }), m: otros[2], ico: 'sol' },
       { id: 'cafe', tit: t('ce.p.cafe.t'), txt: t('ce.p.cafe.x', { n: 14 }), m: otros[1], ico: 'taza' },
@@ -483,45 +490,69 @@ const ICO_PREMIO = {
   rejas: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="9" width="16" height="12" rx="3" fill="#6B7090"/><path d="M8 9V6a4 4 0 0 1 8 0v3" fill="none" stroke="#6B7090" stroke-width="2.4"/></svg>',
   racha: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#1FB59A"/><path d="M7 12.5l3.5 3.5L17 8.5" fill="none" stroke="#FFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 };
+// Arma los datos de la ceremonia con el cierre que mandó el servidor (of.cierreSemana).
+// { tipo: ascenso|sin-cambio|sin-meta, de, a, total, meta, podio: [miembros con puntos], premios: [{ id, n, t?, m? }], gerente, gerenteAntes }
+const ICO_DE_PREMIO = { madrugador: 'sol', cafe: 'taza', calabozo: 'rejas', racha: 'racha' };
+function datosCierreServidor(cs) {
+  const premios = (cs.premios || []).filter(p => ICO_DE_PREMIO[p.id]).map(p => ({ id: p.id, m: p.m || null, n: p.n, ico: ICO_DE_PREMIO[p.id],
+    tit: t('ce.p.' + p.id + '.t'), txt: t('ce.p.' + p.id + (p.n === 1 ? '.x1' : '.x'), { n: fmtNum(p.n), t: p.t }) }));
+  return { ...cs, premios };
+}
 function abrirCierreEquipo(res) {
   const yo = perfil();
-  const av = (m, tam) => avatarHTML(m.esVos ? yo.avatar : m.avatar, tam);
-  const nom = m => esc(m.esVos ? nombreMostrado(yo.nombre) : m.nombre);
-  const nuevos = CARGOS.filter(c => c.nivel === res.a);
+  const bloq = m => !m.esVos && estaBloqueado(claveJugador(m));
+  const av = (m, tam) => avatarHTML(m.esVos ? yo.avatar : bloq(m) ? 'maia' : m.avatar, tam);
+  const nom = m => esc(m.esVos ? nombreMostrado(yo.nombre) : bloq(m) ? t('mod.bloqueadoNombre') : m.nombre);
+  const tipo = res.tipo || 'ascenso';
+  const subio = tipo === 'ascenso';
+  const nuevos = subio ? CARGOS.filter(c => c.nivel === res.a) : [];
   const pisoFondo = ['subsuelo', 'piso', 'openspace', 'ventana', 'gerencia', 'directorio', 'penthouse'];
-  const [p1, p2, p3] = res.podio;
-  const columna = (m, lugar, alto, del) => `<div class="podio-col pop" style="--del:${del}ms">
+  const podio = (res.podio || []).filter(Boolean);
+  const [p1, p2, p3] = podio;
+  const sigue = p1 && res.gerenteAntes && res.gerenteAntes === p1.id; // el 1° ya era gerente
+  const columna = (m, lugar, alto, del) => !m ? '' : `<div class="podio-col l${lugar} pop" style="--del:${del}ms">
       <span class="podio-av">${av(m, lugar === 1 ? 72 : 58)}</span>
       ${lugar === 1 ? `<small class="rk-gerente podio-ger">${t('ficha.gerente')}</small>` : ''}<b class="podio-nom">${nom(m)}</b><span class="podio-pts">${t('ce.pts', { n: fmtNum(m.puntos) })}</span>
       <span class="podio-bloque" style="height:${alto}px">${lugar}</span></div>`;
-  const pasos = [
-    `<div class="ce-paso hoja-centro">
+  const pct = res.meta ? Math.min(100, Math.round(100 * (res.total || 0) / res.meta)) : 100;
+  const pasos = [];
+  if (subio) pasos.push(`<div class="ce-paso hoja-centro">
        <div class="ce-pisos pop"><span class="ce-piso viejo">${fondoSVG(pisoFondo[res.de])}</span><span class="ce-flecha">${ICONO.flecha}</span><span class="ce-piso nuevo">${fondoSVG(pisoFondo[res.a])}</span></div>
        <p class="etiqueta">${t('ce.cab1')}</p>
        <h2>${esc(t('ce.sube', { p: nombreNivelOficina(res.a) }))}</h2>
        <div class="ce-meta"><div class="ce-meta-num"><b>${fmtNum(res.total)}</b><span>/ ${fmtNum(res.meta)}</span></div><div class="ce-barra"><i></i></div></div>
        <p class="ce-txt">${t('ce.txt1')}</p>
-     </div>`,
-    `<div class="ce-paso hoja-centro">
+     </div>`);
+  else if (tipo === 'sin-cambio' && res.meta) pasos.push(`<div class="ce-paso hoja-centro">
+       <div class="ce-pisos pop"><span class="ce-piso nuevo">${fondoSVG(pisoFondo[res.a])}</span></div>
+       <p class="etiqueta">${t('ce.cab1No')}</p>
+       <h2>${esc(t('ce.queda', { p: nombreNivelOficina(res.a) }))}</h2>
+       <div class="ce-meta"><div class="ce-meta-num"><b>${fmtNum(res.total)}</b><span>/ ${fmtNum(res.meta)}</span></div><div class="ce-barra corta"><i style="--pct:${pct}%"></i></div></div>
+       <p class="ce-txt">${t('ce.txt1No')}</p>
+     </div>`);
+  const titPodio = !p1 ? '' : p1.esVos ? t(sigue ? 'ce.vosSigue' : 'ce.vosGerente') : t(sigue ? 'ce.otroSigue' : 'ce.otroGerente', { n: nom(p1) });
+  if (p1) pasos.push(`<div class="ce-paso hoja-centro">
        <p class="etiqueta">${t('ce.podio')}</p>
-       <h2>${p1.esVos ? t('ce.vosGerente') : t('ce.otroGerente', { n: nom(p1) })}</h2>
+       <h2>${titPodio}</h2>
        <div class="podio">${columna(p2, 2, 62, 120)}${columna(p1, 1, 92, 0)}${columna(p3, 3, 44, 240)}</div>
        <p class="ce-txt">${t('ce.txt2')}</p>
-     </div>`,
-    `<div class="ce-paso">
+     </div>`);
+  if (res.premios && res.premios.length) pasos.push(`<div class="ce-paso">
        <p class="etiqueta ce-centro">${t('ce.premios')}</p>
        <h2 class="ce-centro">${t('ce.semana')}</h2>
        <div class="ce-premios">${res.premios.map((p, k) => `<div class="ce-premio ${p.id} pop" style="--del:${k * 90}ms">
           <span class="ce-premio-arte">${p.m ? av(p.m, 52) : `<span class="ce-premio-n">${p.n}</span>`}${p.id === 'calabozo' ? REJAS : ''}</span>
           <span class="ce-premio-txt"><span class="ce-premio-tit">${ICO_PREMIO[p.ico]}${p.tit}</span><b>${p.m ? nom(p.m) : t('ce.todos')}</b><small>${p.txt}</small></span></div>`).join('')}</div>
-     </div>`,
-    `<div class="ce-paso hoja-centro">
+     </div>`);
+  const conCargos = nuevos.length > 0;
+  if (conCargos) pasos.push(`<div class="ce-paso hoja-centro">
        <p class="etiqueta">${esc(t('ce.nuevoEn', { p: nombreNivelOficina(res.a).toUpperCase() }))}</p>
        <h2>${t('ce.cargosN', { n: nuevos.length })}</h2>
        <div class="ce-cargos">${nuevos.map((c, k) => `<div class="ce-cargo pop" style="--del:${k * 120}ms"><span class="ce-cargo-fondo">${fondoSVG(c.fondo)}</span><b>${esc(t('rol.' + c.id))}</b><small>${t('ce.conFondo')}</small></div>`).join('')}</div>
-       <p class="ce-txt">${t(p1.esVos ? 'ce.txtVos' : 'ce.txtOtro')}</p>
-     </div>`
-  ];
+       <p class="ce-txt">${t(p1 && p1.esVos ? 'ce.txtVos' : 'ce.txtOtro')}</p>
+     </div>`);
+  if (!pasos.length) return Promise.resolve();
+  const asignar = conCargos && p1 && p1.esVos; // el gerente nuevo va directo a asignar los cargos
   return new Promise(resolver => {
     const md = abrirModal(`<div class="cierre-equipo"><div class="ce-puntos">${pasos.map((_, k) => `<i data-k="${k}"></i>`).join('')}</div><div class="ce-cuerpo"></div>
       <button class="boton boton-primario ce-siguiente">${t('ce.siguiente')}</button></div>`, 'modal-cierre');
@@ -531,13 +562,14 @@ function abrirCierreEquipo(res) {
       k++;
       if (k >= pasos.length) {
         md.cerrar(); resolver();
-        if (p1.esVos) setTimeout(irAOficina, 320);
+        if (asignar) setTimeout(irAOficina, 320);
         return;
       }
       cuerpo.innerHTML = pasos[k];
       md.capa.querySelectorAll('.ce-puntos i').forEach((x, j) => x.classList.toggle('on', j <= k));
-      boton.textContent = k === pasos.length - 1 ? t(p1.esVos ? 'ce.asignar' : 'ce.volver') : t('ce.siguiente');
-      if (k === 0 || k === 1) { confeti(md.capa.querySelector('.modal')); sonar(k === 0 ? 'ascenso' : 'sello'); vibrar('exito'); } else sonar('colocar', 'R');
+      boton.textContent = k === pasos.length - 1 ? t(asignar ? 'ce.asignar' : 'ce.volver') : t('ce.siguiente');
+      const fiesta = (subio && k === 0) || pasos[k].includes('class="podio"');
+      if (fiesta) { confeti(md.capa.querySelector('.modal')); sonar(subio && k === 0 ? 'ascenso' : 'sello'); vibrar('exito'); } else sonar('colocar', 'R');
     };
     boton.addEventListener('click', ir);
     ir();
@@ -701,6 +733,7 @@ function pantallaOficinaTab() {
 function avisoOficina(datos) {
   if (!tieneEquipo(datos)) return false;
   const of = datos.oficina;
+  if (of.cierreSemana) return true; // cierre de semana sin ver
   if (cafesNuevos(of).length) return true;
   if (of.completa == null) return false;
   return presenteHoy() && of.miembros.some(m => !m.esVos && !(m.hoy || (m.ficha && m.ficha.hoy)) && !estaBloqueado(claveJugador(m)));
@@ -874,7 +907,8 @@ function detalleOficina(det, of) {
       <h2>${sinMeta ? t('ofp.metaTit0') : t('ofp.metaTit', { n: fmtNum(of.meta) })}</h2>
       ${sinMeta ? `<p class="texto">${t(of.activos < 2 ? 'oficina.metaSola' : 'oficina.metaMax')}</p>` : `
       <div class="of-det-meta"><span class="of-barra-meta"><i style="width:${pct}%"></i></span><b>${fmtNum(of.total)} / ${fmtNum(of.meta)}</b></div>
-      <p class="texto">${esc(t('oficina.metaSub', { nivel: nombreNivelOficina(of.nivel + 1) }))}</p>`}`;
+      <p class="texto">${esc(t('oficina.metaSub', { nivel: nombreNivelOficina(of.nivel + 1) }))}</p>
+      <p class="texto">${t('ofp.metaComo')}</p>`}`;
   } else if (det === 'asistencia') {
     cuerpo = `<p class="etiqueta">${t('aof.cab')}</p>${resumenAsistenciaHTML(of)}`;
   } else if (det === 'bonos') {
@@ -1101,7 +1135,15 @@ async function revisarOficina(datos) {
   if (!of) return;
   const nuevos = miembrosNuevos(of);
   if (nuevos.length) aviso(t('oficina.nuevo', { n: nuevos.map(m => m.nombre).join(', ') }));
-  if (of.resultado && of.resultado.tipo === 'ascenso' && !document.querySelector('.capa')) await modalAscensoOficina(of.resultado);
+  if (document.querySelector('.capa')) return;
+  // Cierre de semana completo (servidor nuevo): sube o no de piso, podio con el gerente nuevo y premios del equipo
+  const cs = of.cierreSemana;
+  if (cs && cs.semana && Array.isArray(cs.podio) && cs.podio.length) {
+    marcarOficinaVista(cs.semana, true);
+    await abrirCierreEquipo(datosCierreServidor(cs));
+    return;
+  }
+  if (of.resultado && of.resultado.tipo === 'ascenso') await modalAscensoOficina(of.resultado);
 }
 
 function modalAscensoOficina(res) {
@@ -1831,6 +1873,12 @@ function revisarCafesAlEntrar() {
 
 export function pantallaMapa(pisoInicial) {
   if (politicaFotoPendiente()) setTimeout(() => { if (!modalesAbiertos.length && politicaFotoPendiente()) abrirPoliticaFoto(); }, 1400);
+  // Días de franco: si faltaste y te alcanzan, la racha sigue (se avisa una vez).
+  const usados = aplicarFrancos();
+  if (usados) setTimeout(() => aviso(tn('franco.usado', usados)), 900);
+  // Hitos del contrato (también para quien ya había terminado esos meses antes de esta versión)
+  otorgarHitos();
+  if (hitoPendiente()) setTimeout(mostrarHitoPendiente, 1200);
   revisarCafesAlEntrar();
   const ms = mundos();
   const sig = siguientePendiente(ms);
@@ -1858,7 +1906,8 @@ export function pantallaMapa(pisoInicial) {
       const pie = est && !actual ? `<span class="cal-sellos" aria-hidden="true">${Array.from({ length: est }, (_, k) => `<i style="--s:${k}">${ESTRELLA_MINI}</i>`).join('')}</span>` : '';
       const esEval = nv.evento === 'evaluacion';
       const extraEval = esEval ? `<small class="cal-rotulo" aria-hidden="true">${esc(t('eval.cal.rotulo'))}</small>${'<i class="ev-brillo" aria-hidden="true"></i>'}` : '';
-      return `<button class="cal-dia ${clase}${esEval ? ' evento' : ''}" style="--k:${ni};--d:${Math.floor(ni / cols) + ni % cols};grid-row:${Math.floor(ni / cols) + 2};grid-column:${ni % cols + 1}" data-mundo="${mi}" data-nivel="${ni}" aria-label="${t('mapa.agenda', { n: nv.n })}${est ? t('mapa.sellos', { n: est }) : ''}${ab ? '' : t('mapa.bloqueada')}${clase.includes('en-curso') ? t('mapa.enCurso') : ''}${esEval ? t('eval.mapa') : ''}"${esEval ? ` title="${esc(t('eval.nombre'))}"` : ''}><b>${nv.n}</b>${pie}${extraEval}</button>`;
+      const reloj = nv.plazos && !est ? `<i class="cal-reloj" aria-hidden="true">${ICONO.reloj}</i>` : '';
+      return `<button class="cal-dia ${clase}${esEval ? ' evento' : ''}" style="--k:${ni};--d:${Math.floor(ni / cols) + ni % cols};grid-row:${Math.floor(ni / cols) + 2};grid-column:${ni % cols + 1}" data-mundo="${mi}" data-nivel="${ni}" aria-label="${t('mapa.agenda', { n: nv.n })}${est ? t('mapa.sellos', { n: est }) : ''}${ab ? '' : t('mapa.bloqueada')}${clase.includes('en-curso') ? t('mapa.enCurso') : ''}${esEval ? t('eval.mapa') : ''}${nv.plazos ? t('plazo.mapa') : ''}"${esEval ? ` title="${esc(t('eval.nombre'))}"` : ''}><b>${nv.n}</b>${pie}${extraEval}${reloj}</button>`;
     }).join('')
       // Siempre 5 semanas (35 casillas): todos los meses miden lo mismo; las que sobran son huecos que no se tocan
       + Array.from({ length: Math.max(0, Math.ceil(Math.max(35, m.niveles.length) / cols) * cols - m.niveles.length) }, (_, k) => { const ni = m.niveles.length + k; return `<span class="cal-dia vacio" style="grid-row:${Math.floor(ni / cols) + 2};grid-column:${ni % cols + 1}" aria-hidden="true"></span>`; }).join('');
@@ -1896,7 +1945,7 @@ export function pantallaMapa(pisoInicial) {
     return `
       <header class="mundo-tarjeta">
         <div>
-          <span class="mundo-etiqueta">${t('mapa.piso', { n: mi + 1 })}</span>
+          <span class="mundo-etiqueta">${etiquetaMes(mi)}</span>
           <b class="${nombrePiso(m).length > 20 ? 'largo' : ''}">${esc(nombrePiso(m))}</b>
           <span class="mundo-sub">${esc(sub)}</span>
         </div>
@@ -1915,6 +1964,8 @@ export function pantallaMapa(pisoInicial) {
 
   const n = ms.length;
   const bucle = n > 1;
+  // Los puntos son los 12 meses del año que se está mirando (con el año 2, los mismos puntos pasan a ser sus meses).
+  const np = Math.min(n, MESES_ANO);
   // Carrusel propio (sin scroll nativo): cada mes es una página absoluta que se mueve con transform.
   // `pos` es continuo y sin tope (gira infinito: después del 12 viene el 1). Arrastre con impulso,
   // y al soltar un resorte crítico-amortiguado (con un pelito de rebote) lo asienta en el mes.
@@ -1925,7 +1976,7 @@ export function pantallaMapa(pisoInicial) {
     </header>
     <nav class="mapa-nav" aria-label="${t('mapa.pisos')}">
       <button class="boton-icono nav-prev" aria-label="${t('mapa.anterior')}">${ICONO.atras}</button>
-      <div class="mapa-puntos" style="--n:${n}">${ms.map((m, i) => `<button class="mapa-punto" data-ir="${i}" aria-label="${esc(t('mapa.pisoN', { n: i + 1, nombre: nombrePiso(m) }))}"></button>`).join('')}<i class="mapa-gusano" aria-hidden="true"></i></div>
+      <div class="mapa-puntos" style="--n:${np}">${ms.slice(0, np).map((m, i) => `<button class="mapa-punto" data-ir="${i}"></button>`).join('')}<i class="mapa-gusano" aria-hidden="true"></i></div>
       <button class="boton-icono nav-sig" aria-label="${t('mapa.siguiente')}">${ICONO.atras}</button>
     </nav>
     <div class="mapa-pisos">${ms.map((m, mi) => `<section class="mundo piso-pagina ${mundoDesbloqueado(ms, mi) ? '' : 'cerrado'}" data-i="${mi}" aria-label="${t('mapa.piso1', { n: mi + 1 })}" hidden></section>`).join('')}</div>`, 'mapa', { pestana: 'agendas' });
@@ -2000,14 +2051,14 @@ export function pantallaMapa(pisoInicial) {
     visibles.clear();
     ahora.forEach(mi => visibles.add(mi));
     // Gusano de los puntos: la cabeza se adelanta y la cola la sigue (solo transform)
-    const f = pos - base, i0 = mod(base);
+    const f = pos - base, i0 = mod(base) % np;
     let cola, cabeza;
-    if (!bucle) { cola = cabeza = mod(Math.round(pos)); }
-    else if (i0 === n - 1) { // giro 12 → 1: se encoge en el último y crece en el primero
-      cola = cabeza = f < 0.5 ? n - 1 : 0;
+    if (!bucle) { cola = cabeza = mod(Math.round(pos)) % np; }
+    else if (i0 === np - 1) { // giro 12 → 1 (fin de año): se encoge en el último y crece en el primero
+      cola = cabeza = f < 0.5 ? np - 1 : 0;
     } else { cabeza = i0 + Math.min(1, f * 2); cola = i0 + Math.max(0, f * 2 - 1); }
     const ancho = (cabeza - cola) * 22 + 22;
-    const giro = bucle && i0 === n - 1 ? Math.abs(f - 0.5) * 2 : 1;
+    const giro = bucle && i0 === np - 1 ? Math.abs(f - 0.5) * 2 : 1;
     gusano.style.transform = `translate3d(${(cola * 22).toFixed(2)}px,0,0) scaleX(${(ancho / 22).toFixed(3)})`;
     gusano.style.opacity = (0.25 + 0.75 * giro).toFixed(2);
     marcar(mod(Math.round(pos)));
@@ -2019,7 +2070,14 @@ export function pantallaMapa(pisoInicial) {
     pisoVisto = i;
     // Las vecinas quedan pintadas (ocultas) para que el arrastre no tenga que construir nada
     if (bucle) { pintarPagina(mod(i - 1)); pintarPagina(mod(i + 1)); }
-    puntos.forEach((p, k) => { p.classList.toggle('activo', k === i); p.setAttribute('aria-current', k === i ? 'true' : 'false'); });
+    const ano = Math.floor(i / np) * np;
+    puntos.forEach((p, k) => {
+      const mi = ano + k;
+      p.classList.toggle('activo', mi === i);
+      p.setAttribute('aria-current', mi === i ? 'true' : 'false');
+      p.hidden = mi >= n;
+      if (ms[mi]) p.setAttribute('aria-label', t('mapa.pisoN', { n: mi + 1, nombre: nombrePiso(ms[mi]) }));
+    });
     paginas.forEach((p, k) => p.setAttribute('aria-hidden', k === i ? 'false' : 'true'));
     if (!primera) { sonar('pagina'); vibrar('tap'); }
   }
@@ -2122,7 +2180,7 @@ export function pantallaMapa(pisoInicial) {
   const empujar = (b, d) => { reiniciarClase(b, d < 0 ? 'empuja-izq' : 'empuja-der'); ir(Math.round(destino) + d); };
   prev.addEventListener('click', () => empujar(prev, -1));
   next.addEventListener('click', () => empujar(next, 1));
-  puntos.forEach(p => p.addEventListener('click', () => irA(+p.dataset.ir)));
+  puntos.forEach(p => p.addEventListener('click', () => irA(Math.floor(actual / np) * np + +p.dataset.ir)));
   const teclas = ev => {
     if (document.querySelector('.capa')) return;
     if (ev.key === 'ArrowLeft') ir(Math.round(destino) - 1);
@@ -2152,6 +2210,43 @@ export function pantallaMapa(pisoInicial) {
   limpiezas.push(() => ro.disconnect());
 }
 
+// ---------- HITOS DEL CONTRATO ----------
+// Período de prueba (mes 3 completo): título «Personal contratado», 1 día de franco y 1 pista.
+// Contrato efectivo (mes 12 completo): licencia anual (7 días de franco), aguinaldo (3 pistas) y título «Personal efectivo».
+const HITOS = {
+  prueba: { mes: 3, francos: 1, pistas: 1 },
+  efectivo: { mes: 12, francos: 7, pistas: 3 }
+};
+function otorgarHitos() {
+  const ms = mundos();
+  for (const [id, h] of Object.entries(HITOS)) {
+    const m = ms[h.mes - 1];
+    if (m && mundoCompleto(m) && ganarHito(id)) { sumarFrancos(h.francos); sumarConsumible('pista', h.pistas); }
+  }
+}
+function mostrarHitoPendiente() {
+  const id = hitoPendiente();
+  if (!id || modalesAbiertos.length || document.querySelector('.capa, .of-tour') || !document.querySelector('.mapa')) { if (id) setTimeout(mostrarHitoPendiente, 1500); return; }
+  const h = HITOS[id];
+  const pz = (ico, nombre, tipo, k) => `<div class="pz pop" style="--del:${450 + k * 90}ms"><span class="pz-fig"><span class="pz-ico">${ico}</span></span><b>${esc(nombre)}</b><small>${esc(tipo)}</small></div>`;
+  const premios = id === 'prueba'
+    ? pz(ICONO.memo, '«' + t('titulo.h.prueba') + '»', t('pz.tipo.titulo'), 0) + pz(ICONO.calendario, tn('hito.francos', h.francos), t('hito.beneficio'), 1) + pz(ICONO.pista, tn('hito.pistas', h.pistas), t('hito.premio'), 2)
+    : pz(ICONO.calendario, t('hito.licencia'), tn('hito.francos', h.francos), 0) + pz(ICONO.pista, t('hito.aguinaldo'), tn('hito.pistas', h.pistas), 1) + pz(ICONO.memo, '«' + t('titulo.h.efectivo') + '»', t('pz.tipo.titulo'), 2);
+  const md = abrirModal(`
+    <div class="hoja-centro liga-resultado pz-logro">
+      <div class="liga-resultado-arte">${maia('feliz', id === 'efectivo' ? 'flota' : '', id === 'efectivo' ? 110 : 96)}</div>
+      ${id === 'efectivo' ? `<span class="eval-tag">${esc(t('hito.efectivo.tag'))}</span>` : `<p class="etiqueta">${esc(t('hito.prueba.rot'))}</p>`}
+      <h2 class="liga-resultado-titulo">${esc(t('hito.' + id + '.tit'))}</h2>
+      <p class="texto">${esc(t('hito.' + id + '.txt'))}</p>
+      <p class="etiqueta pz-cab">${esc(id === 'efectivo' ? t('hito.beneficios') : t('pz.desbloqueaste'))}</p>
+      <div class="pz-grilla">${premios}</div>
+      <button class="boton boton-primario ok">${esc(t(id === 'efectivo' ? 'hito.firmarContrato' : 'hito.firmar'))}</button>
+    </div>`);
+  hitoVisto(id);
+  sonar('ascenso'); vibrar('exito');
+  md.capa.querySelector('.ok').addEventListener('click', () => { md.cerrar(); if (hitoPendiente()) setTimeout(mostrarHitoPendiente, 500); });
+}
+
 function mostrarMemo(m, alCerrar) {
   marcarMemo(m.id);
   const md = abrirModal(`
@@ -2165,8 +2260,35 @@ function mostrarMemo(m, alCerrar) {
   md.capa.querySelector('.ok').addEventListener('click', () => { md.cerrar(); if (alCerrar) alCerrar(); });
 }
 
+// Prueba web terminada (solo en el navegador, ver prueba-web.js): MAIA pide bajar la app.
+// Sin logos de Apple ni de Google Play: sus guías no permiten usarlos sueltos; los badges oficiales van recién con la app publicada.
+function modalPruebaTerminada() {
+  const tienda = (id) => {
+    const d = TIENDAS[id];
+    const nombre = id === 'ios' ? 'App Store' : 'Google Play';
+    const texto = d.publicada && d.url ? t('prueba.bajar', { tienda: nombre }) : t('prueba.pronto', { tienda: nombre });
+    return d.publicada && d.url
+      ? `<a class="boton boton-tienda" href="${esc(d.url)}" target="_blank" rel="noopener"><span>${esc(texto)}</span></a>`
+      : `<button class="boton boton-tienda" disabled><span>${esc(texto)}</span></button>`;
+  };
+  const m = abrirModal(`
+    <div class="hoja-centro prueba-hoja">
+      ${maia('hablando', 'flota', 120)}
+      <p class="etiqueta">${t('rrhh')} · ${t('lleno.notif')}</p>
+      <h2>${esc(t('prueba.titulo'))}</h2>
+      <p class="texto">${esc(t('prueba.texto', { n: LIMITE_AGENDAS }))}</p>
+      <div class="botones">
+        ${ordenTiendas().map(tienda).join('')}
+        <button class="boton boton-fantasma no">${t('lleno.volver')}</button>
+      </div>
+    </div>`, 'modal-prueba');
+  m.capa.querySelector('.no').addEventListener('click', m.cerrar);
+  return m;
+}
+
 export function entrarANivel(mi, ni) {
   const m = mundos()[mi];
+  if (pruebaTerminada(agendasGanadas())) { modalPruebaTerminada(); return; }
   if (legajoLleno()) {
     modalLegajoLleno({
       alReeducar: (frase) => { aviso(frase); entrarANivel(mi, ni); },
@@ -2175,8 +2297,75 @@ export function entrarANivel(mi, ni) {
     });
     return;
   }
+  // Primera agenda con plazo (año 2): antes, la Política de entregas (una sola vez).
+  if (m.niveles[ni].plazos && !plazosVistos()) { pantallaPolitica(() => { marcarPlazosVistos(); entrarANivel(mi, ni); }); return; }
   pantallaJuego(mi, ni);
   if (!memoVisto(m.id)) setTimeout(() => mostrarMemo(m), 300);
+}
+
+// ---------- POLÍTICA DE ENTREGAS (días con plazo, año 2) ----------
+// Mismo formato que el tutorial: MAIA arriba, una tarjeta de ejemplo y un solo botón abajo. Tres pasos.
+function pantallaPolitica(alTerminar) {
+  const el = montar(`
+    <div class="onb-barra">
+      <button class="boton-icono volver" aria-label="${t('volver')}">${ICONO.atras}</button>
+      <div class="progreso" role="progressbar" aria-valuemin="0" aria-valuemax="3"><span></span></div>
+    </div>
+    <div class="onb-paso"></div>
+    <div class="onb-pie"><button class="boton boton-primario seguir"></button></div>`, 'onboarding');
+  const prog = el.querySelector('.progreso span'), paso = el.querySelector('.onb-paso'), btn = el.querySelector('.seguir');
+  const reducido = movimientoReducido();
+  let i = 1, hojaActual = null;
+  const dia = diaCorto('Lun');
+  const cab = (pct, marca = '', gris = false) => `<span class="pol-cab"><b class="${gris ? '' : 'con'}">${esc(dia)}</b><span class="cupo-demo pol-cupo${pct != null ? ' plazo' : ''}" style="--p:${pct ?? 100}">2${marca}</span></span>`;
+  const reloj = `<span class="cupo-marca reloj">${ICONO.reloj}</span>`, candado = `<span class="cupo-marca candado">${ICONO.candado}</span>`;
+  const vacia = k => `<span class="pop" style="--del:${240 + k * 90}ms">${ficha('vacia', 54, 'pol-libre')}</span>`;
+  const f = (v, k, extra = '') => `<span class="pop ${extra}" style="--del:${240 + k * 90}ms">${ficha(v, 54)}</span>`;
+  function contenido() {
+    if (i === 1) return burbujaMaia('hablando', t('pol.1')) + `
+      <div class="onb-centro">
+        <div class="tarjeta-gris fila-cupo sube" style="--del:120ms">${cab(70, reloj)}${f('R', 0)}${vacia(1)}${vacia(2)}${vacia(3)}</div>
+        <p class="nota sube" style="--del:320ms">${esc(t('pol.1nota'))}</p>
+      </div>`;
+    if (i === 2) return burbujaMaia('hablando', t('pol.2')) + `
+      <div class="onb-centro estirado">
+        <div class="ejemplo bien sube" style="--del:140ms">
+          <p>${ICONO.check}${esc(t('pol.2bien'))}</p>
+          <div class="fila-fichas pol-fila">${cab(null, candado, true)}${f('R', 0)}${f('T', 1)}${f('R', 2)}${f('P', 3)}</div>
+        </div>
+      </div>`;
+    return burbujaMaia('sospechosa', t('pol.3')) + `
+      <div class="onb-centro estirado">
+        <div class="ejemplo mal sube" style="--del:140ms">
+          <p>${ICONO.cerrar}${esc(t('pol.3mal'))}</p>
+          <div class="fila-fichas pol-fila">${cab(0, reloj)}${f('R', 0)}${f('T', 1, 'pol-cae')}${f('R', 2, 'pol-cae')}${vacia(3)}</div>
+        </div>
+        <p class="nota sube" style="--del:320ms">${esc(t('pol.3nota'))}</p>
+      </div>`;
+  }
+  function pintar(dir = 0) {
+    prog.style.transform = `scaleX(${(i / 3).toFixed(3)})`;
+    const hoja = document.createElement('div');
+    hoja.className = 'onb-hoja';
+    hoja.innerHTML = contenido();
+    hoja.querySelectorAll('.burbuja').forEach(b => b.classList.add('globo'));
+    const vieja = hojaActual;
+    hojaActual = hoja;
+    paso.appendChild(hoja);
+    if (vieja) {
+      if (reducido || !dir) vieja.remove();
+      else {
+        vieja.classList.add('saliendo', dir > 0 ? 'sale-izq' : 'sale-der');
+        vieja.inert = true;
+        hoja.classList.add(dir > 0 ? 'entra-der' : 'entra-izq');
+        setTimeout(() => vieja.remove(), 240);
+      }
+    }
+    btn.textContent = i === 3 ? t('pol.empezar') : t('continuar');
+  }
+  btn.addEventListener('click', () => { sonar('tap'); if (i < 3) { i++; pintar(1); } else alTerminar(); });
+  el.querySelector('.volver').addEventListener('click', () => { if (i > 1) { i--; pintar(-1); } else pantallaMapa(); });
+  pintar();
 }
 
 // ---------- JUEGO ----------
@@ -2219,6 +2408,8 @@ function pantallaJuego(mi, ni) {
       <button class="boton boton-secundario vida" aria-label="${t('juego.vidaAria')}">${ICONO.legajoMenos}<span>${t('juego.menosMarca')}</span><span class="insignia-video">${ICONO.play}</span></button>
     </nav>`, 'juego');
   enlazarLegajo(el);
+  // Web (prueba): sin PISTA ni −1 MARCA, que en la app se pagan con un anuncio.
+  if (esPruebaWeb()) el.querySelectorAll('.juego-botones .pista, .juego-botones .vida').forEach(b => { b.hidden = true; b.style.display = 'none'; });
 
   const caja = el.querySelector('.tablero-caja');
   const zona = el.querySelector('.tablero-zona');
@@ -2228,6 +2419,50 @@ function pantallaJuego(mi, ni) {
   const pistaEl = el.querySelector('.pista-texto');
   const chips = el.querySelector('.reglas-chips');
   let tab = null, estadoMaia = '', timerDecir = null, pistaPaso = null, ayuda = null, timerError = null;
+  // Días con plazo de entrega (año 2). El reloj arranca con el primer toque y se pausa con anuncios o en segundo plano.
+  // Si se vence: las fichas puestas a mano en esa línea se desarman, no suma marcas y el reloj vuelve a correr.
+  let plazos = [], relojVivo = false, ultimoTic = 0, nVencidos = 0;
+  const lineaTxt = pz => pz.eje === 'f' ? { dia: ayuda.dia(pz.i) } : { hora: ayuda.hora(pz.i) };
+  const casillasDe = pz => Array.from({ length: p.n }, (_, k) => (pz.eje === 'f' ? [pz.i, k] : [k, pz.i]));
+  function pintarPlazos() { plazos.forEach(pz => tab.plazo(pz.eje, pz.i, pz.estado, 100 * pz.resta / pz.total)); }
+  function arrancarReloj() { if (plazos.length && !relojVivo) { relojVivo = true; ultimoTic = Date.now(); } }
+  function revisarPlazos() {
+    for (const pz of plazos) {
+      if (pz.estado !== 'activo' || !casillasDe(pz).every(([r, c]) => esFija(p, r, c))) continue;
+      pz.estado = 'entregado';
+      tab.plazo(pz.eje, pz.i, 'entregado');
+      tab.sellar(pz.eje, pz.i, t('plazo.sello'));
+      if (!completa(p)) decir(pz.limpio ? t('plazo.ok.' + pz.eje, lineaTxt(pz)) : t('plazo.tarde'), 'feliz', 'sospechosa');
+    }
+  }
+  function vencer(pz) {
+    pz.limpio = false;
+    pz.resta = pz.total;
+    pz.aviso = false;
+    const lista = casillasDe(pz).filter(([r, c]) => p.celdas[r][c].estado === 'fija' || p.celdas[r][c].estado === 'pendiente');
+    lista.forEach(([r, c]) => { const k = clave(r, c); clearTimeout(timers.get(k)); timers.delete(k); tab.apagar(r, c); p.celdas[r][c] = { v: '', estado: 'vacia' }; });
+    if (pistaPaso && lista.some(([r, c]) => r === pistaPaso.r && c === pistaPaso.c)) soltarPista();
+    const ms = tab.desarmar(lista);
+    setTimeout(() => { if (!el.isConnected) return; lista.forEach(([r, c]) => tab.actualizarCelda(r, c)); tab.actualizarCupos(); actualizarProgreso(); }, ms);
+    const frases = ta('plazo.vence.' + pz.eje);
+    decir(rellenarTxt(frases.length ? frases[nVencidos++ % frases.length] : '', lineaTxt(pz)), 'decepcionada', 'sospechosa');
+    tab.maiaReacciona('decepcionada', 1600);
+    sonar('vaciar');
+    vibrar('medio');
+    guardar();
+  }
+  const relojId = setInterval(() => {
+    const ahora = Date.now(), dt = ahora - ultimoTic;
+    ultimoTic = ahora;
+    if (!relojVivo || bloqueado || completa(p) || document.visibilityState === 'hidden' || document.querySelector('.capa')) return;
+    for (const pz of plazos) {
+      if (pz.estado !== 'activo') continue;
+      pz.resta -= dt;
+      if (!pz.aviso && pz.resta < pz.total / 2) { pz.aviso = true; decir(t('plazo.mitad.' + pz.eje, { ...lineaTxt(pz), t: mmss(Math.ceil(pz.resta / 1000)) }), 'sospechosa'); }
+      if (pz.resta <= 0) vencer(pz);
+      tab.plazo(pz.eje, pz.i, pz.estado, 100 * pz.resta / pz.total);
+    }
+  }, 200);
 
   function caraMaia(estado) {
     if (estadoMaia === estado) return;
@@ -2310,7 +2545,13 @@ function pantallaJuego(mi, ni) {
     tab.ajustar();
     actualizarProgreso();
     if (previo !== null) tab.actualizarTodo();
-    decir(azar(D.frases.inicioNivel), 'hablando', 'sospechosa', 3500);
+    plazos = (nivel.plazos || []).map(x => ({ eje: x.eje, i: x.i, total: x.s * 1000, resta: x.s * 1000, estado: 'activo', limpio: true, aviso: false }));
+    relojVivo = false;
+    pintarPlazos();
+    revisarPlazos(); // una línea ya completa al retomar cuenta como entregada
+    if (plazos.length === 1) decir(t('plazo.inicio.' + plazos[0].eje, lineaTxt(plazos[0])), 'hablando', 'sospechosa', 4500);
+    else if (plazos.length) decir(t('plazo.inicio2', { n: plazos.length }), 'hablando', 'sospechosa', 4500);
+    else decir(azar(D.frases.inicioNivel), 'hablando', 'sospechosa', 3500);
   }
 
   // Partida sin terminar: se guarda en cada jugada y al salir o ir a segundo plano (solo local).
@@ -2325,6 +2566,7 @@ function pantallaJuego(mi, ni) {
 
   function toque(r, c) {
     if (bloqueado) return;
+    arrancarReloj();
     tab.mirar(r, c);
     const v = ciclar(p, r, c);
     if (v === null) { tab.efecto(r, c, 'toc', 320); sonar('vaciar'); return; }
@@ -2351,6 +2593,7 @@ function pantallaJuego(mi, ni) {
       actualizarProgreso();
       guardar();
       if (completa(p)) { ganar(); return; }
+      revisarPlazos();
       // Día u hora completos: barrido de brillo por la fila/columna y campanita de dos notas
       const lista = x => x.estado === 'dada' || x.estado === 'fija';
       const filaOk = p.celdas[r].every(lista), colOk = p.celdas.every(f => lista(f[c]));
@@ -2439,6 +2682,8 @@ function pantallaJuego(mi, ni) {
     tab.mirar(paso.r, paso.c);
     tab.maiaReacciona('hablando', 2200);
     actualizarProgreso();
+    arrancarReloj();
+    revisarPlazos();
     mostrarCard(t('pista.va', { dia: diaCorto(dias[paso.r]) + (paso.r >= 7 ? ' 2' : ''), hora: horaTxt(horas[paso.c]), act: NOMBRE[paso.v] }), paso.porque);
     decir(azar(D.frases.pista), 'hablando', 'sospechosa');
     if (completa(p)) ganar();
@@ -2507,7 +2752,10 @@ function pantallaJuego(mi, ni) {
     guardarEnNube();
     registrarPartida({ pistas: p.pistas || 0 });
     const seg = Math.round((Date.now() - inicio) / 1000);
-    const puntos = calcularPuntos({ tamano: p.n, sellos: est, seg, fallos: p.fallos || 0, pistas: p.pistas || 0, mult: nivel.evento === 'evaluacion' ? 2 : 1 });
+    clearInterval(relojId);
+    plazos.forEach(pz => { if (pz.estado === 'activo') { pz.estado = 'entregado'; tab.plazo(pz.eje, pz.i, 'entregado'); } });
+    const cumplidos = plazos.filter(pz => pz.limpio).length;
+    const puntos = calcularPuntos({ tamano: p.n, sellos: est, seg, fallos: p.fallos || 0, pistas: p.pistas || 0, mult: nivel.evento === 'evaluacion' ? 2 : 1, plazos: cumplidos });
     sumarKPI(puntos.total);
     // Se registra ya (aunque el jugador no abra el ranking); la pantalla del ranking espera la respuesta.
     const ofAntes = oficinaCache(); // para la pantalla de aporte a la oficina (antes de que se actualice)
@@ -2523,11 +2771,15 @@ function pantallaJuego(mi, ni) {
     tab.ganar();
     sonar('nivel');
     vibrar('exito');
-    const linea = azar((D.frases.victoria && D.frases.victoria[String(est)]) || []);
+    // Hitos del contrato: último día del mes 3 (período de prueba) y del mes 12 (contrato efectivo).
+    otorgarHitos();
+    const finAno = mi === 11 && ni === m.niveles.length - 1;
+    const linea = finAno ? t('vic.finAno') : plazos.length && cumplidos < plazos.length ? t('plazo.victoria') : azar((D.frases.victoria && D.frases.victoria[String(est)]) || []);
     decir(linea, 'feliz');
     // La ola recorre el tablero en diagonal antes de pasar a la victoria
     const ola = movimientoReducido() ? 400 : Math.min(1700, 2 * (p.n - 1) * 45 + 900);
-    setTimeout(() => pantallaVictoria({ mi, ni, est, puntos, registro, linea, nuevoDia, ofAntes, seg, precision, fallos, evaluacion: nivel.evento === 'evaluacion' }), ola);
+    const resumenPlazos = plazos.length ? { ok: cumplidos, total: plazos.length } : null;
+    setTimeout(() => pantallaVictoria({ mi, ni, est, puntos, registro, linea, nuevoDia, ofAntes, seg, precision, fallos, evaluacion: nivel.evento === 'evaluacion', plazos: resumenPlazos }), ola);
   }
 
   el.querySelector('.salir').addEventListener('click', () => { guardar(); pantallaMapa(); });
@@ -2542,7 +2794,7 @@ function pantallaJuego(mi, ni) {
   if (nivel.evento === 'evaluacion' && !hayPrevia) introEvaluacion();
   const ro = new ResizeObserver(() => { if (tab) tab.ajustar(); });
   ro.observe(zona);
-  limpiezas.push(() => { document.removeEventListener('visibilitychange', alOcultar); window.removeEventListener('pagehide', guardar); ro.disconnect(); limpiarTimers(); clearTimeout(timerDecir); });
+  limpiezas.push(() => { document.removeEventListener('visibilitychange', alOcultar); window.removeEventListener('pagehide', guardar); ro.disconnect(); limpiarTimers(); clearTimeout(timerDecir); clearInterval(relojId); });
 
   // Ganchos para QA
   window.__human = { partida: () => p, confirmar, toque, ganar };
@@ -2644,7 +2896,7 @@ function rafagaDorada(contenedor) {
 // (ganados amarillos, faltantes grises), tres tarjetas con ícono y una nota corta; un solo botón FICHAR.
 // Juice: MAIA entra de un salto, los sellos caen uno por uno con un "ding" cada uno, las tarjetas
 // entran escalonadas y cuentan con tic, confeti detrás y FICHAR late al terminar.
-function pantallaVictoria({ mi, est = 3, puntos, registro, linea, nuevoDia, ofAntes = null, seg = 0, precision = 100, fallos = 0, evaluacion = false }) {
+function pantallaVictoria({ mi, est = 3, puntos, registro, linea, nuevoDia, ofAntes = null, seg = 0, precision = 100, fallos = 0, evaluacion = false, plazos = null }) {
   const destellos = [[4, 14, 26, 500], [84, 6, 18, 700], [90, 56, 28, 900], [0, 62, 16, 1100], [74, 84, 13, 800]]
     .map(([x, y, t, del]) => `<i class="destello" style="left:${x}%;top:${y}%;width:${t}px;--del:${del}ms">${ICONO.destello}</i>`).join('');
   const T_SELLO = 500, PASO_SELLO = 190;           // ms: primer sello y separación
@@ -2666,7 +2918,7 @@ function pantallaVictoria({ mi, est = 3, puntos, registro, linea, nuevoDia, ofAn
       <section class="stats-fila" aria-label="${t('vic.resumen')}">
         ${tarjeta('stat-maia', t('vic.productividad'), ICONO.rayo, '+' + puntos.total, 0).replace('</span>\n    </div>', `</span>${evaluacion ? '<i class="stat-x2" aria-hidden="true">×2</i>' : ''}\n    </div>`)}
         ${tarjeta('stat-t', t('vic.precision'), ICONO.diana, precision + '%', 1)}
-        ${tarjeta('stat-r', t('vic.tiempo'), ICONO.reloj, mmss(seg), 2)}
+        ${plazos ? tarjeta('stat-r', t('vic.plazos'), ICONO.reloj, plazos.ok + '/' + plazos.total, 2) : tarjeta('stat-r', t('vic.tiempo'), ICONO.reloj, mmss(seg), 2)}
       </section>
       <p class="victoria-nota sube" style="--del:${T_STATS + 420}ms">${evaluacion ? esc(t('eval.puntos')) + ' · ' : ''}${nota}</p>
     </div>
@@ -2693,7 +2945,7 @@ function pantallaVictoria({ mi, est = 3, puntos, registro, linea, nuevoDia, ofAn
   Promise.all([
     conteoPuntos,
     contarNumero(v('.stat-t'), precision, 700, { demora: t0 + 100, formato: n => n + '%', tic: false, ctl }),
-    contarNumero(v('.stat-r'), seg, 700, { demora: t0 + 200, formato: mmss, tic: false, ctl })
+    plazos ? Promise.resolve() : contarNumero(v('.stat-r'), seg, 700, { demora: t0 + 200, formato: mmss, tic: false, ctl })
   ]).then(() => { const b = el.querySelector('.fichar'); if (b && b.isConnected) b.classList.add('late'); });
   // Los logros entran en cuanto caen los sellos, mientras cuentan las tarjetas: nunca se espera quieto.
   let logrosHechos = false;

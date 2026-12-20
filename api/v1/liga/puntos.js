@@ -1,10 +1,10 @@
 // POST /api/v1/liga/puntos — registra una agenda aprobada (Bearer).
-// Cuerpo: { nivelId, tamano, sellos, seg, fallos, pistas, semana?, ficha? }. ficha: resumen del legajo (api/_lib/ficha.js).
+// Cuerpo: { nivelId, tamano, sellos, seg, fallos, pistas, plazos?, semana?, ficha? }. ficha: resumen del legajo (api/_lib/ficha.js).
 // Cada agenda aprobada marca la asistencia del día (Montevideo) para la oficina. El servidor RECALCULA los puntos con
 // calcularPuntos (la misma función del cliente) y guarda el MEJOR puntaje por (jugador, agenda, semana):
 // repetir una agenda solo suma si mejora. Idempotente: reenviar la misma partida no cambia nada. Evaluación de desempeño (día 28): ×2, derivado del nivel en el servidor.
 // → { antes: {puesto, puntos}, despues: {puesto, puntos}, liga, partida: { puntos, mejora } }
-import { endpoint, sql, ErrorHttp, autenticar, limitar, entero, tamanoDeNivel, multiplicadorDeNivel, armarLiga, puestoDe, inscribir, cerrarSemanasPendientes } from '../../_lib/comun.js';
+import { endpoint, sql, ErrorHttp, autenticar, limitar, entero, tamanoDeNivel, multiplicadorDeNivel, plazosDeNivel, armarLiga, puestoDe, inscribir, cerrarSemanasPendientes } from '../../_lib/comun.js';
 import { calcularPuntos, semanaDe } from '../../../src/js/ranking.js';
 import { limpiarFicha, diaMvd } from '../../_lib/ficha.js';
 
@@ -24,7 +24,9 @@ export default endpoint(['POST'], async (req, { cuerpo }) => {
     // Tope: menos de 1 s por casilla no es humano; se toma el mínimo (el bono de tiempo ya está al máximo).
     seg: Math.max(tamano * tamano, entero(cuerpo.seg, 0, 86400, 'seg')),
     fallos: entero(cuerpo.fallos ?? 0, 0, 999, 'fallos'),
-    pistas: entero(cuerpo.pistas ?? 0, 0, 99, 'pistas')
+    pistas: entero(cuerpo.pistas ?? 0, 0, 99, 'pistas'),
+    // Plazos entregados a tiempo (año 2): nunca más que los que trae la agenda.
+    plazos: Math.min(plazosDeNivel(nivelId), entero(cuerpo.plazos ?? 0, 0, 9, 'plazos'))
   };
   const s = semanaDe();
   // Partidas encoladas sin red de una semana ya cerrada no cuentan.

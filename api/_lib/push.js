@@ -40,6 +40,22 @@ export function textoCafe(idioma, nombre) {
   return { titulo: x.t.replace('{n}', nombre), cuerpo: x.c };
 }
 
+// Cierre de semana de la oficina (cron del lunes): solo quién queda de gerente. Corto a propósito.
+const CIERRE = {
+  es: { t: '🏆 Cierre de semana', o: '{n} es el nuevo gerente', s: '{n} sigue de gerente', v: 'Sos el nuevo gerente', vs: 'Seguís de gerente' },
+  en: { t: '🏆 Week close', o: '{n} is the new manager', s: '{n} stays on as manager', v: 'You’re the new manager', vs: 'You stay on as manager' },
+  de: { t: '🏆 Wochenabschluss', o: '{n} ist der neue Manager', s: '{n} bleibt Manager', v: 'Du bist der neue Manager', vs: 'Du bleibst Manager' },
+  fr: { t: '🏆 Fin de semaine', o: '{n} est le nouveau manager', s: '{n} reste manager', v: 'Tu es le nouveau manager', vs: 'Tu restes manager' },
+  it: { t: '🏆 Chiusura settimana', o: '{n} è il nuovo manager', s: '{n} resta manager', v: 'Sei il nuovo manager', vs: 'Resti manager' },
+  ja: { t: '🏆 週の締め', o: '{n}さんが新マネージャー', s: '{n}さんがマネージャー続投', v: 'あなたが新マネージャー', vs: 'マネージャー続投' },
+  ko: { t: '🏆 주간 마감', o: '{n} 님이 새 매니저', s: '{n} 님이 매니저 연임', v: '당신이 새 매니저', vs: '매니저 연임' },
+  pt: { t: '🏆 Fechamento da semana', o: '{n} é o novo gerente', s: '{n} continua como gerente', v: 'Você é o novo gerente', vs: 'Você continua como gerente' }
+};
+export function textoCierre(idioma, nombre, { vos = false, sigue = false } = {}) {
+  const x = CIERRE[String(idioma || '').slice(0, 2)] || CIERRE.es;
+  return { titulo: x.t, cuerpo: (vos ? (sigue ? x.vs : x.v) : (sigue ? x.s : x.o)).replace('{n}', nombre) };
+}
+
 export function horaLocal(zona, ahora = new Date()) {
   try { return Number(new Intl.DateTimeFormat('en-US', { timeZone: zona || 'America/Montevideo', hour: 'numeric', hourCycle: 'h23' }).format(ahora)); } catch (e) { return 12; }
 }

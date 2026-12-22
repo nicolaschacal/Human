@@ -367,7 +367,9 @@ button{font-family:inherit}
 /* LIGA */
 .liga{background:#fff;padding:clamp(70px,9vw,130px) 0}
 .h2{font:1000 clamp(40px,4.9vw,72px)/.98 Nunito;letter-spacing:-.045em;text-wrap:balance}
-:lang(ja) .h2,:lang(ko) .h2{letter-spacing:-.02em;line-height:1.12;word-break:keep-all;overflow-wrap:anywhere}
+:lang(ja) .h2,:lang(ko) .h2{letter-spacing:-.02em;line-height:1.12}
+:lang(ko) .h2{word-break:keep-all;overflow-wrap:anywhere}
+:lang(ja) .h2{word-break:normal;line-break:strict;text-wrap:balance}
 .liga .lead{color:var(--txt2);font-weight:600;font-size:clamp(17px,1.4vw,19px);margin-top:18px;max-width:52ch}
 /* la escalera: las 7 divisiones con su insignia del juego */
 .divs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end;margin:26px 0 0;padding:0;list-style:none}

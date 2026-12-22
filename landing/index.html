@@ -122,6 +122,7 @@ button{font-family:inherit}
 .baja svg{width:18px;height:18px;color:var(--maia)}
 .baja:hover{color:#fff}
 @media(max-height:760px){.baja{display:none}}
+@media(min-width:761px) and (max-width:1000px){.hero .texto .lead{max-width:38vw}}
 @media(max-width:760px){
  .esc3d{width:150vw;right:-46vw;top:auto;bottom:-24vw;transform:none;-webkit-mask-image:linear-gradient(180deg,transparent 12%,#000 40%);mask-image:linear-gradient(180deg,transparent 12%,#000 40%)}
  .hero{align-items:flex-start;background:radial-gradient(120vw 90vw at 60% 82%,rgba(255,200,61,.16),transparent 70%),linear-gradient(180deg,#0B0D24 0%,#12153A 100%)}
@@ -370,6 +371,7 @@ button{font-family:inherit}
 .h2{font:1000 clamp(40px,4.9vw,72px)/.98 Nunito;letter-spacing:-.045em;text-wrap:balance}
 :lang(ja) .h2,:lang(ko) .h2{letter-spacing:-.02em;line-height:1.12}
 :lang(ja) .h2,:lang(ko) .h2{word-break:keep-all;overflow-wrap:anywhere}
+:lang(ja) .h2{font-size:clamp(32px,4.2vw,60px)}
 .liga .lead{color:var(--txt2);font-weight:600;font-size:clamp(17px,1.4vw,19px);margin-top:18px;max-width:52ch}
 /* la escalera: las 7 divisiones con su insignia del juego */
 .divs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end;margin:26px 0 0;padding:0;list-style:none}

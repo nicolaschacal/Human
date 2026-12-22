@@ -122,7 +122,8 @@ button{font-family:inherit}
 .baja svg{width:18px;height:18px;color:var(--maia)}
 .baja:hover{color:#fff}
 @media(max-height:760px){.baja{display:none}}
-@media(min-width:761px) and (max-width:1000px){.hero .texto .lead{max-width:38vw}}
+@media(min-width:761px) and (max-width:1000px){.hero .texto .lead{max-width:38vw}.hero .cta{flex-direction:column;align-items:flex-start}}
+@media(min-width:861px) and (max-width:1099px){.equipo{grid-template-columns:repeat(6,minmax(0,1fr))}}
 @media(max-width:760px){
  .esc3d{width:150vw;right:-46vw;top:auto;bottom:-24vw;transform:none;-webkit-mask-image:linear-gradient(180deg,transparent 12%,#000 40%);mask-image:linear-gradient(180deg,transparent 12%,#000 40%)}
  .hero{align-items:flex-start;background:radial-gradient(120vw 90vw at 60% 82%,rgba(255,200,61,.16),transparent 70%),linear-gradient(180deg,#0B0D24 0%,#12153A 100%)}
@@ -371,7 +372,8 @@ button{font-family:inherit}
 .h2{font:1000 clamp(40px,4.9vw,72px)/.98 Nunito;letter-spacing:-.045em;text-wrap:balance}
 :lang(ja) .h2,:lang(ko) .h2{letter-spacing:-.02em;line-height:1.12}
 :lang(ja) .h2,:lang(ko) .h2{word-break:keep-all;overflow-wrap:anywhere}
-:lang(ja) .h2{font-size:clamp(32px,4.2vw,60px)}
+:lang(ja) .h2{font-size:clamp(32px,3.9vw,60px)}
+:lang(ja) .final .h2{font-size:clamp(34px,5.8vw,92px);line-height:1.08}
 .liga .lead{color:var(--txt2);font-weight:600;font-size:clamp(17px,1.4vw,19px);margin-top:18px;max-width:52ch}
 /* la escalera: las 7 divisiones con su insignia del juego */
 .divs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end;margin:26px 0 0;padding:0;list-style:none}
@@ -409,6 +411,7 @@ button{font-family:inherit}
  .fi-col{order:-1;margin-bottom:34px}
  .lugar-maia{height:150px;width:150px;margin-bottom:-14px}
  .final .h2{font-size:clamp(46px,13.4vw,84px)}
+ :lang(ja) .final .h2{font-size:clamp(34px,11vw,72px)}
  .final .lead{margin:14px 0 24px}
  .fichero{border-radius:26px;padding:18px 20px 24px}
  .fi-hora{font-size:clamp(58px,17vw,84px);margin:8px 0 12px}

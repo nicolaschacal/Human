@@ -322,9 +322,10 @@ button{font-family:inherit}
 @media(min-width:861px){
  /* el pasillo: entre el texto y el teléfono queda libre el ancho de MAIA */
  .juntos>div:first-child{max-width:min(620px,calc(100% - 100px))}
- .fila-cta{min-height:150px}
+ .fila-cta{min-height:112px}
+ .oficina{padding:104px 0 90px}
 }
-@media(min-width:1140px){.acciones{grid-template-columns:1fr 1fr}.acciones>:last-child:nth-child(odd){grid-column:1/-1}}
+@media(min-width:1140px){.oficina .acc small{display:none}.oficina .acciones{margin-bottom:14px}.acciones{grid-template-columns:1fr 1fr}.acciones>:last-child:nth-child(odd){grid-column:1/-1}}
 @media(max-width:860px){.juntos{grid-template-columns:1fr}.juntos .tel{order:1}.equipo{grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}}
 .app .boton-icono{width:40px;height:40px;border:0;background:none;padding:0;display:flex;align-items:center;justify-content:center;color:var(--gris-2);flex-shrink:0}
 .app .boton-icono svg{width:24px;height:24px}
@@ -652,9 +653,9 @@ function pose(el) {
   if (l && (l.dataset.lugar === 'todos' || innerWidth > 860)) {
     const r = l.getBoundingClientRect(), vw = innerWidth, vh = innerHeight;
     if (l.dataset.lugar === 'todos') { const t = r.height * .92; return { x: (r.left + (innerWidth > 860 ? r.width * .3 : r.width / 2)) / vw, y: (r.top + r.height / 2) / vh, s: t, e, col: 'der' }; }
-    const tel = el.querySelector('.tel').getBoundingClientRect(), hueco = tel.left - r.right, t = Math.min(170, hueco - 8);
+    const tel = el.querySelector('.tel').getBoundingClientRect(), hueco = tel.left - r.right, t = Math.min(160, hueco - 8);
     const cy = r.top + r.height / 2, tope = vh - t / 2 - 14;
-    return { x: (r.right + hueco / 2) / vw, y: Math.max(76 + t / 2, Math.min(tope, cy)) / vh, s: t, e, col: cy <= tope + 40 ? 'izq' : 'arr', libre: r.width - l.firstElementChild.offsetWidth - 24 };
+    return { x: (r.right + hueco / 2) / vw, y: Math.max(76 + t / 2, Math.min(tope, cy)) / vh, s: t, e, borde: r.right + 10, col: cy <= tope + 40 ? 'izq' : 'arr', libre: r.width - l.firstElementChild.offsetWidth - 24 };
   }
   return { x: +x, y: +y, s: +s, e };
 }
@@ -680,7 +681,7 @@ function objetivo() {
   const A = kp[k - 1], B = kp[k];
   const pa = pose(A.el), pb = pose(B.el);
   const t = A.el === B.el ? 0 : ease((c - A.y) / (B.y - A.y));
-  return { x: pa.x + (pb.x - pa.x) * t, y: pa.y + (pb.y - pa.y) * t, s: pa.s + (pb.s - pa.s) * t, col: t < .5 ? pa.col : pb.col, libre: t < .5 ? pa.libre : pb.libre, e: t < .5 ? pa.e : pb.e, sec: t < .5 ? A.i : B.i, viaje: t > .02 && t < .98 };
+  return { x: pa.x + (pb.x - pa.x) * t, y: pa.y + (pb.y - pa.y) * t, s: pa.s + (pb.s - pa.s) * t, col: t < .5 ? pa.col : pb.col, libre: t < .5 ? pa.libre : pb.libre, borde: t < .5 ? pa.borde : pb.borde, e: t < .5 ? pa.e : pb.e, sec: t < .5 ? A.i : B.i, viaje: t > .02 && t < .98 };
 }
 let juegoAbierto = false;
 function cuadro() {
@@ -702,7 +703,7 @@ function cuadro() {
   let gx, gy;
   if (o.col === 'izq' && o.libre >= 170) { gx = cur.x - cur.s * .5 - bw - 4; gy = cur.y - bh * .62 + bob; }
   else if (o.col === 'der') { gx = cur.x + cur.s * .5; gy = cur.y - cur.s * .34 - bh * .5 + bob; }
-  else if (o.col) { gx = cur.x - bw * .5; gy = cur.y - cur.s * .56 - bh + bob; }
+  else if (o.col) { gx = Math.max(o.borde, cur.x - bw * .5); gy = cur.y - cur.s * .56 - bh + bob; }
   else if (cur.s >= 200) { gx = cur.x + cur.s * .05; gy = cur.y - cur.s * .55 - bh + bob; }
   else if (cur.x > vw / 2) { gx = cur.x - cur.s * .38 - bw; gy = cur.y - cur.s * .55 - bh * .5 + bob; }
   else { gx = cur.x + cur.s * .38; gy = cur.y - cur.s * .55 - bh * .5 + bob; }

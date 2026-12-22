@@ -131,6 +131,7 @@ button{font-family:inherit}
  .hero .texto{max-width:none}
  .h1{font-size:clamp(54px,17.5vw,92px)}
  .cta{margin:26px 0 18px}
+ .cta small{max-width:none}
  .baja{display:none}
 }
 /* TU PRIMERA AGENDA: el nivel 1 real, jugable, con MAIA explicando */
@@ -319,14 +320,15 @@ button{font-family:inherit}
 .oficina .acc small{color:#AEB1D6}
 .oficina .acc.hecho .ac-ic{background:var(--T);color:#fff}
 .fila-cta{display:flex;align-items:center;gap:20px}
+.hueco-m{display:none}
 @media(min-width:861px){
  /* el pasillo: entre el texto y el teléfono queda libre el ancho de MAIA */
  .juntos>div:first-child{max-width:min(620px,calc(100% - 100px))}
  .fila-cta{min-height:112px}
- .oficina{padding:104px 0 90px}
+ .oficina{padding:100px 0 84px}.oficina .equipo{margin-top:20px}.oficina .pr-tit{margin-top:18px}
 }
 @media(min-width:1140px){.oficina .acc small{display:none}.oficina .acciones{margin-bottom:14px}.acciones{grid-template-columns:1fr 1fr}.acciones>:last-child:nth-child(odd){grid-column:1/-1}}
-@media(max-width:860px){.juntos{grid-template-columns:1fr}.juntos .tel{order:1}.equipo{grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}}
+@media(max-width:860px){.hueco-m{display:block;height:112px;width:112px;margin:22px 0 -6px}.juntos{grid-template-columns:1fr}.juntos .tel{order:1}.equipo{grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}}
 .app .boton-icono{width:40px;height:40px;border:0;background:none;padding:0;display:flex;align-items:center;justify-content:center;color:var(--gris-2);flex-shrink:0}
 .app .boton-icono svg{width:24px;height:24px}
 .app .legajo.compacto .punto-legajo{width:12px;height:12px;border-radius:6px}
@@ -374,7 +376,8 @@ button{font-family:inherit}
 .divs li.on::after{background:var(--maia);box-shadow:inset 0 -4px 0 var(--lip)}
 .divs span{font:800 13px/1.15 Nunito;color:var(--gray);overflow-wrap:anywhere;hyphens:auto}
 .divs li.on span{color:var(--ink);font-weight:900}
-@media(max-width:520px){.divs span{font-size:10.5px;letter-spacing:-.02em}.divs{gap:4px}}
+/* en el teléfono, solo los nombres del primer y del último escalón: los siete no entran legibles */
+@media(max-width:520px){.divs{gap:4px}.divs li:not(:first-child):not(:last-child) span{display:none}.divs span{white-space:nowrap;font-size:14px}.divs li:first-child span{align-self:flex-start}.divs li:last-child span{align-self:flex-end}}
 .liga .acc .ac-ic{background:#EEE9FE;color:var(--Rz)}
 /* CIERRE: la tarjeta de fichar, con la hora de verdad */
 .final{position:relative;background:var(--maia);min-height:100vh;min-height:100lvh;min-height:calc(100lvh + env(safe-area-inset-bottom,0px));display:flex;align-items:center;padding:110px 0 80px;overflow:hidden}
@@ -479,13 +482,14 @@ footer.pie a:hover{text-decoration:underline}
  </div>
 </section>
 
-<section class="oficina oscuro" id="oficina" data-pose="0.07,0.84,150,feliz|0.88,0.92,86,feliz" data-say="of.say">
+<section class="oficina oscuro" id="oficina" data-pose="0.6,0.84,150,feliz|0.2,0.84,100,feliz" data-say="of.say">
  <div class="wrap juntos">
   <div>
    <h2 class="h2" data-t="of.h2">Tu oficina. Hasta 30 personas.</h2>
    <p class="lead" data-t="of.lead">Recomendá a tus amigos y trabajan en tu misma oficina. Cada día que fichan todos, suman una racha de oficina completa. Los puntos de cada uno llenan la meta de la semana y, si llegan, la oficina sube de piso: del Sótano al Penthouse.</p>
    <ul class="equipo" id="equipo"></ul>
    <p class="eq-n" aria-live="polite"><span id="eqN"></span><span data-t="aof.teFaltaCorto">Te falta fichar</span></p>
+   <div class="hueco-m" data-lugar="movil"></div>
    <p class="pr-tit" data-t="try">Probalo en la pantalla</p>
    <div class="acciones" data-marco="ofMarco">
     <button class="acc" data-clic=".rk-accion.cafe"><span class="ac-ic" data-icono="cafe"></span><span><span data-t="of.a1">Mandar un café</span><small data-t="of.a1s">A alguien que todavía no fichó hoy</small></span></button>
@@ -493,7 +497,7 @@ footer.pie a:hover{text-decoration:underline}
     <button class="acc" data-clic="[data-det=meta]"><span class="ac-ic" data-icono="meta"></span><span><span data-t="of.a3">Ver la meta de la semana</span><small data-t="of.a3s">Cuánto falta para subir de piso</small></span></button>
     <button class="acc" data-clic=".rk-fila.tocable"><span class="ac-ic" data-icono="legajo"></span><span><span data-t="of.a4">Abrir el legajo de un compañero</span><small data-t="of.a4s">Sus días trabajados y su racha</small></span></button>
    </div>
-   <div class="fila-cta" data-lugar><button class="btn" data-jugar data-t="of.btn">ARMAR MI OFICINA</button></div>
+   <div class="fila-cta" data-lugar="pc"><button class="btn" data-jugar data-t="of.btn">ARMAR MI OFICINA</button></div>
   </div>
   <div class="tel-col">
    <div class="tel"><div class="tel-pant" id="ofMarco" data-src="juego.html?abrir=oficina#demo-oficina"><div class="tel-carga"><span data-mini></span><span data-t="of.carga">ABRIENDO LA OFICINA</span></div></div></div>
@@ -515,19 +519,20 @@ footer.pie a:hover{text-decoration:underline}
  </div></div>
 </section>
 
-<section class="liga" id="liga" data-pose="0.07,0.84,150,sospechosa|0.88,0.92,86,sospechosa" data-say="lg.say">
+<section class="liga" id="liga" data-pose="0.6,0.84,150,sospechosa|0.2,0.84,100,sospechosa" data-say="lg.say">
  <div class="wrap juntos">
   <div>
    <h2 class="h2" data-t="lg.h2">Liga semanal de productividad.</h2>
    <p class="lead" data-t="lg.lead">Cada semana competís con 29 compañeros. Los 5 primeros ascienden. Los 5 últimos entran en reestructuración. El resto recibe un mensaje motivacional.</p>
    <ol class="divs" id="divs"></ol>
+   <div class="hueco-m" data-lugar="movil"></div>
    <p class="pr-tit" data-t="try">Probalo en la pantalla</p>
    <div class="acciones" data-marco="ligaMarco">
     <button class="acc" data-clic=".rk-fila.vos"><span class="ac-ic" data-icono="vos"></span><span><span data-t="lg.a1">Buscar tu puesto</span><small data-t="lg.a1s">Estás en la tabla desde la primera agenda</small></span></button>
     <button class="acc" data-clic=".rk-fila.ascenso"><span class="ac-ic" data-icono="sube"></span><span><span data-t="lg.a2">Ver al 1° de la semana</span><small data-t="lg.a2s">Los 5 primeros ascienden de división</small></span></button>
     <button class="acc" data-clic=".rk-corte"><span class="ac-ic" data-icono="corte"></span><span><span data-t="lg.a3">Ver la línea de reestructuración</span><small data-t="lg.a3s">Debajo de ella no se asciende</small></span></button>
    </div>
-   <div class="fila-cta" data-lugar><button class="btn dark" data-jugar data-t="lg.btn">ENTRAR A LA LIGA</button></div>
+   <div class="fila-cta" data-lugar="pc"><button class="btn dark" data-jugar data-t="lg.btn">ENTRAR A LA LIGA</button></div>
   </div>
   <div class="tel-col">
    <div class="tel"><div class="tel-pant" id="ligaMarco" data-src="juego.html?abrir=liga#demo-oficina"><div class="tel-carga"><span data-mini></span><span data-t="lg.carga">ABRIENDO LA LIGA</span></div></div></div>
@@ -648,11 +653,12 @@ function pose(el) {
   const [d, m] = el.dataset.pose.split('|');
   const [x, y, s, e] = (movil() ? m : d).split(',');
   /* data-lugar: el hueco reservado para MAIA en la página. En computadora es la fila del botón (se para en el pasillo,
-     entre el texto y el teléfono); en el cierre, el lugar arriba de la tarjeta. Así nunca queda encima de un texto. */
-  const l = el.querySelector('[data-lugar]');
-  if (l && (l.dataset.lugar === 'todos' || innerWidth > 860)) {
+     entre el texto y el teléfono); en el teléfono, una franja propia con el globo al lado; en el cierre, arriba de la tarjeta.
+     Así nunca queda encima de un texto. */
+  const pc = innerWidth > 860, l = el.querySelector(pc ? '[data-lugar=todos],[data-lugar=pc]' : '[data-lugar=todos],[data-lugar=movil]');
+  if (l) {
     const r = l.getBoundingClientRect(), vw = innerWidth, vh = innerHeight;
-    if (l.dataset.lugar === 'todos') { const t = r.height * .92; return { x: (r.left + (innerWidth > 860 ? r.width * .3 : r.width / 2)) / vw, y: (r.top + r.height / 2) / vh, s: t, e, col: 'der' }; }
+    if (l.dataset.lugar !== 'pc') { const t = r.height * .92; return { x: (r.left + (pc ? r.width * .3 : r.width / 2)) / vw, y: (r.top + r.height / 2) / vh, s: t, e, col: 'der' }; }
     const tel = el.querySelector('.tel').getBoundingClientRect(), hueco = tel.left - r.right, t = Math.min(160, hueco - 8);
     const cy = r.top + r.height / 2, tope = vh - t / 2 - 14;
     return { x: (r.right + hueco / 2) / vw, y: Math.max(76 + t / 2, Math.min(tope, cy)) / vh, s: t, e, borde: r.right + 10, col: cy <= tope + 40 ? 'izq' : 'arr', libre: r.width - l.firstElementChild.offsetWidth - 24 };
@@ -685,7 +691,7 @@ function objetivo() {
 }
 let juegoAbierto = false;
 function cuadro() {
-  const o = objetivo(), vw = innerWidth, vh = innerHeight;
+  const o = objetivo(), vw = document.documentElement.clientWidth, vh = innerHeight;
   const tx = o.x * vw, ty = o.y * vh;
   if (!cur || quieto) cur = { x: tx, y: ty, s: o.s, r: 0 };
   else { cur.x += (tx - cur.x) * .1; cur.y += (ty - cur.y) * .1; cur.s += (o.s - cur.s) * .1; }
@@ -698,16 +704,16 @@ function cuadro() {
   if (!hablando) cara(o.e);
   // globo
   if (o.col === 'izq' && o.libre >= 170) globo.style.width = Math.min(290, o.libre) + 'px';
-  else globo.style.width = o.col === 'der' && movil() ? Math.min(220, vw - cur.x - cur.s * .45 - 14) + 'px' : '';
+  else globo.style.width = o.col === 'der' && innerWidth <= 860 ? Math.min(260, vw - cur.x - cur.s * .55 - 16) + 'px' : '';
   const bw = globo.offsetWidth, bh = globo.offsetHeight;
   let gx, gy;
   if (o.col === 'izq' && o.libre >= 170) { gx = cur.x - cur.s * .5 - bw - 4; gy = cur.y - bh * .62 + bob; }
-  else if (o.col === 'der') { gx = cur.x + cur.s * .5; gy = cur.y - cur.s * .34 - bh * .5 + bob; }
+  else if (o.col === 'der') { gx = cur.x + cur.s * .55; gy = cur.y - (innerWidth > 860 ? cur.s * .34 : cur.s * .04) - bh * .5 + bob; }
   else if (o.col) { gx = Math.max(o.borde, cur.x - bw * .5); gy = cur.y - cur.s * .56 - bh + bob; }
   else if (cur.s >= 200) { gx = cur.x + cur.s * .05; gy = cur.y - cur.s * .55 - bh + bob; }
   else if (cur.x > vw / 2) { gx = cur.x - cur.s * .38 - bw; gy = cur.y - cur.s * .55 - bh * .5 + bob; }
   else { gx = cur.x + cur.s * .38; gy = cur.y - cur.s * .55 - bh * .5 + bob; }
-  gx = Math.max(10, Math.min(vw - bw - 10, gx)); gy = Math.max(76 + (avisoVisible() ? 64 : 0), Math.min(vh - bh - 10, gy));
+  gx = Math.max(10, Math.min(vw - bw - 10, gx)); if (o.col !== 'der') gy = Math.max(76 + (avisoVisible() ? 64 : 0), Math.min(vh - bh - 10, gy));
   globo.style.transform = `translate3d(${gx}px,${gy}px,0)`;
   if (o.sec !== secActual) { secActual = o.sec; alEntrar(secciones[o.sec]); }
   // cabecera

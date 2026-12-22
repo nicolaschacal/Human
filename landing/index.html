@@ -132,6 +132,7 @@ button{font-family:inherit}
  .h1{font-size:clamp(54px,17.5vw,92px)}
  .cta{margin:26px 0 18px}
  .cta small{max-width:none}
+ .btn.xl{padding:0 30px 4px;font-size:20px;gap:10px;letter-spacing:.04em}
  .baja{display:none}
 }
 /* TU PRIMERA AGENDA: el nivel 1 real, jugable, con MAIA explicando */
@@ -377,7 +378,7 @@ button{font-family:inherit}
 .divs span{font:800 13px/1.15 Nunito;color:var(--gray);overflow-wrap:anywhere;hyphens:auto}
 .divs li.on span{color:var(--ink);font-weight:900}
 /* en el teléfono, solo los nombres del primer y del último escalón: los siete no entran legibles */
-@media(max-width:520px){.divs{gap:4px}.divs li:not(:first-child):not(:last-child) span{display:none}.divs span{white-space:nowrap;font-size:14px}.divs li:first-child span{align-self:flex-start}.divs li:last-child span{align-self:flex-end}}
+@media(max-width:520px){.divs{gap:4px}.divs li:not(:first-child):not(:last-child) span{display:none}.divs li{position:relative;padding-bottom:26px}.divs span{position:absolute;bottom:0;white-space:nowrap;font-size:14px}.divs li:first-child span{left:0}.divs li:last-child span{right:0}}
 .liga .acc .ac-ic{background:#EEE9FE;color:var(--Rz)}
 /* CIERRE: la tarjeta de fichar, con la hora de verdad */
 .final{position:relative;background:var(--maia);min-height:100vh;min-height:100lvh;min-height:calc(100lvh + env(safe-area-inset-bottom,0px));display:flex;align-items:center;padding:110px 0 80px;overflow:hidden}

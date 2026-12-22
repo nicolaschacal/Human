@@ -730,6 +730,14 @@ function alEntrar(el) {
 /* al pasar a una sección donde MAIA no habla (en el teléfono, el inicio), deja de hablar y se va el globo de la sección anterior */
 function callar() { token++; clearTimeout(ocultarT); hablando = false; caraActual = ''; globo.classList.add('vacio'); }
 let token = 0, ocultarT;
+/* la boca sigue las vocales, pero sostiene cada gesto: el texto se escribe más rápido de lo que se habla */
+const GESTO = 190;
+function boca(s, c) {
+  const abierta = s.classList.contains('abre'), t = performance.now();
+  const abre = /[\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]/.test(c || '') ? !abierta : /[aeiouyàáâãäèéêëìíîïòóôõöùúûü]/i.test(c || '');
+  if (abre === abierta || t - (s.gesto || 0) < GESTO) return;
+  s.gesto = t; s.classList.toggle('abre', abre);
+}
 function decir(txt, despues) {
   const mio = ++token;
   clearTimeout(ocultarT);
@@ -742,7 +750,7 @@ function decir(txt, despues) {
     if (mio !== token) return;
     const c = txt[k++];
     gtxt.textContent = txt.slice(0, k);
-    s.classList.toggle('abre', /[aeiouáéíóú]/i.test(c || ''));
+    boca(s, c);
     if (k < txt.length) setTimeout(paso, /[.,?!]/.test(c) ? 240 : 44);
     else setTimeout(() => { if (mio !== token) return; hablando = false; caraActual = ''; programarOcultar(); despues && despues(); }, 260);
   };
@@ -825,7 +833,7 @@ function dice(txt, estado = 'feliz', luego) {
   const paso = () => {
     if (mio !== tokA) return;
     const ch = txt[k++]; agBur.textContent = txt.slice(0, k);
-    s.classList.toggle('abre', /[aeiouáéíóú]/i.test(ch || ''));
+    boca(s, ch);
     if (k < txt.length) setTimeout(paso, /[.,?!:]/.test(ch) ? 210 : 34);
     else setTimeout(() => { if (mio !== tokA) return; caraAg(estado); luego && luego(); }, 220);
   };

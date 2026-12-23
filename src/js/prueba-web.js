@@ -6,10 +6,10 @@
 // Cantidad de agendas ganadas que se pueden jugar en el navegador. Cambiar acá.
 export const LIMITE_AGENDAS = 10;
 
-// Tiendas. publicada:false muestra «Muy pronto en …» (botón apagado). Al salir cada app, poner true y la URL.
+// Tiendas. publicada:false muestra «Muy pronto en …» (botón apagado). Las dos están publicadas desde dic 2026.
 export const TIENDAS = {
-  ios: { publicada: false, url: '' },
-  android: { publicada: false, url: 'https://play.google.com/store/apps/details?id=com.nicolaschacal.humaia' }
+  ios: { publicada: true, url: 'https://apps.apple.com/app/id6843851463' },
+  android: { publicada: true, url: 'https://play.google.com/store/apps/details?id=com.nicolaschacal.humaia' }
 };
 
 const nativo = () => !!(typeof window !== 'undefined' && window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());

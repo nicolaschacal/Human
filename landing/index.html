@@ -43,9 +43,9 @@ button{font-family:inherit}
 .btn.xl.dark{box-shadow:inset 0 -7px 0 var(--ink2),inset 0 2px 0 rgba(255,255,255,.14),0 18px 30px -14px rgba(30,33,64,.7)}
 :focus-visible{outline:3px solid var(--R);outline-offset:3px}
 .stores{font:700 15px/1.4 Nunito;color:#8B8FBC}
-.stores{display:flex;flex-wrap:wrap;gap:10px}
-.stores span{flex:0 0 100%}
-.stores a{display:inline-flex;align-items:center;min-height:48px;padding:0 20px 3px;border-radius:14px;background:#2A2E57;box-shadow:inset 0 -4px 0 var(--ink);color:#fff;font-weight:900;text-decoration:none;white-space:nowrap;transition:transform .15s var(--res)}
+.stores{display:grid;grid-template-columns:auto auto;justify-content:start;gap:10px}
+.stores span{grid-column:1/-1}
+.stores a{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 20px 3px;border-radius:14px;background:#2A2E57;box-shadow:inset 0 -4px 0 var(--ink);color:#fff;font-weight:900;text-decoration:none;white-space:nowrap;transition:transform .15s var(--res)}
 .stores a:hover{transform:translateY(-2px)}.stores a:active{transform:translateY(2px)}
 .hero .stores{color:#C6C8E6}
 .final .stores{color:#6b5410}.final .stores a{background:var(--ink);box-shadow:inset 0 -4px 0 var(--ink2)}
@@ -137,6 +137,8 @@ button{font-family:inherit}
  .h1{font-size:clamp(54px,17.5vw,92px)}
  .cta{margin:26px 0 18px}
  .cta small{max-width:none}
+ /* sobre las fichas del tablero, la línea de tiendas lleva su propio fondo para leerse bien */
+ .hero .stores{width:fit-content;max-width:100%;padding:13px 16px 16px;border-radius:22px;background:rgba(11,13,36,.9)}
  .btn.xl{padding:0 30px 4px;font-size:20px;gap:10px;letter-spacing:.04em}
  :lang(fr) .btn.xl{padding:0 22px 4px;font-size:18px;letter-spacing:.02em;white-space:nowrap}
  .baja{display:none}

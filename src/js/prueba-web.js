@@ -25,10 +25,7 @@ export function pruebaTerminada(ganadas) {
   return esPruebaWeb() && ganadas >= LIMITE_AGENDAS;
 }
 
-// Qué tienda va primero según el dispositivo (la otra queda abajo).
+// Orden de las insignias: Apple pide que la de App Store vaya primero cuando hay otras tiendas.
 export function ordenTiendas() {
-  let ua = '';
-  try { ua = navigator.userAgent || ''; } catch (e) { /* nada */ }
-  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && typeof navigator !== 'undefined' && navigator.maxTouchPoints > 1);
-  return ios || !/Android/.test(ua) ? ['ios', 'android'] : ['android', 'ios'];
+  return ['ios', 'android'];
 }

@@ -2261,13 +2261,16 @@ function mostrarMemo(m, alCerrar) {
 }
 
 // Prueba web terminada (solo en el navegador, ver prueba-web.js): MAIA pide bajar la app.
-// Los mismos dos botones que la landing: nombran el teléfono, no la tienda, y van sin logos ni insignias de Apple o Google.
+// Las insignias oficiales de las tiendas, iguales a las de la landing (que sirve las de Google en /img/tiendas/). Sin modificar ni animar.
 function modalPruebaTerminada() {
+  const loc = { es: 'es-mx', en: 'en-us', pt: 'pt-br', fr: 'fr-fr', de: 'de-de', it: 'it-it', ja: 'ja-jp', ko: 'ko-kr' };
+  const l = loc[lang] ? lang : 'en';
+  const insignia = { ios: 'https://toolbox.marketingtools.apple.com/api/v2/badges/download-on-the-app-store/black/' + loc[l], android: `/img/tiendas/google-play-${l}.svg` };
   const tienda = (id) => {
     const d = TIENDAS[id];
-    const nombre = id === 'ios' ? 'iPhone' : 'Android';
+    const nombre = id === 'ios' ? 'App Store' : 'Google Play';
     if (!d.publicada || !d.url) return `<button class="boton boton-tienda" disabled><span>${esc(t('prueba.pronto', { tienda: nombre }))}</span></button>`;
-    return `<a class="boton boton-tienda" href="${esc(d.url)}" target="_blank" rel="noopener"><i class="${id}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10.5M7 10l5 5 5-5M5.5 20h13"/></svg></i><span><small>${esc(t('prueba.bajar'))}</small> ${nombre}</span></a>`;
+    return `<a class="insignia-tienda" href="${esc(d.url)}" target="_blank" rel="noopener"><img src="${insignia[id]}" alt="${nombre}"></a>`;
   };
   const m = abrirModal(`
     <div class="hoja-centro prueba-hoja">

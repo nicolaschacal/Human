@@ -1048,7 +1048,7 @@
  "prueba.titulo": "Dein Probevertrag ist abgelaufen",
  "prueba.texto": "Du hast {n} Probe-Terminpläne im Browser geschafft. Lade die App herunter, um deine Stelle zu behalten.",
  "prueba.pronto": "Bald im {tienda}",
- "prueba.bajar": "Laden im {tienda}",
+ "prueba.bajar": "Laden für",
  "mapa.anoMes": "JAHR {a} · MONAT {n}",
  "plazo.mapa": ", mit Abgabefrist",
  "plazo.sello": "ABGEGEBEN",

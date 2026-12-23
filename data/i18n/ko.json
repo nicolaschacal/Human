@@ -1048,7 +1048,7 @@
  "prueba.titulo": "수습 계약이 끝났어요",
  "prueba.texto": "브라우저에서 수습 일정 {n}개를 완료했어요. 자리를 지키려면 앱을 다운로드하세요.",
  "prueba.pronto": "{tienda} 출시 예정",
- "prueba.bajar": "{tienda}에서 다운로드",
+ "prueba.bajar": "설치하기",
  "mapa.anoMes": "{a}년차 · {n}월",
  "plazo.mapa": ", 제출 마감 있음",
  "plazo.sello": "제출 완료",

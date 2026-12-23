@@ -1048,7 +1048,7 @@
  "prueba.titulo": "Your trial contract has ended",
  "prueba.texto": "You've cleared {n} trial schedules in the browser. Download the app to keep your position.",
  "prueba.pronto": "Coming soon to {tienda}",
- "prueba.bajar": "Get it on {tienda}",
+ "prueba.bajar": "Install on",
  "mapa.anoMes": "YEAR {a} · MONTH {n}",
  "plazo.mapa": ", with a delivery deadline",
  "plazo.sello": "DELIVERED",

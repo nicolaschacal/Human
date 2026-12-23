@@ -2261,15 +2261,13 @@ function mostrarMemo(m, alCerrar) {
 }
 
 // Prueba web terminada (solo en el navegador, ver prueba-web.js): MAIA pide bajar la app.
-// Sin logos de Apple ni de Google Play: sus guías no permiten usarlos sueltos; los badges oficiales van recién con la app publicada.
+// Los mismos dos botones que la landing: nombran el teléfono, no la tienda, y van sin logos ni insignias de Apple o Google.
 function modalPruebaTerminada() {
   const tienda = (id) => {
     const d = TIENDAS[id];
-    const nombre = id === 'ios' ? 'App Store' : 'Google Play';
-    const texto = d.publicada && d.url ? t('prueba.bajar', { tienda: nombre }) : t('prueba.pronto', { tienda: nombre });
-    return d.publicada && d.url
-      ? `<a class="boton boton-tienda" href="${esc(d.url)}" target="_blank" rel="noopener"><span>${esc(texto)}</span></a>`
-      : `<button class="boton boton-tienda" disabled><span>${esc(texto)}</span></button>`;
+    const nombre = id === 'ios' ? 'iPhone' : 'Android';
+    if (!d.publicada || !d.url) return `<button class="boton boton-tienda" disabled><span>${esc(t('prueba.pronto', { tienda: nombre }))}</span></button>`;
+    return `<a class="boton boton-tienda" href="${esc(d.url)}" target="_blank" rel="noopener"><i class="${id}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10.5M7 10l5 5 5-5M5.5 20h13"/></svg></i><span><small>${esc(t('prueba.bajar'))}</small> ${nombre}</span></a>`;
   };
   const m = abrirModal(`
     <div class="hoja-centro prueba-hoja">
@@ -2278,7 +2276,7 @@ function modalPruebaTerminada() {
       <h2>${esc(t('prueba.titulo'))}</h2>
       <p class="texto">${esc(t('prueba.texto', { n: LIMITE_AGENDAS }))}</p>
       <div class="botones">
-        ${ordenTiendas().map(tienda).join('')}
+        <div class="tiendas">${ordenTiendas().map(tienda).join('')}</div>
         <button class="boton boton-fantasma no">${t('lleno.volver')}</button>
       </div>
     </div>`, 'modal-prueba');

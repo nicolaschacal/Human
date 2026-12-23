@@ -1048,7 +1048,7 @@
  "prueba.titulo": "試用契約が終了しました",
  "prueba.texto": "ブラウザで試用スケジュールを{n}件クリアしました。このまま働き続けるにはアプリをダウンロードしてください。",
  "prueba.pronto": "{tienda}で近日公開",
- "prueba.bajar": "{tienda}でダウンロード",
+ "prueba.bajar": "インストール",
  "mapa.anoMes": "{a}年目 · {n}月",
  "plazo.mapa": "、提出期限あり",
  "plazo.sello": "提出済み",

@@ -1048,7 +1048,7 @@
  "prueba.titulo": "Ton contrat d'essai est terminé",
  "prueba.texto": "Tu as bouclé {n} agendas d'essai dans le navigateur. Télécharge l'app pour garder ton poste.",
  "prueba.pronto": "Bientôt sur {tienda}",
- "prueba.bajar": "Télécharger sur {tienda}",
+ "prueba.bajar": "Installer sur",
  "mapa.anoMes": "ANNÉE {a} · MOIS {n}",
  "plazo.mapa": ", avec délai de remise",
  "plazo.sello": "REMIS",
